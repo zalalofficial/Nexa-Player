@@ -96,8 +96,9 @@ public class MediaPlaybackService extends Service {
     }
 
     private Notification buildNotification() {
-        int icon = getApplicationInfo().icon;
-        if (icon == 0) icon = android.R.drawable.ic_media_play;
+        // Dedicated monochrome notification status-bar icon.
+        // Android ignores the RGB color of small icons and uses the alpha mask.
+        final int icon = R.drawable.ic_stat_nexa;
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, CHANNEL_ID)
             : new Notification.Builder(this);
