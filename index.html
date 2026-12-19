@@ -7,6 +7,7 @@
   <meta name="description" content="Nexa Player - Audio, Video & Your Media">
   <title>Nexa Player</title>
   <link rel="stylesheet" href="css/style.css">
+  <script src="capacitor.js"></script>
   <script src="js/app.js" defer></script>
 </head>
 
@@ -17,7 +18,7 @@
     <!-- Header -->
     <header class="header">
       <div class="brand">
-        <div class="brand-icon">N</div>
+        <div class="brand-icon"><img src="assets/icon.png" alt="Nexa Player logo"></div>
         <div>
           <h1>Nexa <span>Player</span></h1>
           <p>Audio • Video • Your Media</p>
@@ -169,7 +170,8 @@
   <div class="video-top-bar">
     <button class="close-video" id="closeVideoBtn">✕</button>
     <span class="video-app-title">NEXA PLAYER</span>
-    <button class="video-fullscreen-btn" id="videoFullscreenBtn">⛶</button>
+    <button class="video-fullscreen-btn" id="videoPipBtn" aria-label="Picture in Picture">▣</button>
+    <button class="video-fullscreen-btn" id="videoFullscreenBtn" aria-label="Fullscreen">⛶</button>
   </div>
 
   <div class="video-stage" id="videoStage">
@@ -184,6 +186,16 @@
       preload="metadata">
     </video>
 
+    <!-- SEEK ANIMATION OVERLAY -->
+<div class="video-seek-feedback" id="videoSeekFeedback">
+  <div class="seek-feedback-icon" id="seekFeedbackIcon">
+    <span>»</span>
+  </div>
+  <div class="seek-feedback-time" id="seekFeedbackTime">
+    +10s
+  </div>
+</div>
+    
     <button class="video-skip video-forward" id="videoForward">
       +10
     </button>
@@ -194,9 +206,12 @@
         Now Playing
       </div>
 
-      <div class="video-control-buttons">
-        <button id="videoPlayPause">▶</button>
-      </div>
+<div class="video-control-buttons">
+  <button id="videoPlayPause" aria-label="Play or pause">▶</button>
+  <button id="videoSpeedBtn" aria-label="Playback speed">x1</button>
+  <button id="videoOrientationBtn" aria-label="Screen orientation">↻</button>
+  <button id="videoRatioBtn" aria-label="Screen ratio">16:9</button>
+</div>
 
       <input
         type="range"
