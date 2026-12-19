@@ -2,27 +2,26 @@
 "use strict";
 
 /* =========================================
-   NEXA PLAYER - APP CORE
+   NEXA PLAYER - PREMIUM ANIMATED APP CORE
+   Local Audio / Video + Native Media Scanner
 ========================================= */
 
 const $ = id => document.getElementById(id);
-
 const audio = $("audioPlayer");
 const video = $("videoPlayer");
+const videoModal = $("videoModal");
+const videoStage = $("videoStage");
+
+const NativeMediaScanner =
+  window.Capacitor?.registerPlugin?.("MediaScanner") || null;
 
 let musicFiles = [];
 let videoFiles = [];
 let currentList = [];
 let currentIndex = -1;
 
-let favorites = JSON.parse(
-  localStorage.getItem("nexaFavorites") || "[]"
-);
-
-let recent = JSON.parse(
-  localStorage.getItem("nexaRecent") || "[]"
-);
-
+let favorites = JSON.parse(localStorage.getItem("nexaFavorites") || "[]");
+let recent = JSON.parse(localStorage.getItem("nexaRecent") || "[]");
 let settings = JSON.parse(
   localStorage.getItem("nexaSettings") ||
   '{"autoplay":true,"accent":"green"}'
@@ -33,39 +32,503 @@ let shuffled = false;
 let repeatMode = "off";
 let seekDragging = false;
 let playerClosing = false;
-
 let playerScreen = null;
+
+let isMediaScanning = false;
+let audioLoadToken = 0;
+let videoLoadToken = 0;
+let videoControlsTimer = null;
+let videoSeekDragging = false;
+
+let lastVideoTap = 0;
+let lastTapSide = "";
+let lastTapX = 0;
+let lastTapY = 0;
+
+let videoSpeed = 1;
+let videoOrientation = false;
+let videoRatioIndex = 0;
+
+const videoSpeeds = [0.5, 1, 1.25, 1.5, 2];
+const videoRatios = ["16:9", "4:3", "1:1", "Fill"];
+
+/* =========================================
+   ANIMATION SYSTEM
+========================================= */
+
+const animationCSS = document.createElement("style");
+
+animationCSS.textContent = `
+/* GLOBAL MOTION */
+:root {
+  --nexa-motion: cubic-bezier(.22,1,.36,1);
+  --nexa-fast: 180ms;
+  --nexa-normal: 300ms;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+button, .nav-item, .media-item, .mini-player {
+  transition:
+    transform .22s var(--nexa-motion),
+    background .25s ease,
+    color .25s ease,
+    border-color .25s ease,
+    box-shadow .25s ease,
+    opacity .2s ease;
+}
+
+button:active,
+.nav-item:active,
+.media-item:active,
+.mini-player:active {
+  transform: scale(.94);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+/* BUTTON RIPPLE */
+.nexa-ripple {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  background: currentColor;
+  opacity: .18;
+  transform: scale(0);
+  animation: nexaRipple .55s ease-out forwards;
+}
+
+@keyframes nexaRipple {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* PAGE TRANSITIONS */
+.page-view {
+  animation: pageEnter .42s var(--nexa-motion) both;
+}
+
+.page-view.page-exit {
+  animation: pageExit .16s ease both;
+}
+
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pageExit {
+  to { opacity: 0; transform: translateY(-7px); }
+}
+
+/* STAGGERED ITEMS */
+.media-item {
+  animation: mediaEnter .42s var(--nexa-motion) both;
+}
+
+@keyframes mediaEnter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.media-item:nth-child(1) { animation-delay: .02s; }
+.media-item:nth-child(2) { animation-delay: .05s; }
+.media-item:nth-child(3) { animation-delay: .08s; }
+.media-item:nth-child(4) { animation-delay: .11s; }
+.media-item:nth-child(5) { animation-delay: .14s; }
+.media-item:nth-child(6) { animation-delay: .17s; }
+.media-item:nth-child(7) { animation-delay: .20s; }
+.media-item:nth-child(8) { animation-delay: .23s; }
+
+.media-item:active {
+  filter: brightness(1.2);
+}
+
+/* NAVIGATION */
+.nav-item.active {
+  animation: navActivate .3s var(--nexa-motion);
+}
+
+@keyframes navActivate {
+  0% { transform: scale(.9); }
+  60% { transform: scale(1.09); }
+  100% { transform: scale(1); }
+}
+
+/* TOAST */
+#nexaToast {
+  animation: toastEnter .32s var(--nexa-motion) both;
+  backdrop-filter: blur(14px);
+}
+
+#nexaToast.toast-exit {
+  animation: toastExit .25s ease both;
+}
+
+@keyframes toastEnter {
+  from { opacity: 0; transform: translate(-50%, 22px) scale(.92); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@keyframes toastExit {
+  to { opacity: 0; transform: translate(-50%, 15px) scale(.95); }
+}
+
+/* AUDIO PLAYER */
+.player-screen {
+  touch-action: pan-y;
+  animation: playerEnter .42s var(--nexa-motion) both;
+}
+
+.player-screen.closing {
+  animation: playerExit .28s ease forwards;
+}
+
+@keyframes playerEnter {
+  from { opacity: 0; transform: translateY(50px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes playerExit {
+  to { opacity: 0; transform: translateY(35px) scale(.97); }
+}
+
+.player-screen.is-playing .player-art {
+  animation: rotateDisc 16s linear infinite, glowPulse 4s ease-in-out infinite;
+}
+
+.player-screen:not(.is-playing) .player-art {
+  animation: glowPulse 4s ease-in-out infinite;
+}
+
+@keyframes rotateDisc {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes glowPulse {
+  0%,100% { filter: drop-shadow(0 0 8px #19d47b30); }
+  50% { filter: drop-shadow(0 0 25px #19d47b85); }
+}
+
+.player-controls button,
+.player-extra button {
+  transition: transform .22s var(--nexa-motion), color .2s, background .2s;
+}
+
+.player-controls button:active,
+.player-extra button:active {
+  transform: scale(.82);
+}
+
+.player-extra button.on {
+  transform: scale(1.08);
+  color: var(--green);
+  animation: optionPulse .3s ease;
+}
+
+@keyframes optionPulse {
+  50% { transform: scale(1.2); }
+}
+
+.big-play {
+  animation: playButtonPulse 2.5s ease-in-out infinite;
+}
+
+@keyframes playButtonPulse {
+  0%,100% { box-shadow: 0 0 0 0 #19d47b20; }
+  50% { box-shadow: 0 0 0 10px #19d47b00; }
+}
+
+/* VISUALIZER */
+.player-visualizer {
+  height: 23px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0 auto 12px;
+}
+
+.player-visualizer i {
+  display: block;
+  width: 3px;
+  height: 7px;
+  border-radius: 5px;
+  background: var(--green);
+  transform-origin: center;
+  opacity: .7;
+}
+
+.player-screen.is-playing .player-visualizer i {
+  animation: equalizer .65s ease-in-out infinite;
+}
+
+.player-visualizer i:nth-child(2) { animation-delay: .1s; }
+.player-visualizer i:nth-child(3) { animation-delay: .2s; }
+.player-visualizer i:nth-child(4) { animation-delay: .3s; }
+.player-visualizer i:nth-child(5) { animation-delay: .15s; }
+
+@keyframes equalizer {
+  0%,100% { transform: scaleY(.3); }
+  50% { transform: scaleY(2.5); }
+}
+
+.player-screen:not(.is-playing) .player-visualizer i {
+  animation: none;
+  transform: scaleY(.35);
+}
+
+/* QUEUE */
+.queue-panel {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 15px;
+  z-index: 5;
+  max-height: 55%;
+  overflow-y: auto;
+  padding: 18px;
+  border: 1px solid #ffffff20;
+  border-radius: 22px;
+  background: #14271d;
+  box-shadow: 0 15px 50px #0009;
+  animation: panelEnter .32s var(--nexa-motion) both;
+}
+
+.queue-panel.panel-exit {
+  animation: panelExit .2s ease forwards;
+}
+
+@keyframes panelEnter {
+  from { opacity: 0; transform: translateY(25px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes panelExit {
+  to { opacity: 0; transform: translateY(15px) scale(.97); }
+}
+
+.queue-panel h3 {
+  margin-bottom: 14px;
+  font-size: 16px;
+}
+
+.queue-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 8px;
+  border-bottom: 1px solid #ffffff12;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font-size: 13px;
+}
+
+.queue-item.current {
+  color: var(--green);
+}
+
+.queue-item span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.queue-close {
+  float: right;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: #ffffff15;
+}
+
+/* SEEK */
+.seek-wrap input {
+  touch-action: pan-x;
+  accent-color: var(--green);
+}
+
+.seek-wrap input:active {
+  transform: scaleY(1.25);
+}
+
+/* SETTINGS */
+.setting-row {
+  transition: background .25s ease;
+}
+
+.setting-row:active {
+  background: #19d47b0d;
+}
+
+.accent-dot {
+  transition: transform .25s var(--nexa-motion), box-shadow .25s;
+}
+
+.accent-dot:active {
+  transform: scale(.8);
+}
+
+/* VIDEO PLAYER */
+#videoStage {
+  position: relative;
+  touch-action: manipulation;
+  overflow: hidden;
+}
+
+.video-modal {
+  animation: videoModalEnter .3s ease both;
+}
+
+@keyframes videoModalEnter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.video-modal.controls-hidden .video-top-bar,
+.video-modal.controls-hidden .video-controls {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .3s ease, visibility .3s ease;
+}
+
+.video-top-bar,
+.video-controls {
+  transition: opacity .3s ease, visibility .3s ease;
+}
+
+#videoBackward,
+#videoForward {
+  display: none !important;
+}
+
+#videoStage video {
+  max-width: 100%;
+  max-height: 100%;
+  transition: object-fit .25s ease;
+}
+
+#videoStage.ratio-16-9 video { object-fit: contain; }
+#videoStage.ratio-4-3 video { object-fit: contain; aspect-ratio: 4/3; }
+#videoStage.ratio-1-1 video { object-fit: contain; aspect-ratio: 1/1; }
+#videoStage.ratio-fill video { object-fit: cover; }
+
+#videoStage.landscape-mode {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 9999 !important;
+  background: #000;
+}
+
+#videoStage.portrait-mode { transform: none; }
+
+/* DOUBLE TAP FEEDBACK */
+.video-seek-feedback {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 105px;
+  height: 105px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  z-index: 20;
+  color: white;
+  background: #ffffff20;
+  border: 1px solid #ffffff30;
+  backdrop-filter: blur(9px);
+  pointer-events: none;
+  animation: seekFeedback .55s var(--nexa-motion) both;
+}
+
+.video-seek-feedback.left { left: 12%; }
+.video-seek-feedback.right { right: 12%; }
+
+.video-seek-feedback strong {
+  font-size: 21px;
+  font-weight: 900;
+}
+
+.video-seek-feedback small {
+  font-size: 11px;
+  opacity: .9;
+}
+
+.video-seek-feedback .seek-arrow {
+  font-size: 22px;
+  line-height: 1;
+}
+
+@keyframes seekFeedback {
+  0% { opacity: 0; scale: .55; }
+  35% { opacity: 1; scale: 1.12; }
+  65% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: .92; }
+}
+
+/* VIDEO BUTTONS */
+.video-control-buttons button {
+  transition: transform .2s var(--nexa-motion), background .2s, box-shadow .2s;
+}
+
+.video-control-buttons button:active {
+  transform: scale(.82);
+  box-shadow: 0 0 18px #19d47b65;
+}
+
+/* REDUCED MOTION */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+`;
+
+document.head.appendChild(animationCSS);
 
 /* =========================================
    HELPERS
 ========================================= */
 
 function fileName(item) {
-  return item.file.name.replace(/\.[^/.]+$/, "");
+  return item?.file?.name?.replace(/\.[^/.]+$/, "") || "Unknown";
 }
 
 function formatTime(seconds) {
-  if (!Number.isFinite(seconds)) return "0:00";
-
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
   return Math.floor(seconds / 60) + ":" +
     String(Math.floor(seconds % 60)).padStart(2, "0");
 }
 
 function saveData() {
-  localStorage.setItem(
-    "nexaFavorites",
-    JSON.stringify(favorites)
-  );
-
-  localStorage.setItem(
-    "nexaRecent",
-    JSON.stringify(recent)
-  );
-
-  localStorage.setItem(
-    "nexaSettings",
-    JSON.stringify(settings)
-  );
+  localStorage.setItem("nexaFavorites", JSON.stringify(favorites));
+  localStorage.setItem("nexaRecent", JSON.stringify(recent));
+  localStorage.setItem("nexaSettings", JSON.stringify(settings));
 }
 
 function isFavorite(item) {
@@ -76,13 +539,51 @@ function getCurrentItem() {
   return currentList[currentIndex] || null;
 }
 
+/* =========================================
+   RIPPLE EFFECT
+========================================= */
+
+document.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button || button.disabled) return;
+
+  if (button.closest("#videoStage") && button.closest("input")) return;
+
+  const rect = button.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+
+  if (getComputedStyle(button).position === "static") {
+    button.style.position = "relative";
+  }
+
+  button.style.overflow = "hidden";
+
+  const ripple = document.createElement("span");
+  ripple.className = "nexa-ripple";
+
+  const size = Math.max(rect.width, rect.height) * 1.8;
+  const x = event.clientX ? event.clientX - rect.left : rect.width / 2;
+  const y = event.clientY ? event.clientY - rect.top : rect.height / 2;
+
+  ripple.style.width = size + "px";
+  ripple.style.height = size + "px";
+  ripple.style.left = x - size / 2 + "px";
+  ripple.style.top = y - size / 2 + "px";
+
+  button.appendChild(ripple);
+  ripple.addEventListener("animationend", () => ripple.remove());
+});
+
+/* =========================================
+   TOAST
+========================================= */
+
 function showToast(message) {
   let toast = $("nexaToast");
 
   if (!toast) {
     toast = document.createElement("div");
     toast.id = "nexaToast";
-
     toast.style.cssText = `
       position:fixed;
       left:50%;
@@ -90,263 +591,150 @@ function showToast(message) {
       z-index:300;
       max-width:85%;
       padding:12px 18px;
-      border:1px solid #ffffff18;
+      border:1px solid #ffffff22;
       border-radius:14px;
-      background:#183526;
+      background:#183526ee;
       color:#fff;
       font-size:13px;
       text-align:center;
       box-shadow:0 8px 30px #0008;
       opacity:0;
       transform:translate(-50%,15px);
-      transition:.25s ease;
       pointer-events:none;
+      backdrop-filter:blur(14px);
     `;
-
     document.body.appendChild(toast);
   }
 
+  clearTimeout(toast._timer);
+  toast.classList.remove("toast-exit");
   toast.textContent = message;
   toast.style.opacity = "1";
   toast.style.transform = "translate(-50%,0)";
 
-  clearTimeout(toast._timer);
+  void toast.offsetWidth;
+  toast.style.animation = "toastEnter .32s cubic-bezier(.22,1,.36,1) both";
 
   toast._timer = setTimeout(() => {
-    toast.style.opacity = "0";
-    toast.style.transform = "translate(-50%,15px)";
+    toast.style.animation = "toastExit .25s ease both";
+    toast._timer = setTimeout(() => {
+      toast.style.opacity = "0";
+    }, 250);
   }, 2200);
 }
 
-/* =========================================
-   PLAYER DESIGN
-========================================= */
+function makeMediaItem(data, type) {
+  const name = data.name || "Unknown media";
+  const size = Number(data.size || 0);
+  const dateAdded = Number(data.dateAdded || 0);
+  const mime = data.mimeType ||
+    (type === "audio" ? "audio/*" : "video/*");
 
-const playerCSS = document.createElement("style");
+  return {
+    file: {
+      name,
+      size,
+      type: mime,
+      lastModified: dateAdded * 1000
+    },
+    url: null,
+    nativeUri: data.uri,
+    native: true,
+    duration: Number(data.duration || 0)
+  };
+}
 
-playerCSS.textContent = `
-  .page-view {
-    padding:8px 0 35px;
-    min-height:45vh;
+async function ensureMediaUrl(item) {
+  if (!item) throw new Error("Media item missing");
+  if (item.url) return item.url;
+
+  if (!item.nativeUri || !NativeMediaScanner) {
+    throw new Error("Media file unavailable");
   }
 
-  .page-title {
-    font-size:25px;
-    font-weight:800;
-    margin:6px 0;
+  const result = await NativeMediaScanner.getMediaFile({
+    uri: item.nativeUri
+  });
+
+  if (!result?.path) throw new Error("Media file could not be loaded");
+
+  item.url = window.Capacitor?.convertFileSrc
+    ? window.Capacitor.convertFileSrc(result.path)
+    : result.path;
+
+  return item.url;
+}
+
+async function loadMediaDetails(item, type) {
+  if (!item) return {};
+  if (item.detailsLoaded) return item.details || {};
+  if (item.detailsPromise) return item.detailsPromise;
+  if (!item.nativeUri || !NativeMediaScanner?.getMediaDetails) {
+    item.detailsLoaded = true;
+    item.details = {};
+    return {};
   }
+  item.detailsPromise = NativeMediaScanner.getMediaDetails({
+    uri: item.nativeUri,
+    type
+  }).then(details => {
+    item.details = details || {};
+    item.detailsLoaded = true;
+    return item.details;
+  }).catch(error => {
+    console.warn("Media artwork/metadata unavailable:", error);
+    item.details = {};
+    item.detailsLoaded = true;
+    return {};
+  });
+  return item.detailsPromise;
+}
 
-  .page-subtitle {
-    color:var(--muted);
-    font-size:12px;
-    margin-bottom:20px;
+function setCover(element, artwork, fallback = "♫") {
+  if (!element) return;
+  element.replaceChildren();
+  if (artwork) {
+    const image = document.createElement("img");
+    image.src = artwork;
+    image.alt = "Media artwork";
+    image.loading = "lazy";
+    element.appendChild(image);
+    element.classList.add("has-artwork");
+  } else {
+    element.textContent = fallback;
+    element.classList.remove("has-artwork");
   }
+}
 
-  .page-actions {
-    display:flex;
-    gap:9px;
-    margin:14px 0 20px;
-    flex-wrap:wrap;
+function updateMediaSession(item, details = {}) {
+  if (!("mediaSession" in navigator) || !item) return;
+  const title = details.title || fileName(item);
+  const artist = details.artist || "Nexa Player";
+  const artwork = details.artwork;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title,
+      artist,
+      album: details.album || "Nexa Player",
+      artwork: artwork ? [
+        { src: artwork, sizes: "512x512", type: "image/jpeg" }
+      ] : []
+    });
+    navigator.mediaSession.setActionHandler("play", () => audio.play().catch(() => {}));
+    navigator.mediaSession.setActionHandler("pause", () => audio.pause());
+    navigator.mediaSession.setActionHandler("previoustrack", previousSong);
+    navigator.mediaSession.setActionHandler("nexttrack", nextSong);
+    navigator.mediaSession.setActionHandler("seekbackward", details => {
+      audio.currentTime = Math.max(0, audio.currentTime - (details.seekOffset || 10));
+    });
+    navigator.mediaSession.setActionHandler("seekforward", details => {
+      audio.currentTime = Math.min(audio.duration || Infinity, audio.currentTime + (details.seekOffset || 10));
+    });
+    navigator.mediaSession.playbackState = audio.paused ? "paused" : "playing";
+  } catch (error) {
+    console.warn("Media Session unavailable:", error);
   }
-
-  .page-actions button {
-    padding:11px 15px;
-    border-radius:12px;
-    background:var(--surface-2);
-    color:var(--green);
-    font-weight:700;
-  }
-
-  .page-empty {
-    text-align:center;
-    padding:32px 15px;
-    color:var(--muted);
-    background:var(--surface);
-    border-radius:18px;
-    line-height:1.7;
-  }
-
-  .page-empty strong {
-    display:block;
-    color:var(--text);
-    font-size:16px;
-  }
-
-  .settings-list {
-    background:var(--surface);
-    border:1px solid var(--border);
-    border-radius:18px;
-    overflow:hidden;
-  }
-
-  .setting-row {
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    padding:16px;
-    border-bottom:1px solid var(--border);
-    gap:12px;
-  }
-
-  .setting-row strong { font-size:13px; }
-
-  .setting-row small {
-    display:block;
-    color:var(--muted);
-    font-size:11px;
-    margin-top:4px;
-  }
-
-  .setting-row input {
-    width:22px;
-    height:22px;
-    accent-color:var(--green);
-  }
-
-  .accent-options {
-    display:flex;
-    gap:8px;
-  }
-
-  .accent-dot {
-    width:27px;
-    height:27px;
-    border-radius:50%;
-    border:2px solid #fff5;
-  }
-
-  .mini-player { cursor:pointer; }
-
-  .player-screen {
-    touch-action:pan-y;
-  }
-
-  .player-screen.closing {
-    animation:playerExit .28s ease forwards;
-  }
-
-  @keyframes playerExit {
-    to {
-      opacity:0;
-      transform:translateY(35px) scale(.97);
-    }
-  }
-
-  .player-screen.is-playing .player-art {
-    animation:
-      rotateDisc 16s linear infinite,
-      glowPulse 4s ease-in-out infinite;
-  }
-
-  .player-screen:not(.is-playing) .player-art {
-    animation:glowPulse 4s ease-in-out infinite;
-  }
-
-  .player-controls button,
-  .player-extra button {
-    -webkit-user-select:none;
-    user-select:none;
-  }
-
-  .player-extra button.on {
-    transform:scale(1.06);
-  }
-
-  .player-visualizer {
-    height:23px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    gap:4px;
-    margin:0 auto 12px;
-  }
-
-  .player-visualizer i {
-    display:block;
-    width:3px;
-    height:7px;
-    border-radius:5px;
-    background:var(--green);
-    transform-origin:center;
-    opacity:.7;
-  }
-
-  .player-screen.is-playing .player-visualizer i {
-    animation:equalizer .65s ease-in-out infinite;
-  }
-
-  .player-visualizer i:nth-child(2) { animation-delay:.1s; }
-  .player-visualizer i:nth-child(3) { animation-delay:.2s; }
-  .player-visualizer i:nth-child(4) { animation-delay:.3s; }
-  .player-visualizer i:nth-child(5) { animation-delay:.15s; }
-
-  .player-screen:not(.is-playing) .player-visualizer i {
-    animation:none;
-    transform:scaleY(.35);
-  }
-
-  .queue-panel {
-    position:absolute;
-    left:12px;
-    right:12px;
-    bottom:15px;
-    z-index:5;
-    max-height:55%;
-    overflow-y:auto;
-    padding:18px;
-    border:1px solid #ffffff20;
-    border-radius:22px;
-    background:#14271d;
-    box-shadow:0 15px 50px #0009;
-    animation:fadeUp .25s ease both;
-  }
-
-  .queue-panel h3 {
-    margin-bottom:14px;
-    font-size:16px;
-  }
-
-  .queue-item {
-    width:100%;
-    display:flex;
-    align-items:center;
-    gap:10px;
-    padding:12px 8px;
-    border-bottom:1px solid #ffffff12;
-    background:transparent;
-    color:var(--text);
-    text-align:left;
-    font-size:13px;
-  }
-
-  .queue-item.current {
-    color:var(--green);
-  }
-
-  .queue-item span {
-    flex:1;
-    overflow:hidden;
-    text-overflow:ellipsis;
-    white-space:nowrap;
-  }
-
-  .queue-close {
-    float:right;
-    padding:5px 10px;
-    border-radius:10px;
-    background:#ffffff15;
-  }
-
-  .seek-wrap input {
-    touch-action:pan-x;
-  }
-
-  .media-item {
-    animation:fadeUp .3s ease both;
-  }
-`;
-
-document.head.appendChild(playerCSS);
+}
 
 /* =========================================
    FAVORITES
@@ -356,10 +744,7 @@ function toggleFavorite(item) {
   if (!item) return;
 
   if (isFavorite(item)) {
-    favorites = favorites.filter(
-      name => name !== item.file.name
-    );
-
+    favorites = favorites.filter(name => name !== item.file.name);
     showToast("Favorites থেকে সরানো হয়েছে");
   } else {
     favorites.push(item.file.name);
@@ -368,10 +753,7 @@ function toggleFavorite(item) {
 
   saveData();
 
-  if (currentPage === "favorites") {
-    renderPage("favorites");
-  }
-
+  if (currentPage === "favorites") renderPage("favorites");
   syncPlayer();
 }
 
@@ -386,7 +768,6 @@ function pageRoot() {
     root = document.createElement("main");
     root.id = "pageView";
     root.className = "page-view";
-
     document.querySelector(".bottom-nav").before(root);
   }
 
@@ -405,10 +786,7 @@ function homeMode(show) {
 
 function setNavigation(page) {
   document.querySelectorAll(".nav-item").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.page === page
-    );
+    button.classList.toggle("active", button.dataset.page === page);
   });
 }
 
@@ -424,7 +802,10 @@ function renderPage(page) {
   homeMode(false);
 
   const root = pageRoot();
+  root.classList.remove("page-exit");
   root.innerHTML = "";
+
+  void root.offsetWidth;
 
   const titles = {
     music:"Music Library",
@@ -444,8 +825,7 @@ function renderPage(page) {
   subtitle.className = "page-subtitle";
   subtitle.textContent = page === "settings"
     ? "Nexa Player নিজের মতো সাজিয়ে নিন।"
-    : "আপনার ফোন থেকে যোগ করা মিডিয়া";
-
+    : "আপনার ফোনের মিডিয়া লাইব্রেরি";
   root.appendChild(subtitle);
 
   if (page === "settings") {
@@ -473,27 +853,21 @@ function renderPage(page) {
   root.appendChild(actions);
 
   if (page === "folders") {
-    const musicHeading = document.createElement("h3");
-    musicHeading.textContent = "Music";
-    musicHeading.style.margin = "15px 0";
-    root.appendChild(musicHeading);
+    for (const [label, list, type] of [
+      ["Music", musicFiles, "audio"],
+      ["Videos", videoFiles, "video"]
+    ]) {
+      const h = document.createElement("h3");
+      h.textContent = label;
+      h.style.margin = "20px 0 12px";
+      root.appendChild(h);
 
-    const musicBox = document.createElement("div");
-    musicBox.className = "media-list";
-    root.appendChild(musicBox);
+      const box = document.createElement("div");
+      box.className = "media-list";
+      root.appendChild(box);
 
-    drawList(musicFiles,"audio",musicBox);
-
-    const videoHeading = document.createElement("h3");
-    videoHeading.textContent = "Videos";
-    videoHeading.style.margin = "25px 0 15px";
-    root.appendChild(videoHeading);
-
-    const videoBox = document.createElement("div");
-    videoBox.className = "media-list";
-    root.appendChild(videoBox);
-
-    drawList(videoFiles,"video",videoBox);
+      drawList(list, type, box);
+    }
     return;
   }
 
@@ -501,40 +875,25 @@ function renderPage(page) {
   box.className = "media-list";
   root.appendChild(box);
 
-  if (page === "music") {
-    drawList(musicFiles,"audio",box);
-  }
-
-  if (page === "video") {
-    drawList(videoFiles,"video",box);
-  }
-
-  if (page === "favorites") {
-    drawList(musicFiles.filter(isFavorite),"audio",box);
-  }
+  if (page === "music") drawList(musicFiles, "audio", box);
+  if (page === "video") drawList(videoFiles, "video", box);
+  if (page === "favorites") drawList(musicFiles.filter(isFavorite), "audio", box);
 
   if (page === "recent") {
-    const recentFiles = recent
-      .map(name => musicFiles.find(
-        item => item.file.name === name
-      ))
-      .filter(Boolean);
+    const recentFiles = recent.map(name =>
+      musicFiles.find(item => item.file.name === name)
+    ).filter(Boolean);
 
-    drawList(recentFiles,"audio",box);
+    drawList(recentFiles, "audio", box);
   }
 }
 
-/* =========================================
-   MEDIA LIST
-========================================= */
-
-function drawList(list,type,container) {
+function drawList(list, type, container) {
   container.innerHTML = "";
 
   if (!list.length) {
     container.innerHTML =
-      '<div class="page-empty"><strong>কোনো মিডিয়া পাওয়া যায়নি</strong>ফোন থেকে ফাইল যোগ করতে Import বাটনে চাপ দিন।</div>';
-
+      '<div class="page-empty"><strong>কোনো মিডিয়া পাওয়া যায়নি</strong>ফোন থেকে ফাইল যোগ করুন অথবা Auto Scan ব্যবহার করুন।</div>';
     return;
   }
 
@@ -545,6 +904,10 @@ function drawList(list,type,container) {
     const cover = document.createElement("div");
     cover.className = "media-cover";
     cover.textContent = type === "audio" ? "♫" : "▶";
+    cover.dataset.mediaCover = "true";
+    loadMediaDetails(item, type).then(details => {
+      if (details.artwork) setCover(cover, details.artwork, type === "audio" ? "♫" : "▶");
+    });
 
     const info = document.createElement("div");
     info.className = "media-details";
@@ -553,22 +916,26 @@ function drawList(list,type,container) {
     title.textContent = fileName(item);
 
     const subtitle = document.createElement("p");
-    subtitle.textContent =
-      (item.file.size / 1048576).toFixed(1) + " MB";
+    subtitle.textContent = (item.file.size / 1048576).toFixed(1) + " MB";
+    loadMediaDetails(item, type).then(details => {
+      if (details.title) title.textContent = details.title;
+      if (details.artist) subtitle.textContent = details.artist;
+    });
 
-    info.append(title,subtitle);
+    info.append(title, subtitle);
 
     const favoriteButton = document.createElement("button");
     favoriteButton.className = "fav-toggle";
-    favoriteButton.textContent =
-      isFavorite(item) ? "♥" : "♡";
+    favoriteButton.textContent = isFavorite(item) ? "♥" : "♡";
 
     favoriteButton.onclick = event => {
       event.stopPropagation();
       toggleFavorite(item);
-
-      favoriteButton.textContent =
-        isFavorite(item) ? "♥" : "♡";
+      favoriteButton.textContent = isFavorite(item) ? "♥" : "♡";
+      favoriteButton.animate(
+        [{transform:"scale(.7)"},{transform:"scale(1.25)"},{transform:"scale(1)"}],
+        {duration:320,easing:"cubic-bezier(.22,1,.36,1)"}
+      );
     };
 
     const playButton = document.createElement("button");
@@ -578,22 +945,13 @@ function drawList(list,type,container) {
     playButton.onclick = event => {
       event.stopPropagation();
 
-      if (type === "audio") {
-        playAudio(list,list.indexOf(item));
-      } else {
-        playVideo(item);
-      }
+      type === "audio"
+        ? playAudio(list, list.indexOf(item))
+        : playVideo(item);
     };
 
-    row.append(cover,info,favoriteButton,playButton);
-
-    row.onclick = () => {
-      if (type === "audio") {
-        playAudio(list,list.indexOf(item));
-      } else {
-        playVideo(item);
-      }
-    };
+    row.append(cover, info, favoriteButton, playButton);
+    row.onclick = () => playButton.click();
 
     container.appendChild(row);
   });
@@ -609,38 +967,20 @@ function renderSettings(root) {
 
   list.innerHTML = `
     <div class="setting-row">
-      <div>
-        <strong>Autoplay next song</strong>
-        <small>পরের গান স্বয়ংক্রিয়ভাবে চালু হবে</small>
-      </div>
+      <div><strong>Autoplay next song</strong><small>পরের গান স্বয়ংক্রিয়ভাবে চালু হবে</small></div>
       <input id="autoplaySetting" type="checkbox">
     </div>
-
     <div class="setting-row">
-      <div>
-        <strong>Accent color</strong>
-        <small>অ্যাপের প্রধান রঙ নির্বাচন করুন</small>
-      </div>
+      <div><strong>Accent color</strong><small>অ্যাপের প্রধান রঙ নির্বাচন করুন</small></div>
       <div class="accent-options">
         <button class="accent-dot" data-c="green" style="background:#19d47b"></button>
         <button class="accent-dot" data-c="blue" style="background:#4b9cff"></button>
         <button class="accent-dot" data-c="purple" style="background:#ad82ff"></button>
       </div>
     </div>
-
-    <div class="setting-row">
-      <div>
-        <strong>App version</strong>
-        <small>Nexa Player • 1.0.0</small>
-      </div>
-    </div>
-
-    <div class="setting-row">
-      <div>
-        <strong>Media source</strong>
-        <small>Local media on your device</small>
-      </div>
-    </div>
+    <div class="setting-row"><div><strong>App version</strong><small>Nexa Player • 1.0.0</small></div></div>
+    <div class="setting-row"><div><strong>Media source</strong><small>Local media on your device</small></div></div>
+    <div class="setting-row"><div><strong>Auto Media Scan</strong><small>Android-এর স্থানীয় Audio ও Video লাইব্রেরি</small></div></div>
   `;
 
   root.appendChild(list);
@@ -650,6 +990,7 @@ function renderSettings(root) {
   $("autoplaySetting").onchange = event => {
     settings.autoplay = event.target.checked;
     saveData();
+    showToast(settings.autoplay ? "Autoplay চালু হয়েছে" : "Autoplay বন্ধ হয়েছে");
   };
 
   list.querySelectorAll("[data-c]").forEach(button => {
@@ -664,6 +1005,10 @@ function renderSettings(root) {
   const actions = document.createElement("div");
   actions.className = "page-actions";
 
+  const scanButton = document.createElement("button");
+  scanButton.textContent = "↻ Scan Device";
+  scanButton.onclick = scanNativeMedia;
+
   const musicButton = document.createElement("button");
   musicButton.textContent = "＋ Import Music";
   musicButton.onclick = () => $("audioInput").click();
@@ -672,15 +1017,8 @@ function renderSettings(root) {
   videoButton.textContent = "＋ Import Video";
   videoButton.onclick = () => $("videoInput").click();
 
-  actions.append(musicButton,videoButton);
+  actions.append(scanButton, musicButton, videoButton);
   root.appendChild(actions);
-
-  const note = document.createElement("p");
-  note.className = "page-subtitle";
-  note.textContent =
-    "স্বয়ংক্রিয় Android Media Scan পরবর্তী Native আপডেটে যুক্ত করা হবে।";
-
-  root.appendChild(note);
 }
 
 function applyAccent() {
@@ -697,27 +1035,21 @@ function applyAccent() {
 }
 
 /* =========================================
-   COUNTS AND IMPORT
+   COUNTS / HOME RECENT / IMPORT
 ========================================= */
 
 function updateCounts() {
-  $("musicCount").textContent =
-    musicFiles.length + " songs";
-
-  $("videoCount").textContent =
-    videoFiles.length + " videos";
+  $("musicCount").textContent = musicFiles.length + " songs";
+  $("videoCount").textContent = videoFiles.length + " videos";
 
   $("emptyState").style.display =
-    musicFiles.length || videoFiles.length
-      ? "none"
-      : "flex";
+    musicFiles.length || videoFiles.length ? "none" : "flex";
 
   renderHomeRecent();
 }
 
 function renderHomeRecent() {
   const box = $("mediaList");
-
   if (!box) return;
 
   box.innerHTML = "";
@@ -727,16 +1059,13 @@ function renderHomeRecent() {
     ...videoFiles.map(item => ({item,type:"video"}))
   ].slice(-5).reverse();
 
-  if (!combined.length) return;
-
   combined.forEach(entry => {
     const row = document.createElement("div");
     row.className = "media-item";
 
     const cover = document.createElement("div");
     cover.className = "media-cover";
-    cover.textContent =
-      entry.type === "audio" ? "♫" : "▶";
+    cover.textContent = entry.type === "audio" ? "♫" : "▶";
 
     const info = document.createElement("div");
     info.className = "media-details";
@@ -745,10 +1074,9 @@ function renderHomeRecent() {
     title.textContent = fileName(entry.item);
 
     const detail = document.createElement("p");
-    detail.textContent =
-      entry.type === "audio" ? "Audio" : "Video";
+    detail.textContent = entry.type === "audio" ? "Audio" : "Video";
 
-    info.append(title,detail);
+    info.append(title, detail);
 
     const button = document.createElement("button");
     button.className = "media-play";
@@ -757,25 +1085,20 @@ function renderHomeRecent() {
     button.onclick = event => {
       event.stopPropagation();
 
-      if (entry.type === "audio") {
-        playAudio(musicFiles,musicFiles.indexOf(entry.item));
-      } else {
-        playVideo(entry.item);
-      }
+      entry.type === "audio"
+        ? playAudio(musicFiles, musicFiles.indexOf(entry.item))
+        : playVideo(entry.item);
     };
 
-    row.append(cover,info,button);
-
+    row.append(cover, info, button);
     row.onclick = () => button.click();
 
     box.appendChild(row);
   });
 }
 
-function importMedia(files,type) {
-  const target =
-    type === "audio" ? musicFiles : videoFiles;
-
+function importMedia(files, type) {
+  const target = type === "audio" ? musicFiles : videoFiles;
   let added = 0;
 
   files.forEach(file => {
@@ -788,21 +1111,18 @@ function importMedia(files,type) {
     if (!exists) {
       target.push({
         file,
-        url:URL.createObjectURL(file)
+        url: URL.createObjectURL(file),
+        native: false
       });
-
       added++;
     }
   });
 
   updateCounts();
-
   renderPage(type === "audio" ? "music" : "video");
 
   showToast(
-    added
-      ? added + "টি ফাইল যোগ হয়েছে"
-      : "নতুন কোনো ফাইল পাওয়া যায়নি"
+    added ? added + "টি ফাইল যোগ হয়েছে" : "নতুন কোনো ফাইল পাওয়া যায়নি"
   );
 }
 
@@ -810,51 +1130,98 @@ $("audioInput").onchange = event => {
   const files = Array.from(event.target.files || [])
     .filter(file => file.type.startsWith("audio/"));
 
-  importMedia(files,"audio");
+  importMedia(files, "audio");
   event.target.value = "";
 };
-
 
 $("videoInput").onchange = event => {
-  const files = Array.from(event.target.files || []);
-
-  const supportedVideos = [
-    "mp4",
-    "mkv",
-    "webm",
-    "mov",
-    "avi",
-    "3gp",
-    "m4v",
-    "mpeg",
-    "mpg",
-    "ts"
+  const extensions = [
+    "mp4","mkv","webm","mov","avi","3gp","m4v","mpeg","mpg","ts"
   ];
 
-  const videos = files.filter(file => {
-    const extension = file.name
-      .split(".")
-      .pop()
-      .toLowerCase();
-
-    return (
-      file.type.startsWith("video/") ||
-      supportedVideos.includes(extension)
-    );
+  const files = Array.from(event.target.files || []).filter(file => {
+    const ext = file.name.split(".").pop().toLowerCase();
+    return file.type.startsWith("video/") || extensions.includes(ext);
   });
 
-  if (!videos.length) {
-    showToast("সমর্থিত ভিডিও ফাইল পাওয়া যায়নি");
-  } else {
-    importMedia(videos,"video");
-  }
+  if (!files.length) showToast("সমর্থিত ভিডিও ফাইল পাওয়া যায়নি");
+  else importMedia(files, "video");
 
   event.target.value = "";
 };
 
+/* =========================================
+   NATIVE ANDROID MEDIA SCANNER
+========================================= */
+
+async function scanNativeMedia() {
+  if (!NativeMediaScanner) {
+    showToast("Auto Scan শুধু Android APK-তে কাজ করবে");
+    return;
+  }
+
+  if (isMediaScanning) return;
+
+  isMediaScanning = true;
+  showToast("ফোনের মিডিয়া স্ক্যান হচ্ছে...");
+
+  try {
+    const [audioResult, videoResult] = await Promise.all([
+      NativeMediaScanner.scanAudio(),
+      NativeMediaScanner.scanVideo()
+    ]);
+
+    const scannedAudio = (audioResult?.items || []).map(item =>
+      makeMediaItem(item, "audio")
+    );
+
+    const scannedVideo = (videoResult?.items || []).map(item =>
+      makeMediaItem(item, "video")
+    );
+
+    function mergeMedia(target, scanned) {
+      const known = new Set(target.map(item =>
+        item.nativeUri || [
+          item.file.name,
+          item.file.size,
+          item.file.lastModified
+        ].join("|")
+      ));
+
+      scanned.forEach(item => {
+        const key = item.nativeUri || [
+          item.file.name,
+          item.file.size,
+          item.file.lastModified
+        ].join("|");
+
+        if (!known.has(key)) {
+          target.push(item);
+          known.add(key);
+        }
+      });
+    }
+
+    mergeMedia(musicFiles, scannedAudio);
+    mergeMedia(videoFiles, scannedVideo);
+
+    updateCounts();
+    renderPage(currentPage === "home" ? "home" : currentPage);
+
+    showToast(
+      "Scan complete: " + scannedAudio.length +
+      " Audio, " + scannedVideo.length + " Video"
+    );
+  } catch (error) {
+    console.error("Native media scan failed:", error);
+    showToast("Media scan ব্যর্থ: Permission দিন");
+  } finally {
+    isMediaScanning = false;
+  }
+}
 
 /* =========================================
-   HOME BUTTONS
+   HOME BUTTONS / NAVIGATION
 ========================================= */
 
 $("addMusicBtn").onclick = () => $("audioInput").click();
@@ -876,41 +1243,58 @@ document.querySelectorAll(".nav-item").forEach(button => {
    AUDIO PLAYBACK
 ========================================= */
 
-function playAudio(list,index) {
-  if (!list.length || index < 0 || index >= list.length) {
-    return;
-  }
+async function playAudio(list, index) {
+  if (!list.length || index < 0 || index >= list.length) return;
 
   currentList = list;
   currentIndex = index;
 
   const item = getCurrentItem();
+  const token = ++audioLoadToken;
 
-  if (!item) return;
+  try {
+    const [url, details] = await Promise.all([
+      ensureMediaUrl(item),
+      loadMediaDetails(item, "audio")
+    ]);
 
-  audio.loop = repeatMode === "one";
-  audio.src = item.url;
+    if (token !== audioLoadToken || getCurrentItem() !== item) return;
 
-  $("nowPlayingTitle").textContent = fileName(item);
-  $("nowPlayingArtist").textContent = "Nexa Player";
-  $("miniCover").textContent = "♫";
-  $("playPauseBtn").textContent = "Ⅱ";
+    audio.pause();
+    audio.loop = repeatMode === "one";
+    audio.src = url;
+    audio.load();
 
-  audio.play().then(() => {
+    $("nowPlayingTitle").textContent = details.title || fileName(item);
+    $("nowPlayingArtist").textContent = details.artist || "Nexa Player";
+    setCover($("miniCover"), details.artwork, "♫");
+    const art = playerScreen?.querySelector(".player-art");
+    if (art) setCover(art, details.artwork, "♫");
+    if (NativeMediaScanner?.requestNotificationPermission) {
+      NativeMediaScanner.requestNotificationPermission().catch(() => {});
+    }
+    updateMediaSession(item, details);
+    $("playPauseBtn").textContent = "Ⅱ";
+
+    await audio.play();
+    updateMediaSession(item, details);
+
+    recent = [
+      item.file.name,
+      ...recent.filter(name => name !== item.file.name)
+    ].slice(0, 50);
+
+    saveData();
     syncPlayer();
-  }).catch(() => {
-    $("playPauseBtn").textContent = "▶";
-    syncPlayer();
-    showToast("গানটি চালু করা যাচ্ছে না");
-  });
+  } catch (error) {
+    console.error("Audio playback error:", error);
 
-  recent = [
-    item.file.name,
-    ...recent.filter(name => name !== item.file.name)
-  ].slice(0,50);
-
-  saveData();
-  syncPlayer();
+    if (token === audioLoadToken) {
+      $("playPauseBtn").textContent = "▶";
+      syncPlayer();
+      showToast("গানটি চালু করা যাচ্ছে না");
+    }
+  }
 }
 
 function nextSong() {
@@ -926,28 +1310,21 @@ function nextSong() {
     let nextIndex;
 
     do {
-      nextIndex = Math.floor(
-        Math.random() * currentList.length
-      );
+      nextIndex = Math.floor(Math.random() * currentList.length);
     } while (nextIndex === currentIndex);
 
-    playAudio(currentList,nextIndex);
+    playAudio(currentList, nextIndex);
     return;
   }
 
-  if (currentIndex === currentList.length - 1) {
-    if (!settings.autoplay) {
-      audio.pause();
-      audio.currentTime = 0;
-      syncPlayer();
-      return;
-    }
+  if (currentIndex === currentList.length - 1 && !settings.autoplay) {
+    audio.pause();
+    audio.currentTime = 0;
+    syncPlayer();
+    return;
   }
 
-  playAudio(
-    currentList,
-    (currentIndex + 1) % currentList.length
-  );
+  playAudio(currentList, (currentIndex + 1) % currentList.length);
 }
 
 function previousSong() {
@@ -960,8 +1337,7 @@ function previousSong() {
 
   playAudio(
     currentList,
-    (currentIndex - 1 + currentList.length) %
-      currentList.length
+    (currentIndex - 1 + currentList.length) % currentList.length
   );
 }
 
@@ -970,11 +1346,9 @@ $("playPauseBtn").onclick = event => {
 
   if (!audio.src) return;
 
-  if (audio.paused) {
-    audio.play().catch(() => {});
-  } else {
-    audio.pause();
-  }
+  audio.paused
+    ? audio.play().catch(() => {})
+    : audio.pause();
 };
 
 $("nextBtn").onclick = event => {
@@ -987,17 +1361,18 @@ $("previousBtn").onclick = event => {
   previousSong();
 };
 
-audio.addEventListener("play",syncPlayer);
-audio.addEventListener("pause",syncPlayer);
-audio.addEventListener("ended",() => {
+audio.addEventListener("play", syncPlayer);
+audio.addEventListener("pause", syncPlayer);
+
+audio.addEventListener("ended", () => {
   if (repeatMode !== "one") nextSong();
 });
 
-audio.addEventListener("timeupdate",syncPlayer);
-audio.addEventListener("loadedmetadata",syncPlayer);
+audio.addEventListener("timeupdate", syncPlayer);
+audio.addEventListener("loadedmetadata", syncPlayer);
 
 /* =========================================
-   FULL PLAYER
+   FULL AUDIO PLAYER
 ========================================= */
 
 function createPlayer() {
@@ -1007,7 +1382,6 @@ function createPlayer() {
   }
 
   const screen = document.createElement("section");
-
   screen.id = "playerScreen";
   screen.className = "player-screen";
 
@@ -1017,39 +1391,26 @@ function createPlayer() {
       <span>NOW PLAYING</span>
       <button id="queueBtn" aria-label="Queue">☷</button>
     </div>
-
     <div class="player-art">♫</div>
-
     <div class="player-track">
       <h2 id="fullTitle">Nothing Playing</h2>
       <p>Nexa Player</p>
     </div>
-
     <div class="player-visualizer" aria-hidden="true">
       <i></i><i></i><i></i><i></i><i></i>
     </div>
-
     <div class="seek-wrap">
-      <input
-        id="seekBar"
-        type="range"
-        min="0"
-        max="1000"
-        value="0"
-      >
-
+      <input id="seekBar" type="range" min="0" max="1000" value="0">
       <div class="time-row">
         <span id="elapsed">0:00</span>
         <span id="duration">0:00</span>
       </div>
     </div>
-
     <div class="player-controls">
       <button id="fullPrev" aria-label="Previous">|◀</button>
       <button id="fullPlay" class="big-play" aria-label="Play">▶</button>
       <button id="fullNext" aria-label="Next">▶|</button>
     </div>
-
     <div class="player-extra">
       <button id="fullFav" aria-label="Favorite">♡</button>
       <button id="shuffleBtn" aria-label="Shuffle">⤨</button>
@@ -1062,73 +1423,57 @@ function createPlayer() {
 
   $("closePlayer").onclick = closePlayer;
 
-  $("fullPlay").onclick = () => {
-    if (!audio.src) return;
-
-    if (audio.paused) {
-      audio.play().catch(() => {});
-    } else {
-      audio.pause();
-    }
-  };
+  $("fullPlay").onclick = () =>
+    audio.paused ? audio.play().catch(() => {}) : audio.pause();
 
   $("fullPrev").onclick = previousSong;
   $("fullNext").onclick = nextSong;
 
   const seekBar = $("seekBar");
 
-  seekBar.addEventListener("input",event => {
+  seekBar.addEventListener("input", event => {
     seekDragging = true;
 
     if (audio.duration) {
-      const value = Number(event.target.value);
-
       $("elapsed").textContent =
-        formatTime(audio.duration * value / 1000);
+        formatTime(audio.duration * Number(event.target.value) / 1000);
     }
   });
 
-  seekBar.addEventListener("change",event => {
+  seekBar.addEventListener("change", event => {
     if (audio.duration) {
       audio.currentTime =
-        audio.duration *
-        Number(event.target.value) / 1000;
+        audio.duration * Number(event.target.value) / 1000;
     }
 
     seekDragging = false;
     syncPlayer();
   });
 
-  $("fullFav").onclick = () => {
-    toggleFavorite(getCurrentItem());
-  };
+  $("fullFav").onclick = () => toggleFavorite(getCurrentItem());
 
   $("shuffleBtn").onclick = () => {
     shuffled = !shuffled;
     syncPlayer();
 
-    showToast(
-      shuffled ? "Shuffle চালু হয়েছে" : "Shuffle বন্ধ হয়েছে"
-    );
+    showToast(shuffled ? "Shuffle চালু হয়েছে" : "Shuffle বন্ধ হয়েছে");
   };
 
   $("repeatBtn").onclick = () => {
-    const modes = ["off","all","one"];
+    const modes = ["off", "all", "one"];
 
-    repeatMode =
-      modes[(modes.indexOf(repeatMode) + 1) % modes.length];
+    repeatMode = modes[
+      (modes.indexOf(repeatMode) + 1) % modes.length
+    ];
 
     audio.loop = repeatMode === "one";
-
     syncPlayer();
 
-    const messages = {
+    showToast({
       off:"Repeat বন্ধ",
       all:"Repeat All চালু",
       one:"Repeat One চালু"
-    };
-
-    showToast(messages[repeatMode]);
+    }[repeatMode]);
   };
 
   $("queueBtn").onclick = openQueue;
@@ -1150,6 +1495,11 @@ function openPlayer() {
   screen.style.display = "flex";
 
   syncPlayer();
+  const item = getCurrentItem();
+  if (item) loadMediaDetails(item, "audio").then(details => {
+    const art = playerScreen?.querySelector(".player-art");
+    if (art) setCover(art, details.artwork, "♫");
+  });
 }
 
 function closePlayer() {
@@ -1165,44 +1515,44 @@ function closePlayer() {
     }
 
     playerClosing = false;
-  },280);
+  }, 280);
 }
 
 function syncPlayer() {
   const item = getCurrentItem();
 
-  $("playPauseBtn").textContent =
-    audio.paused ? "▶" : "Ⅱ";
-
-  if (!playerScreen || !playerScreen.isConnected) {
-    return;
+  $("playPauseBtn").textContent = audio.paused ? "▶" : "Ⅱ";
+  if ("mediaSession" in navigator) {
+    try { navigator.mediaSession.playbackState = audio.paused ? "paused" : "playing"; } catch (_) {}
   }
+
+  if (!playerScreen || !playerScreen.isConnected) return;
 
   playerScreen.classList.toggle(
     "is-playing",
     !audio.paused && !!audio.src
   );
 
-  $("fullTitle").textContent =
-    item ? fileName(item) : "Nothing Playing";
-
-  $("fullPlay").textContent =
-    audio.paused ? "▶" : "Ⅱ";
-
-  if (!seekDragging) {
-    $("seekBar").value =
-      audio.duration
-        ? Math.round(
-            audio.currentTime / audio.duration * 1000
-          )
-        : 0;
-
-    $("elapsed").textContent =
-      formatTime(audio.currentTime);
+  $("fullTitle").textContent = item
+    ? (item.details?.title || fileName(item))
+    : "Nothing Playing";
+  const fullArtist = playerScreen.querySelector(".player-track p");
+  if (fullArtist) fullArtist.textContent = item?.details?.artist || "Nexa Player";
+  if (item?.details?.artwork) {
+    setCover(playerScreen.querySelector(".player-art"), item.details.artwork, "♫");
   }
 
-  $("duration").textContent =
-    formatTime(audio.duration);
+  $("fullPlay").textContent = audio.paused ? "▶" : "Ⅱ";
+
+  if (!seekDragging) {
+    $("seekBar").value = audio.duration
+      ? Math.round(audio.currentTime / audio.duration * 1000)
+      : 0;
+
+    $("elapsed").textContent = formatTime(audio.currentTime);
+  }
+
+  $("duration").textContent = formatTime(audio.duration);
 
   $("fullFav").textContent =
     item && isFavorite(item) ? "♥" : "♡";
@@ -1212,12 +1562,8 @@ function syncPlayer() {
     !!item && isFavorite(item)
   );
 
-  $("shuffleBtn").classList.toggle("on",shuffled);
-
-  $("repeatBtn").classList.toggle(
-    "on",
-    repeatMode !== "off"
-  );
+  $("shuffleBtn").classList.toggle("on", shuffled);
+  $("repeatBtn").classList.toggle("on", repeatMode !== "off");
 
   $("repeatBtn").textContent =
     repeatMode === "one" ? "↻¹" : "↻";
@@ -1235,7 +1581,8 @@ function openQueue() {
   const old = $("queuePanel");
 
   if (old) {
-    old.remove();
+    old.classList.add("panel-exit");
+    setTimeout(() => old.remove(), 200);
     return;
   }
 
@@ -1249,12 +1596,16 @@ function openQueue() {
   const close = document.createElement("button");
   close.className = "queue-close";
   close.textContent = "✕";
-  close.onclick = () => panel.remove();
+
+  close.onclick = () => {
+    panel.classList.add("panel-exit");
+    setTimeout(() => panel.remove(), 200);
+  };
 
   heading.appendChild(close);
   panel.appendChild(heading);
 
-  currentList.forEach((item,index) => {
+  currentList.forEach((item, index) => {
     const button = document.createElement("button");
     button.className = "queue-item";
 
@@ -1268,11 +1619,12 @@ function openQueue() {
     const title = document.createElement("span");
     title.textContent = fileName(item);
 
-    button.append(number,title);
+    button.append(number, title);
 
     button.onclick = () => {
-      playAudio(currentList,index);
-      panel.remove();
+      playAudio(currentList, index);
+      panel.classList.add("panel-exit");
+      setTimeout(() => panel.remove(), 200);
     };
 
     panel.appendChild(button);
@@ -1286,177 +1638,87 @@ function openQueue() {
 }
 
 /* =========================================
-   VIDEO PLAYER
+   VIDEO PLAYBACK
 ========================================= */
 
-function playVideo(item) {
+async function playVideo(item) {
+  if (!item) return;
+
+  const token = ++videoLoadToken;
+
   audio.pause();
+  video.pause();
 
-  video.src = item.url;
+  try {
+    const [url, details] = await Promise.all([
+      ensureMediaUrl(item),
+      loadMediaDetails(item, "video")
+    ]);
 
-  $("videoModal").hidden = false;
+    if (token !== videoLoadToken) return;
 
-  video.play().catch(() => {
-    showToast("ভিডিওটি চালু করা যাচ্ছে না");
-  });
+    video.src = url;
+    video.playbackRate = 1;
+
+    videoSpeed = 1;
+    videoOrientation = false;
+    videoRatioIndex = 0;
+
+    $("videoTitle").textContent = details.title || fileName(item);
+    const videoPoster = details.artwork;
+    if (videoPoster) video.poster = videoPoster;
+    else video.removeAttribute("poster");
+
+    videoModal.hidden = false;
+    videoModal.classList.remove("controls-hidden");
+
+    videoStage.classList.remove(
+      "landscape-mode",
+      "portrait-mode",
+      "ratio-4-3",
+      "ratio-1-1",
+      "ratio-fill"
+    );
+
+    videoStage.classList.add("ratio-16-9");
+
+    updateVideoControls();
+
+    await video.play();
+    showVideoControls();
+
+  } catch (error) {
+    console.error("Video playback error:", error);
+
+    if (token === videoLoadToken) {
+      showToast("ভিডিওটি চালু করা যাচ্ছে না");
+    }
+  }
 }
 
 $("closeVideoBtn").onclick = () => {
+  videoLoadToken++;
+
   video.pause();
   video.removeAttribute("src");
   video.load();
 
-  $("videoModal").hidden = true;
+  videoModal.hidden = true;
+  videoModal.classList.remove("controls-hidden");
+
+  clearTimeout(videoControlsTimer);
+  lastVideoTap = 0;
 };
 
-$("videoModal").onclick = event => {
-  if (event.target === $("videoModal")) {
+videoModal.onclick = event => {
+  if (event.target === videoModal) {
     $("closeVideoBtn").click();
   }
 };
 
 /* =========================================
-   SEARCH
+   VIDEO CONTROL FUNCTIONS
 ========================================= */
-
-$("searchInput").oninput = event => {
-  const query = event.target.value
-    .toLowerCase()
-    .trim();
-
-  if (!query) {
-    renderPage("home");
-    return;
-  }
-
-  currentPage = "search";
-  homeMode(false);
-
-  const root = pageRoot();
-
-  root.innerHTML =
-    '<h2 class="page-title">Search Results</h2>' +
-    '<div class="media-list" id="searchResults"></div>';
-
-  const box = $("searchResults");
-
-  const matches = [
-    ...musicFiles
-      .filter(item =>
-        fileName(item).toLowerCase().includes(query)
-      )
-      .map(item => ({item,type:"audio"})),
-
-    ...videoFiles
-      .filter(item =>
-        fileName(item).toLowerCase().includes(query)
-      )
-      .map(item => ({item,type:"video"}))
-  ];
-
-  matches.forEach(result => {
-    const button = document.createElement("button");
-    button.className = "media-item";
-
-    button.textContent =
-      (result.type === "audio" ? "♫ " : "▶ ") +
-      fileName(result.item);
-
-    button.onclick = () => {
-      if (result.type === "audio") {
-        playAudio(
-          musicFiles,
-          musicFiles.indexOf(result.item)
-        );
-      } else {
-        playVideo(result.item);
-      }
-    };
-
-    box.appendChild(button);
-  });
-
-  if (!matches.length) {
-    box.innerHTML =
-      '<div class="page-empty">কোনো ফলাফল পাওয়া যায়নি</div>';
-  }
-};
-
-/* =========================================
-   KEYBOARD / HARDWARE BACK
-========================================= */
-
-document.addEventListener("keydown",event => {
-  if (event.key === "Escape") {
-    if ($("queuePanel")) {
-      $("queuePanel").remove();
-    } else if (playerScreen) {
-      closePlayer();
-    } else if (!$("videoModal").hidden) {
-      $("closeVideoBtn").click();
-    }
-  }
-});
-
-/* =========================================
-   INITIALIZE
-========================================= */
-
-applyAccent();
-updateCounts();
-renderPage("home");
-
-console.log("Nexa Player initialized successfully.");
-
-
-/* =====================================
-   NEXA PLAYER - VIDEO CONTROLS
-===================================== */
-/* =====================================
-   NEXA PLAYER - PREMIUM VIDEO CONTROLS
-===================================== */
-
-const videoModal = $("videoModal");
-const videoStage = $("videoStage");
-
-let videoControlsTimer = null;
-let videoSeekDragging = false;
-let lastVideoTap = 0;
-let lastTapSide = "";
-let lastTapX = 0;
-let lastTapY = 0;
-
-const videoControlStyle = document.createElement("style");
-
-videoControlStyle.textContent = `
-  #videoBackward,
-  #videoForward {
-    display: none !important;
-  }
-
-  #videoStage {
-    position: relative;
-    touch-action: manipulation;
-  }
-
-  .video-modal.controls-hidden .video-top-bar,
-  .video-modal.controls-hidden .video-controls {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: opacity .3s ease, visibility .3s ease;
-  }
-
-  .video-top-bar,
-  .video-controls {
-    transition: opacity .3s ease, visibility .3s ease;
-  }
-`;
-
-document.head.appendChild(videoControlStyle);
-
-
-/* UPDATE CONTROLS */
 
 function updateVideoControls() {
   if (!video) return;
@@ -1471,15 +1733,19 @@ function updateVideoControls() {
     formatTime(video.duration);
 
   if (!videoSeekDragging) {
-    $("videoSeekBar").value =
-      video.duration
-        ? Math.round(video.currentTime / video.duration * 1000)
-        : 0;
+    $("videoSeekBar").value = video.duration
+      ? Math.round(video.currentTime / video.duration * 1000)
+      : 0;
   }
+
+  $("videoSpeedBtn").textContent = "x" + videoSpeed;
+
+  $("videoOrientationBtn").textContent =
+    videoOrientation ? "↕" : "↻";
+
+  $("videoRatioBtn").textContent =
+    videoRatios[videoRatioIndex];
 }
-
-
-/* SHOW / HIDE CONTROLS */
 
 function showVideoControls() {
   videoModal.classList.remove("controls-hidden");
@@ -1493,21 +1759,70 @@ function showVideoControls() {
   }
 }
 
-
-/* PLAY / PAUSE */
-
 $("videoPlayPause").onclick = () => {
-  if (video.paused) {
-    video.play().catch(() => {});
-  } else {
-    video.pause();
-  }
+  video.paused
+    ? video.play().catch(() => {})
+    : video.pause();
 
   showVideoControls();
 };
 
+$("videoSpeedBtn").onclick = () => {
+  const index = videoSpeeds.indexOf(videoSpeed);
 
-/* SEEK BAR */
+  videoSpeed = videoSpeeds[
+    (index + 1) % videoSpeeds.length
+  ];
+
+  video.playbackRate = videoSpeed;
+
+  updateVideoControls();
+  showVideoControls();
+};
+
+$("videoOrientationBtn").onclick = async () => {
+  videoOrientation = !videoOrientation;
+
+  videoStage.classList.toggle(
+    "landscape-mode",
+    videoOrientation
+  );
+
+  videoStage.classList.toggle(
+    "portrait-mode",
+    !videoOrientation
+  );
+
+  try {
+    if (videoOrientation && screen.orientation?.lock) {
+      await screen.orientation.lock("landscape");
+    } else if (screen.orientation?.unlock) {
+      screen.orientation.unlock();
+    }
+  } catch (error) {
+    console.log("Orientation lock unavailable:", error);
+  }
+
+  updateVideoControls();
+  showVideoControls();
+};
+
+$("videoRatioBtn").onclick = () => {
+  videoRatioIndex = (videoRatioIndex + 1) % videoRatios.length;
+
+  const classes = [
+    "ratio-16-9",
+    "ratio-4-3",
+    "ratio-1-1",
+    "ratio-fill"
+  ];
+
+  videoStage.classList.remove(...classes);
+  videoStage.classList.add(classes[videoRatioIndex]);
+
+  updateVideoControls();
+  showVideoControls();
+};
 
 $("videoSeekBar").addEventListener("input", event => {
   videoSeekDragging = true;
@@ -1515,8 +1830,7 @@ $("videoSeekBar").addEventListener("input", event => {
   if (video.duration) {
     $("videoCurrentTime").textContent =
       formatTime(
-        video.duration *
-        Number(event.target.value) / 1000
+        video.duration * Number(event.target.value) / 1000
       );
   }
 });
@@ -1524,17 +1838,14 @@ $("videoSeekBar").addEventListener("input", event => {
 $("videoSeekBar").addEventListener("change", event => {
   if (video.duration) {
     video.currentTime =
-      video.duration *
-      Number(event.target.value) / 1000;
+      video.duration * Number(event.target.value) / 1000;
   }
 
   videoSeekDragging = false;
+
   updateVideoControls();
   showVideoControls();
 });
-
-
-/* VIDEO EVENTS */
 
 video.addEventListener("timeupdate", updateVideoControls);
 video.addEventListener("loadedmetadata", updateVideoControls);
@@ -1556,8 +1867,22 @@ video.addEventListener("ended", () => {
   updateVideoControls();
 });
 
-
-/* FULLSCREEN */
+const pipButton = $("videoPipBtn");
+if (pipButton) {
+  pipButton.onclick = async () => {
+    try {
+      if (NativeMediaScanner?.enterPictureInPicture) {
+        await NativeMediaScanner.enterPictureInPicture();
+      } else if (document.pictureInPictureEnabled && video.requestPictureInPicture) {
+        await video.requestPictureInPicture();
+      } else {
+        throw new Error("PiP unavailable");
+      }
+    } catch (error) {
+      showToast("এই ডিভাইসে PiP চালু করা যায়নি");
+    }
+  };
+}
 
 $("videoFullscreenBtn").onclick = async () => {
   try {
@@ -1573,8 +1898,38 @@ $("videoFullscreenBtn").onclick = async () => {
   }
 };
 
+/* =========================================
+   VIDEO SEEK FEEDBACK ANIMATION
+========================================= */
 
-/* DOUBLE TAP SEEK - 10 SECONDS */
+function showSeekFeedback(side, seconds) {
+  const old = videoStage.querySelector(".video-seek-feedback");
+  if (old) old.remove();
+
+  const feedback = document.createElement("div");
+  feedback.className = "video-seek-feedback " + side;
+
+  const arrow = document.createElement("span");
+  arrow.className = "seek-arrow";
+  arrow.textContent = side === "left" ? "↶" : "↷";
+
+  const value = document.createElement("strong");
+  value.textContent = (side === "left" ? "-" : "+") + seconds + "s";
+
+  const label = document.createElement("small");
+  label.textContent = side === "left" ? "পিছনে" : "সামনে";
+
+  feedback.append(arrow, value, label);
+  videoStage.appendChild(feedback);
+
+  feedback.addEventListener("animationend", () => {
+    feedback.remove();
+  }, {once:true});
+}
+
+/* =========================================
+   VIDEO TOUCH GESTURES
+========================================= */
 
 videoStage.addEventListener("touchend", event => {
   if (
@@ -1583,24 +1938,24 @@ videoStage.addEventListener("touchend", event => {
   ) return;
 
   const touch = event.changedTouches[0];
-
   const x = touch.clientX;
   const y = touch.clientY;
 
   const rect = videoStage.getBoundingClientRect();
-  const middle = rect.left + rect.width / 2;
 
-  const side = x < middle ? "left" : "right";
+  const side = x < rect.left + rect.width / 2
+    ? "left"
+    : "right";
 
   const now = Date.now();
 
-  const isDoubleTap =
+  const doubleTap =
     now - lastVideoTap < 300 &&
     side === lastTapSide &&
     Math.abs(x - lastTapX) < 65 &&
     Math.abs(y - lastTapY) < 65;
 
-  if (isDoubleTap) {
+  if (doubleTap) {
     clearTimeout(videoControlsTimer);
 
     if (side === "left") {
@@ -1609,13 +1964,16 @@ videoStage.addEventListener("touchend", event => {
         video.currentTime - 10
       );
 
+      showSeekFeedback("left", 10);
       showToast("১০ সেকেন্ড পিছনে");
+
     } else {
       video.currentTime = Math.min(
         video.duration || Infinity,
         video.currentTime + 10
       );
 
+      showSeekFeedback("right", 10);
       showToast("১০ সেকেন্ড সামনে");
     }
 
@@ -1623,6 +1981,7 @@ videoStage.addEventListener("touchend", event => {
 
     lastVideoTap = 0;
     lastTapSide = "";
+
     return;
   }
 
@@ -1631,10 +1990,7 @@ videoStage.addEventListener("touchend", event => {
   lastTapX = x;
   lastTapY = y;
 
-}, { passive: true });
-
-
-/* SINGLE TAP - SHOW CONTROLS */
+}, {passive:true});
 
 videoStage.addEventListener("click", event => {
   if (
@@ -1645,53 +2001,89 @@ videoStage.addEventListener("click", event => {
   showVideoControls();
 });
 
+/* =========================================
+   SEARCH
+========================================= */
 
-/* VIDEO TITLE */
+$("searchInput").oninput = event => {
+  const query = event.target.value.toLowerCase().trim();
 
-const originalPlayVideo = playVideo;
+  if (!query) {
+    renderPage("home");
+    return;
+  }
 
-playVideo = function(item) {
-  originalPlayVideo(item);
+  currentPage = "search";
+  homeMode(false);
 
-  $("videoTitle").textContent = fileName(item);
+  const root = pageRoot();
 
-  videoModal.classList.remove("controls-hidden");
+  root.innerHTML =
+    '<h2 class="page-title">Search Results</h2>' +
+    '<div class="media-list" id="searchResults"></div>';
 
-  updateVideoControls();
-  showVideoControls();
+  const box = $("searchResults");
+
+  const matches = [
+    ...musicFiles.filter(item =>
+      fileName(item).toLowerCase().includes(query)
+    ).map(item => ({item,type:"audio"})),
+
+    ...videoFiles.filter(item =>
+      fileName(item).toLowerCase().includes(query)
+    ).map(item => ({item,type:"video"}))
+  ];
+
+  matches.forEach(result => {
+    const button = document.createElement("button");
+    button.className = "media-item";
+
+    button.textContent =
+      (result.type === "audio" ? "♫ " : "▶ ") +
+      fileName(result.item);
+
+    button.onclick = () =>
+      result.type === "audio"
+        ? playAudio(musicFiles, musicFiles.indexOf(result.item))
+        : playVideo(result.item);
+
+    box.appendChild(button);
+  });
+
+  if (!matches.length) {
+    box.innerHTML =
+      '<div class="page-empty">কোনো ফলাফল পাওয়া যায়নি</div>';
+  }
 };
 
-/* NEXA VIDEO IMPORT FIX */
+/* =========================================
+   KEYBOARD / BACK
+========================================= */
 
-const videoInputFix = document.getElementById("videoInput");
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape") return;
 
-if (videoInputFix) {
-  videoInputFix.onchange = null;
+  if ($("queuePanel")) {
+    const panel = $("queuePanel");
+    panel.classList.add("panel-exit");
+    setTimeout(() => panel.remove(), 200);
+  } else if (playerScreen) {
+    closePlayer();
+  } else if (!videoModal.hidden) {
+    $("closeVideoBtn").click();
+  }
+});
 
-  videoInputFix.addEventListener("change", function () {
-    const selectedFiles = Array.from(this.files || []);
+/* =========================================
+   INITIALIZE
+========================================= */
 
-    console.log("Selected video files:", selectedFiles);
+applyAccent();
+updateCounts();
+renderPage("home");
 
-    if (!selectedFiles.length) {
-      showToast("কোনো ফাইল নির্বাচন করা হয়নি");
-      return;
-    }
+console.log("Nexa Player Premium Animation System initialized.");
 
-    const validFiles = selectedFiles.filter(file => {
-      const ext = file.name.split(".").pop().toLowerCase();
-
-      return file.type.startsWith("video/") ||
-        ["mp4","mkv","webm","mov","avi","3gp","m4v","mpeg","mpg","ts"].includes(ext);
-    });
-
-    if (!validFiles.length) {
-      showToast("ভিডিও ফাইল শনাক্ত করা যায়নি");
-      return;
-    }
-
-    importMedia(validFiles, "video");
-
-    this.value = "";
-  });
+if (NativeMediaScanner) {
+  scanNativeMedia();
 }
