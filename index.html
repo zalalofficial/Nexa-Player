@@ -164,10 +164,55 @@
     <audio id="audioPlayer" preload="metadata"></audio>
 
     <!-- Video Player -->
-    <div class="video-modal" id="videoModal" hidden>
-      <button class="close-video" id="closeVideoBtn">✕</button>
-      <video id="videoPlayer" controls playsinline></video>
+<div class="video-modal" id="videoModal" hidden>
+
+  <div class="video-top-bar">
+    <button class="close-video" id="closeVideoBtn">✕</button>
+    <span class="video-app-title">NEXA PLAYER</span>
+    <button class="video-fullscreen-btn" id="videoFullscreenBtn">⛶</button>
+  </div>
+
+  <div class="video-stage" id="videoStage">
+
+    <button class="video-skip video-backward" id="videoBackward">
+      −10
+    </button>
+
+    <video
+      id="videoPlayer"
+      playsinline
+      preload="metadata">
+    </video>
+
+    <button class="video-skip video-forward" id="videoForward">
+      +10
+    </button>
+
+    <div class="video-controls" id="videoControls">
+
+      <div class="video-title" id="videoTitle">
+        Now Playing
+      </div>
+
+      <div class="video-control-buttons">
+        <button id="videoPlayPause">▶</button>
+      </div>
+
+      <input
+        type="range"
+        id="videoSeekBar"
+        min="0"
+        max="1000"
+        value="0">
+
+      <div class="video-time-row">
+        <span id="videoCurrentTime">0:00</span>
+        <span id="videoDuration">0:00</span>
+      </div>
+
     </div>
+  </div>
+</div>
 
     <!-- Bottom Player -->
     <div class="mini-player" id="miniPlayer">
