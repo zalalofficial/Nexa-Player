@@ -1,0 +1,395 @@
+
+package com.nexaplayer.app;
+
+import android.Manifest;
+import android.content.ContentResolver;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.MediaStore;
+import android.webkit.MimeTypeMap;
+import android.media.MediaMetadataRetriever;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.Base64;
+import java.io.ByteArrayOutputStream;
+import android.app.Activity;
+import android.app.PictureInPictureParams;
+import android.util.Rational;
+import android.os.Build;
+
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+@CapacitorPlugin(
+    name = "MediaScanner",
+    permissions = {
+        @Permission(
+            alias = "audio",
+            strings = { Manifest.permission.READ_MEDIA_AUDIO }
+        ),
+        @Permission(
+            alias = "video",
+            strings = { Manifest.permission.READ_MEDIA_VIDEO }
+        ),
+        @Permission(
+            alias = "legacy",
+            strings = { Manifest.permission.READ_EXTERNAL_STORAGE }
+        ),
+        @Permission(
+            alias = "notifications",
+            strings = { Manifest.permission.POST_NOTIFICATIONS }
+        )
+    }
+)
+public class MediaScannerPlugin extends Plugin {
+
+    private final ExecutorService executor =
+        Executors.newSingleThreadExecutor();
+
+    @PluginMethod
+    public void scanAudio(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (getPermissionState("audio") != PermissionState.GRANTED) {
+                requestPermissionForAlias("audio", call, "audioPermissionResult");
+                return;
+            }
+        } else {
+            if (getPermissionState("legacy") != PermissionState.GRANTED) {
+                requestPermissionForAlias("legacy", call, "legacyAudioPermissionResult");
+                return;
+            }
+        }
+
+        executor.execute(() -> scanMedia(call, true));
+    }
+
+    @PluginMethod
+    public void scanVideo(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (getPermissionState("video") != PermissionState.GRANTED) {
+                requestPermissionForAlias("video", call, "videoPermissionResult");
+                return;
+            }
+        } else {
+            if (getPermissionState("legacy") != PermissionState.GRANTED) {
+                requestPermissionForAlias("legacy", call, "legacyVideoPermissionResult");
+                return;
+            }
+        }
+
+        executor.execute(() -> scanMedia(call, false));
+    }
+
+    @PermissionCallback
+    private void audioPermissionResult(PluginCall call) {
+        if (getPermissionState("audio") == PermissionState.GRANTED) {
+            executor.execute(() -> scanMedia(call, true));
+        } else {
+            call.reject("Audio permission denied");
+        }
+    }
+
+    @PermissionCallback
+    private void videoPermissionResult(PluginCall call) {
+        if (getPermissionState("video") == PermissionState.GRANTED) {
+            executor.execute(() -> scanMedia(call, false));
+        } else {
+            call.reject("Video permission denied");
+        }
+    }
+
+    @PermissionCallback
+    private void legacyAudioPermissionResult(PluginCall call) {
+        if (getPermissionState("legacy") == PermissionState.GRANTED) {
+            executor.execute(() -> scanMedia(call, true));
+        } else {
+            call.reject("Storage permission denied");
+        }
+    }
+
+    @PermissionCallback
+    private void legacyVideoPermissionResult(PluginCall call) {
+        if (getPermissionState("legacy") == PermissionState.GRANTED) {
+            executor.execute(() -> scanMedia(call, false));
+        } else {
+            call.reject("Storage permission denied");
+        }
+    }
+
+    private void scanMedia(PluginCall call, boolean audio) {
+        Uri collection = audio
+            ? MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+            : MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+
+        String durationColumn = audio
+            ? MediaStore.Audio.Media.DURATION
+            : MediaStore.Video.Media.DURATION;
+
+        String[] projection = {
+            MediaStore.MediaColumns._ID,
+            MediaStore.MediaColumns.DISPLAY_NAME,
+            MediaStore.MediaColumns.SIZE,
+            MediaStore.MediaColumns.DATE_ADDED,
+            MediaStore.MediaColumns.MIME_TYPE,
+            durationColumn
+        };
+
+        JSArray results = new JSArray();
+
+        try {
+            ContentResolver resolver =
+                getContext().getContentResolver();
+
+            try (Cursor cursor = resolver.query(
+                collection,
+                projection,
+                null,
+                null,
+                MediaStore.MediaColumns.DATE_ADDED + " DESC"
+            )) {
+                if (cursor != null) {
+                    int idIndex = cursor.getColumnIndexOrThrow(
+                        MediaStore.MediaColumns._ID
+                    );
+                    int nameIndex = cursor.getColumnIndexOrThrow(
+                        MediaStore.MediaColumns.DISPLAY_NAME
+                    );
+                    int sizeIndex = cursor.getColumnIndexOrThrow(
+                        MediaStore.MediaColumns.SIZE
+                    );
+                    int dateIndex = cursor.getColumnIndexOrThrow(
+                        MediaStore.MediaColumns.DATE_ADDED
+                    );
+                    int mimeIndex = cursor.getColumnIndex(
+                        MediaStore.MediaColumns.MIME_TYPE
+                    );
+                    int durationIndex = cursor.getColumnIndex(durationColumn);
+
+                    while (cursor.moveToNext()) {
+                        long id = cursor.getLong(idIndex);
+                        Uri itemUri = Uri.withAppendedPath(
+                            collection,
+                            String.valueOf(id)
+                        );
+
+                        JSObject item = new JSObject();
+                        item.put("uri", itemUri.toString());
+                        item.put("name", cursor.getString(nameIndex));
+                        item.put("size", cursor.getLong(sizeIndex));
+                        item.put("dateAdded", cursor.getLong(dateIndex));
+
+                        item.put(
+                            "mimeType",
+                            mimeIndex >= 0 ? cursor.getString(mimeIndex) : ""
+                        );
+
+                        item.put(
+                            "duration",
+                            durationIndex >= 0
+                                ? cursor.getLong(durationIndex)
+                                : 0
+                        );
+
+                        results.put(item);
+                    }
+                }
+            }
+
+            JSObject response = new JSObject();
+            response.put("items", results);
+            call.resolve(response);
+
+        } catch (Exception error) {
+            call.reject("Media scan failed: " + error.getMessage(), error);
+        }
+    }
+
+
+    @PluginMethod
+    public void requestNotificationPermission(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 33 ||
+            getPermissionState("notifications") == PermissionState.GRANTED) {
+            JSObject result = new JSObject();
+            result.put("granted", true);
+            call.resolve(result);
+            return;
+        }
+        requestPermissionForAlias("notifications", call, "notificationPermissionResult");
+    }
+
+    @PermissionCallback
+    private void notificationPermissionResult(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("granted", getPermissionState("notifications") == PermissionState.GRANTED);
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void getMediaDetails(PluginCall call) {
+        String uriString = call.getString("uri");
+        String type = call.getString("type");
+        if (type == null) type = "audio";
+        if (uriString == null || uriString.isEmpty()) {
+            call.reject("Media URI is missing");
+            return;
+        }
+        executor.execute(() -> {
+            MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+            try {
+                retriever.setDataSource(getContext(), Uri.parse(uriString));
+                JSObject result = new JSObject();
+                result.put("title", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE));
+                result.put("artist", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST));
+                result.put("album", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM));
+                result.put("duration", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
+                byte[] image = "video".equals(type)
+                    ? bitmapBytes(retriever.getFrameAtTime(1000000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC))
+                    : optimizeImage(retriever.getEmbeddedPicture());
+                if (image != null && image.length > 0) {
+                    result.put("artwork", "data:image/jpeg;base64," + Base64.encodeToString(image, Base64.NO_WRAP));
+                }
+                call.resolve(result);
+            } catch (Exception error) {
+                call.reject("Media details unavailable: " + error.getMessage(), error);
+            } finally {
+                try { retriever.release(); } catch (Exception ignored) {}
+            }
+        });
+    }
+
+    private byte[] bitmapBytes(Bitmap bitmap) {
+        if (bitmap == null) return null;
+        int max = 640;
+        float scale = Math.min(1f, (float) max / Math.max(bitmap.getWidth(), bitmap.getHeight()));
+        Bitmap scaled = scale < 1f
+            ? Bitmap.createScaledBitmap(bitmap,
+                Math.round(bitmap.getWidth() * scale),
+                Math.round(bitmap.getHeight() * scale), true)
+            : bitmap;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        scaled.compress(Bitmap.CompressFormat.JPEG, 78, output);
+        if (scaled != bitmap) scaled.recycle();
+        bitmap.recycle();
+        return output.toByteArray();
+    }
+
+    private byte[] optimizeImage(byte[] data) {
+        if (data == null || data.length == 0) return null;
+        Bitmap bitmap = BitmapFactory.decodeByteArray(data, 0, data.length);
+        return bitmapBytes(bitmap);
+    }
+
+    @PluginMethod
+    public void enterPictureInPicture(PluginCall call) {
+        Activity activity = getActivity();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            call.reject("Picture-in-Picture requires Android 8.0 or later");
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            try {
+                PictureInPictureParams params = new PictureInPictureParams.Builder()
+                    .setAspectRatio(new Rational(16, 9))
+                    .build();
+                activity.enterPictureInPictureMode(params);
+                call.resolve();
+            } catch (Exception error) {
+                call.reject("Could not enter Picture-in-Picture", error);
+            }
+        });
+    }
+
+    @PluginMethod
+    public void getMediaFile(PluginCall call) {
+        String uriString = call.getString("uri");
+
+        if (uriString == null || uriString.isEmpty()) {
+            call.reject("Media URI is missing");
+            return;
+        }
+
+        executor.execute(() -> copyMediaFile(call, uriString));
+    }
+
+    private void copyMediaFile(PluginCall call, String uriString) {
+        try {
+            Uri uri = Uri.parse(uriString);
+            ContentResolver resolver =
+                getContext().getContentResolver();
+
+            String mimeType = resolver.getType(uri);
+
+            if (mimeType == null) {
+                mimeType = "application/octet-stream";
+            }
+
+            String extension = MimeTypeMap.getSingleton()
+                .getExtensionFromMimeType(mimeType);
+
+            if (extension == null || extension.isEmpty()) {
+                extension = "media";
+            }
+
+            File directory = new File(
+                getContext().getCacheDir(),
+                "nexa-media"
+            );
+
+            if (!directory.exists() && !directory.mkdirs()) {
+                call.reject("Could not create media cache");
+                return;
+            }
+
+            String fileName = "media_" +
+                Integer.toHexString(uriString.hashCode()) +
+                "." + extension;
+
+            File output = new File(directory, fileName);
+
+            if (!output.exists() || output.length() == 0) {
+                try (
+                    InputStream input = resolver.openInputStream(uri);
+                    FileOutputStream stream = new FileOutputStream(output)
+                ) {
+                    if (input == null) {
+                        call.reject("Could not open media file");
+                        return;
+                    }
+
+                    byte[] buffer = new byte[16384];
+                    int length;
+
+                    while ((length = input.read(buffer)) != -1) {
+                        stream.write(buffer, 0, length);
+                    }
+
+                    stream.flush();
+                }
+            }
+
+            JSObject response = new JSObject();
+            response.put("path", output.getAbsolutePath());
+            response.put("mimeType", mimeType);
+            call.resolve(response);
+
+        } catch (Exception error) {
+            call.reject(
+                "Could not load media: " + error.getMessage(),
+                error
+            );
+        }
+    }
+}
