@@ -241,7 +241,7 @@ public class MediaScannerPlugin extends Plugin {
     public void getMediaDetails(PluginCall call) {
         String uriString = call.getString("uri");
         String type = call.getString("type");
-        if (type == null) type = "audio";
+        final String mediaType = (type == null) ? "audio" : type;
         if (uriString == null || uriString.isEmpty()) {
             call.reject("Media URI is missing");
             return;
@@ -255,7 +255,7 @@ public class MediaScannerPlugin extends Plugin {
                 result.put("artist", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST));
                 result.put("album", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM));
                 result.put("duration", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
-                byte[] image = "video".equals(type)
+                byte[] image = "video".equals(mediaType)
                     ? bitmapBytes(retriever.getFrameAtTime(1000000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC))
                     : optimizeImage(retriever.getEmbeddedPicture());
                 if (image != null && image.length > 0) {
