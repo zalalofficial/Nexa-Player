@@ -3,6 +3,8 @@ package com.nexaplayer.app;
 
 import android.Manifest;
 import android.content.ContentResolver;
+import android.content.Intent;
+import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.MediaStore;
@@ -16,6 +18,7 @@ import android.app.Activity;
 import android.app.PictureInPictureParams;
 import android.util.Rational;
 import android.os.Build;
+import android.content.pm.ActivityInfo;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -55,6 +58,23 @@ import java.util.concurrent.Executors;
     }
 )
 public class MediaScannerPlugin extends Plugin {
+
+    private static MediaScannerPlugin activePlugin;
+
+    @Override
+    public void load() {
+        super.load();
+        activePlugin = this;
+    }
+
+    public static void emitMediaAction(String action, long position) {
+        MediaScannerPlugin plugin = activePlugin;
+        if (plugin == null) return;
+        JSObject data = new JSObject();
+        data.put("action", action);
+        if (position >= 0) data.put("position", position);
+        plugin.notifyListeners("mediaAction", data);
+    }
 
     private final ExecutorService executor =
         Executors.newSingleThreadExecutor();
@@ -219,6 +239,50 @@ public class MediaScannerPlugin extends Plugin {
 
 
     @PluginMethod
+    public void startMediaSession(PluginCall call) {
+        Intent intent = new Intent(getContext(), MediaPlaybackService.class);
+        intent.setAction(MediaPlaybackService.ACTION_UPDATE);
+        String title = call.getString("title");
+        String artist = call.getString("artist");
+        String album = call.getString("album");
+        String artwork = call.getString("artwork");
+        intent.putExtra("title", title == null ? "Nexa Player" : title);
+        intent.putExtra("artist", artist == null ? "Your music" : artist);
+        intent.putExtra("album", album == null ? "Nexa Player" : album);
+        intent.putExtra("artwork", artwork == null ? "" : artwork);
+        try {
+            if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(intent);
+            else getContext().startService(intent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Could not start media notification", error);
+        }
+    }
+
+    @PluginMethod
+    public void updateMediaPlaybackState(PluginCall call) {
+        Intent intent = new Intent(getContext(), MediaPlaybackService.class);
+        intent.setAction(MediaPlaybackService.ACTION_STATE);
+        intent.putExtra("playing", call.getData().optBoolean("playing", false));
+        intent.putExtra("position", call.getData().optLong("position", 0L));
+        intent.putExtra("duration", call.getData().optLong("duration", 0L));
+        try {
+            getContext().startService(intent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Could not update media controls", error);
+        }
+    }
+
+    @PluginMethod
+    public void stopMediaSession(PluginCall call) {
+        Intent intent = new Intent(getContext(), MediaPlaybackService.class);
+        intent.setAction(MediaPlaybackService.ACTION_STOP);
+        try { getContext().startService(intent); call.resolve(); }
+        catch (Exception error) { call.reject("Could not stop media controls", error); }
+    }
+
+    @PluginMethod
     public void requestNotificationPermission(PluginCall call) {
         if (Build.VERSION.SDK_INT < 33 ||
             getPermissionState("notifications") == PermissionState.GRANTED) {
@@ -240,8 +304,8 @@ public class MediaScannerPlugin extends Plugin {
     @PluginMethod
     public void getMediaDetails(PluginCall call) {
         String uriString = call.getString("uri");
-        String type = call.getString("type");
-        final String mediaType = (type == null) ? "audio" : type;
+        String requestedType = call.getString("type");
+        final String type = requestedType == null ? "audio" : requestedType;
         if (uriString == null || uriString.isEmpty()) {
             call.reject("Media URI is missing");
             return;
@@ -255,7 +319,7 @@ public class MediaScannerPlugin extends Plugin {
                 result.put("artist", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST));
                 result.put("album", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM));
                 result.put("duration", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
-                byte[] image = "video".equals(mediaType)
+                byte[] image = "video".equals(type)
                     ? bitmapBytes(retriever.getFrameAtTime(1000000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC))
                     : optimizeImage(retriever.getEmbeddedPicture());
                 if (image != null && image.length > 0) {
@@ -308,6 +372,29 @@ public class MediaScannerPlugin extends Plugin {
                 call.resolve();
             } catch (Exception error) {
                 call.reject("Could not enter Picture-in-Picture", error);
+            }
+        });
+    }
+
+    @PluginMethod
+    public void setVideoOrientation(PluginCall call) {
+        String orientation = call.getString("orientation");
+        if (orientation == null) orientation = "portrait";
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.reject("Activity is not available");
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            try {
+                if ("landscape".equalsIgnoreCase(orientation)) {
+                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                } else {
+                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                }
+                call.resolve();
+            } catch (Exception error) {
+                call.reject("Could not change screen orientation", error);
             }
         });
     }
