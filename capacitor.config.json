@@ -1,0 +1,9 @@
+{
+  "appId": "com.nexaplayer.app",
+  "appName": "Nexa Player",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}

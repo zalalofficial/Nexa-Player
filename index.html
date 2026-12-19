@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080d0b">
+  <meta name="description" content="Nexa Player - Audio, Video & Your Media">
+  <title>Nexa Player</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/app.js" defer></script>
+</head>
+
+<body>
+
+  <div class="app">
+
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon">N</div>
+        <div>
+          <h1>Nexa <span>Player</span></h1>
+          <p>Audio • Video • Your Media</p>
+        </div>
+      </div>
+
+      <button class="icon-btn" id="settingsBtn" aria-label="Settings">
+        ⚙
+      </button>
+    </header>
+
+    <!-- Search -->
+    <section class="search-area">
+      <div class="search-box">
+        <span>⌕</span>
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="Search your media..."
+        >
+      </div>
+    </section>
+
+    <!-- Welcome -->
+    <section class="welcome">
+      <div>
+        <span class="welcome-label">YOUR PERSONAL MEDIA SPACE</span>
+        <h2>Enjoy your<br><span>favorite media.</span></h2>
+        <p>Your music and videos, all in one place.</p>
+      </div>
+      <div class="welcome-art">♫</div>
+    </section>
+
+    <!-- Quick Actions -->
+    <section class="quick-actions">
+
+      <button class="action-card music-card" id="addMusicBtn">
+        <div class="action-icon">♫</div>
+        <div>
+          <h3>Music</h3>
+          <p>Play your audio</p>
+        </div>
+        <span class="action-arrow">›</span>
+      </button>
+
+      <button class="action-card video-card" id="addVideoBtn">
+        <div class="action-icon">▶</div>
+        <div>
+          <h3>Video</h3>
+          <p>Watch your videos</p>
+        </div>
+        <span class="action-arrow">›</span>
+      </button>
+
+    </section>
+
+    <!-- Library -->
+    <section class="section">
+
+      <div class="section-heading">
+        <div>
+          <span class="section-subtitle">YOUR COLLECTION</span>
+          <h2>My Library</h2>
+        </div>
+        <button class="text-btn" id="browseBtn">Browse all</button>
+      </div>
+
+      <div class="library-grid">
+
+        <button class="library-item" id="libraryMusicBtn">
+          <div class="library-icon music-icon">♫</div>
+          <div>
+            <h3>All Music</h3>
+            <p id="musicCount">0 songs</p>
+          </div>
+        </button>
+
+        <button class="library-item" id="libraryVideoBtn">
+          <div class="library-icon video-icon">▶</div>
+          <div>
+            <h3>All Videos</h3>
+            <p id="videoCount">0 videos</p>
+          </div>
+        </button>
+
+        <button class="library-item" id="favoritesBtn">
+          <div class="library-icon favorite-icon">♡</div>
+          <div>
+            <h3>Favorites</h3>
+            <p>Your favorites</p>
+          </div>
+        </button>
+
+        <button class="library-item" id="recentBtn">
+          <div class="library-icon recent-icon">◷</div>
+          <div>
+            <h3>Recently Played</h3>
+            <p>Play history</p>
+          </div>
+        </button>
+
+      </div>
+    </section>
+
+    <!-- Recently Added -->
+    <section class="section">
+
+      <div class="section-heading">
+        <div>
+          <span class="section-subtitle">PICK UP WHERE YOU LEFT OFF</span>
+          <h2>Recently Added</h2>
+        </div>
+      </div>
+
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">♫</div>
+        <h3>Your library is waiting</h3>
+        <p>Add music or videos from your phone to get started.</p>
+        <button class="primary-btn" id="importBtn">＋ Add Media</button>
+      </div>
+
+      <div class="media-list" id="mediaList"></div>
+
+    </section>
+
+    <!-- Hidden File Inputs -->
+    <input
+      type="file"
+      id="audioInput"
+      accept="audio/*"
+      multiple
+      hidden
+    >
+
+    <input
+      type="file"
+      id="videoInput"
+      accept="video/*"
+      multiple
+      hidden
+    >
+
+    <!-- Audio Element -->
+    <audio id="audioPlayer" preload="metadata"></audio>
+
+    <!-- Video Player -->
+    <div class="video-modal" id="videoModal" hidden>
+      <button class="close-video" id="closeVideoBtn">✕</button>
+      <video id="videoPlayer" controls playsinline></video>
+    </div>
+
+    <!-- Bottom Player -->
+    <div class="mini-player" id="miniPlayer">
+
+      <div class="mini-cover" id="miniCover">♫</div>
+
+      <div class="mini-info">
+        <h4 id="nowPlayingTitle">Nothing Playing</h4>
+        <p id="nowPlayingArtist">Choose a song to play</p>
+      </div>
+
+      <button class="player-control" id="previousBtn" aria-label="Previous">
+        |◀
+      </button>
+
+      <button class="player-control play-control" id="playPauseBtn" aria-label="Play">
+        ▶
+      </button>
+
+      <button class="player-control" id="nextBtn" aria-label="Next">
+        ▶|
+      </button>
+
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+
+      <button class="nav-item active" data-page="home">
+        <span>⌂</span>
+        <small>Home</small>
+      </button>
+
+      <button class="nav-item" data-page="music">
+        <span>♫</span>
+        <small>Music</small>
+      </button>
+
+      <button class="nav-item" data-page="video">
+        <span>▣</span>
+        <small>Video</small>
+      </button>
+
+      <button class="nav-item" data-page="folders">
+        <span>▤</span>
+        <small>Folders</small>
+      </button>
+
+      <button class="nav-item" data-page="settings">
+        <span>⚙</span>
+        <small>Settings</small>
+      </button>
+
+    </nav>
+
+  </div>
+
+</body>
+</html>
