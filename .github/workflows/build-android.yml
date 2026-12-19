@@ -1,3 +1,4 @@
+
 name: Build Nexa Player APK
 
 on:
@@ -38,9 +39,56 @@ jobs:
           cp index.html www/
           cp -R css www/
           cp -R js www/
+          cp node_modules/@capacitor/core/dist/capacitor.js www/
 
       - name: Add Android Platform
         run: npx cap add android
+
+      - name: Install Native Media Scanner
+        run: |
+          mkdir -p android/app/src/main/java/com/nexaplayer/app
+          cp native/MediaScannerPlugin.java android/app/src/main/java/com/nexaplayer/app/MediaScannerPlugin.java
+
+          cat > android/app/src/main/java/com/nexaplayer/app/MainActivity.java <<'EOF'
+          package com.nexaplayer.app;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(MediaScannerPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          EOF
+
+      - name: Add Android Media Permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+
+          permissions = """
+              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+              <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+              <uses-permission
+                  android:name="android.permission.READ_EXTERNAL_STORAGE"
+                  android:maxSdkVersion="32" />
+          """
+
+          if "android.permission.READ_MEDIA_AUDIO" not in content:
+              content = content.replace(
+                  "<application",
+                  permissions + "\n    <application",
+                  1
+              )
+
+          manifest.write_text(content)
+          PY
 
       - name: Sync Capacitor
         run: npx cap sync android
