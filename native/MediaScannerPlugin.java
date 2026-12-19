@@ -378,8 +378,9 @@ public class MediaScannerPlugin extends Plugin {
 
     @PluginMethod
     public void setVideoOrientation(PluginCall call) {
-        String orientation = call.getString("orientation");
-        if (orientation == null) orientation = "portrait";
+        final String orientation = call.getString("orientation") == null
+            ? "portrait"
+            : call.getString("orientation");
         Activity activity = getActivity();
         if (activity == null) {
             call.reject("Activity is not available");
