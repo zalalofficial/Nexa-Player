@@ -707,11 +707,14 @@ function setCover(element, artwork, fallback = "♫") {
 }
 
 function updateMediaSession(item, details = {}) {
-  if (!("mediaSession" in navigator) || !item) return;
+  if (!item) return;
   const title = details.title || fileName(item);
   const artist = details.artist || "Nexa Player";
   const artwork = details.artwork;
   try {
+    if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") {
+      throw new Error("Web Media Session unavailable; using native session");
+    }
     navigator.mediaSession.metadata = new MediaMetadata({
       title,
       artist,
@@ -734,7 +737,47 @@ function updateMediaSession(item, details = {}) {
   } catch (error) {
     console.warn("Media Session unavailable:", error);
   }
+
+  if (NativeMediaScanner?.startMediaSession) {
+    NativeMediaScanner.startMediaSession({
+      title,
+      artist,
+      album: details.album || "Nexa Player",
+      artwork: artwork || ""
+    }).catch(error => console.warn("Native media notification unavailable:", error));
+  }
 }
+
+function updateNativePlaybackState() {
+  if (!NativeMediaScanner?.updateMediaPlaybackState) return;
+  NativeMediaScanner.updateMediaPlaybackState({
+    playing: !audio.paused,
+    position: Math.floor((audio.currentTime || 0) * 1000),
+    duration: Math.floor((audio.duration || 0) * 1000)
+  }).catch(error => console.warn("Native media state update failed:", error));
+}
+
+if (NativeMediaScanner?.addListener) {
+  NativeMediaScanner.addListener("mediaAction", event => {
+    const action = event?.action;
+    if (action === "play") audio.play().catch(() => {});
+    else if (action === "pause") audio.pause();
+    else if (action === "next") nextSong();
+    else if (action === "previous") previousSong();
+    else if (action === "seek" && Number.isFinite(event.position)) {
+      audio.currentTime = Math.max(0, Math.min(audio.duration || Infinity, event.position / 1000));
+    } else if (action === "forward") {
+      audio.currentTime = Math.min(audio.duration || Infinity, audio.currentTime + 10);
+    } else if (action === "rewind") {
+      audio.currentTime = Math.max(0, audio.currentTime - 10);
+    }
+  });
+}
+
+audio.addEventListener("play", updateNativePlaybackState);
+audio.addEventListener("pause", updateNativePlaybackState);
+audio.addEventListener("timeupdate", updateNativePlaybackState);
+audio.addEventListener("loadedmetadata", updateNativePlaybackState);
 
 /* =========================================
    FAVORITES
@@ -1278,6 +1321,7 @@ async function playAudio(list, index) {
 
     await audio.play();
     updateMediaSession(item, details);
+    updateNativePlaybackState();
 
     recent = [
       item.file.name,
@@ -1675,6 +1719,8 @@ async function playVideo(item) {
     videoStage.classList.remove(
       "landscape-mode",
       "portrait-mode",
+      "orientation-landscape",
+      "orientation-vertical",
       "ratio-4-3",
       "ratio-1-1",
       "ratio-fill"
@@ -1700,6 +1746,8 @@ $("closeVideoBtn").onclick = () => {
   videoLoadToken++;
 
   video.pause();
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  try { screen.orientation?.unlock?.(); } catch (_) {}
   video.removeAttribute("src");
   video.load();
 
@@ -1782,27 +1830,25 @@ $("videoSpeedBtn").onclick = () => {
 
 $("videoOrientationBtn").onclick = async () => {
   videoOrientation = !videoOrientation;
-
-  videoStage.classList.toggle(
-    "landscape-mode",
-    videoOrientation
-  );
-
-  videoStage.classList.toggle(
-    "portrait-mode",
-    !videoOrientation
-  );
+  videoStage.classList.toggle("orientation-landscape", videoOrientation);
+  videoStage.classList.toggle("orientation-vertical", !videoOrientation);
+  videoStage.classList.toggle("landscape-mode", videoOrientation);
+  videoStage.classList.toggle("portrait-mode", !videoOrientation);
 
   try {
-    if (videoOrientation && screen.orientation?.lock) {
+    if (NativeMediaScanner?.setVideoOrientation) {
+      await NativeMediaScanner.setVideoOrientation({
+        orientation: videoOrientation ? "landscape" : "portrait"
+      });
+    } else if (videoOrientation && screen.orientation?.lock) {
       await screen.orientation.lock("landscape");
     } else if (screen.orientation?.unlock) {
       screen.orientation.unlock();
     }
   } catch (error) {
-    console.log("Orientation lock unavailable:", error);
+    console.log("Orientation change limited by device:", error);
+    showToast("এই ডিভাইসে স্বয়ংক্রিয় ঘূর্ণন সীমাবদ্ধ");
   }
-
   updateVideoControls();
   showVideoControls();
 };
@@ -1869,7 +1915,8 @@ video.addEventListener("ended", () => {
 
 const pipButton = $("videoPipBtn");
 if (pipButton) {
-  pipButton.onclick = async () => {
+  pipButton.onclick = async event => {
+    event?.stopPropagation?.();
     try {
       if (NativeMediaScanner?.enterPictureInPicture) {
         await NativeMediaScanner.enterPictureInPicture();
@@ -1879,21 +1926,29 @@ if (pipButton) {
         throw new Error("PiP unavailable");
       }
     } catch (error) {
-      showToast("এই ডিভাইসে PiP চালু করা যায়নি");
+      console.error("PiP error:", error);
+      showToast("Floating Window চালু করা যায়নি");
+      showVideoControls();
     }
   };
 }
 
-$("videoFullscreenBtn").onclick = async () => {
+$("videoFullscreenBtn").onclick = async event => {
+  event?.stopPropagation?.();
   try {
     if (document.fullscreenElement) {
       await document.exitFullscreen();
-    } else if (videoModal.requestFullscreen) {
-      await videoModal.requestFullscreen();
+    } else if (video.requestFullscreen) {
+      await video.requestFullscreen();
     } else if (video.webkitEnterFullscreen) {
       video.webkitEnterFullscreen();
+    } else if (videoModal.requestFullscreen) {
+      await videoModal.requestFullscreen();
+    } else {
+      throw new Error("Fullscreen unavailable");
     }
   } catch (error) {
+    console.error("Fullscreen error:", error);
     showToast("Fullscreen চালু করা যায়নি");
   }
 };
