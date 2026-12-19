@@ -39,15 +39,57 @@ jobs:
           cp index.html www/
           cp -R css www/
           cp -R js www/
+          cp -R assets www/
           cp node_modules/@capacitor/core/dist/capacitor.js www/
 
       - name: Add Android Platform
         run: npx cap add android
 
+      - name: Generate Launcher Icons
+        run: |
+          pip install pillow
+          python3 - <<'PYICON'
+          from PIL import Image
+          from pathlib import Path
+
+          source = Image.open("assets/icon.png").convert("RGBA")
+          res = Path("android/app/src/main/res")
+          sizes = {"mdpi":48, "hdpi":72, "xhdpi":96, "xxhdpi":144, "xxxhdpi":192}
+          for density, size in sizes.items():
+              folder = res / f"mipmap-{density}"
+              folder.mkdir(parents=True, exist_ok=True)
+              icon = Image.new("RGBA", (size, size), (8, 13, 11, 255))
+              fitted = source.copy()
+              fitted.thumbnail((int(size * .82), int(size * .82)), Image.Resampling.LANCZOS)
+              icon.alpha_composite(fitted, ((size-fitted.width)//2, (size-fitted.height)//2))
+              icon.save(folder / "ic_launcher.png")
+              icon.save(folder / "ic_launcher_round.png")
+          adaptive = res / "mipmap-anydpi-v26"
+          adaptive.mkdir(parents=True, exist_ok=True)
+          (adaptive / "ic_launcher.xml").write_text(
+              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/ic_launcher_background"/><foreground android:drawable="@mipmap/ic_launcher_foreground"/></adaptive-icon>'
+          )
+          (adaptive / "ic_launcher_round.xml").write_text(
+              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/ic_launcher_background"/><foreground android:drawable="@mipmap/ic_launcher_foreground"/></adaptive-icon>'
+          )
+          canvas = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+          foreground = source.copy()
+          foreground.thumbnail((300, 300), Image.Resampling.LANCZOS)
+          canvas.alpha_composite(foreground, ((432-foreground.width)//2, (432-foreground.height)//2))
+          (res / "mipmap-xxxhdpi").mkdir(parents=True, exist_ok=True)
+          canvas.save(res / "mipmap-xxxhdpi" / "ic_launcher_foreground.png")
+          values = res / "values"
+          values.mkdir(exist_ok=True)
+          (values / "ic_launcher_background.xml").write_text(
+              '<resources><color name="ic_launcher_background">#080d0b</color></resources>'
+          )
+          PYICON
+
       - name: Install Native Media Scanner
         run: |
           mkdir -p android/app/src/main/java/com/nexaplayer/app
           cp native/MediaScannerPlugin.java android/app/src/main/java/com/nexaplayer/app/MediaScannerPlugin.java
+          cp native/MediaPlaybackService.java android/app/src/main/java/com/nexaplayer/app/MediaPlaybackService.java
 
           cat > android/app/src/main/java/com/nexaplayer/app/MainActivity.java <<'EOF'
           package com.nexaplayer.app;
@@ -64,30 +106,55 @@ jobs:
           }
           EOF
 
-      - name: Add Android Media Permissions
+      - name: Add Android Media Permissions and PiP Support
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import xml.etree.ElementTree as ET
 
-          manifest = Path("android/app/src/main/AndroidManifest.xml")
-          content = manifest.read_text()
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(path)
+          root = tree.getroot()
+          ns = "{http://schemas.android.com/apk/res/android}"
+          existing = {node.get(ns + "name") for node in root.findall("uses-permission")}
 
-          permissions = """
-              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-              <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
-              <uses-permission
-                  android:name="android.permission.READ_EXTERNAL_STORAGE"
-                  android:maxSdkVersion="32" />
-          """
+          permissions = [
+              "android.permission.READ_MEDIA_AUDIO",
+              "android.permission.READ_MEDIA_VIDEO",
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.FOREGROUND_SERVICE",
+              "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+              "android.permission.WAKE_LOCK",
+              "android.permission.READ_EXTERNAL_STORAGE"
+          ]
+          for permission in permissions:
+              if permission not in existing:
+                  node = ET.Element("uses-permission")
+                  node.set(ns + "name", permission)
+                  if permission.endswith("READ_EXTERNAL_STORAGE"):
+                      node.set(ns + "maxSdkVersion", "32")
+                  root.insert(0, node)
 
-          if "android.permission.READ_MEDIA_AUDIO" not in content:
-              content = content.replace(
-                  "<application",
-                  permissions + "\n    <application",
-                  1
-              )
+          app = root.find("application")
+          if app is not None:
+              service = app.find("service[@android:name='.MediaPlaybackService']", {"android": "http://schemas.android.com/apk/res/android"})
+              if service is None:
+                  service = ET.SubElement(app, "service")
+              service.set(ns + "name", ".MediaPlaybackService")
+              service.set(ns + "exported", "false")
+              service.set(ns + "foregroundServiceType", "mediaPlayback")
+              app.set(ns + "icon", "@mipmap/ic_launcher")
+              app.set(ns + "roundIcon", "@mipmap/ic_launcher_round")
+              for activity in app.findall("activity"):
+                  if activity.get(ns + "name", "").endswith("MainActivity"):
+                      activity.set(ns + "supportsPictureInPicture", "true")
+                      current = set((activity.get(ns + "configChanges", "")).split("|"))
+                      current.update(["screenSize", "smallestScreenSize", "screenLayout", "orientation"])
+                      activity.set(ns + "configChanges", "|".join(sorted(current)))
+                      break
 
-          manifest.write_text(content)
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          tree.write(path, encoding="utf-8", xml_declaration=True)
           PY
 
       - name: Sync Capacitor
