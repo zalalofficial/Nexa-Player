@@ -8,8 +8,6 @@ import android.app.Service;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Canvas;
-import android.graphics.drawable.Drawable;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
@@ -21,10 +19,8 @@ public class MediaPlaybackService extends Service {
     public static final String ACTION_UPDATE = "com.nexaplayer.app.MEDIA_UPDATE";
     public static final String ACTION_STATE = "com.nexaplayer.app.MEDIA_STATE";
     public static final String ACTION_STOP = "com.nexaplayer.app.MEDIA_STOP";
-
     private static final String CHANNEL_ID = "nexa_media_playback";
     private static final int NOTIFICATION_ID = 7401;
-
     private MediaSession session;
     private String title = "Nexa Player";
     private String artist = "Your music";
@@ -34,15 +30,11 @@ public class MediaPlaybackService extends Service {
     private long position = 0;
     private long duration = 0;
 
-    @Override
-    public void onCreate() {
+    @Override public void onCreate() {
         super.onCreate();
         createChannel();
         session = new MediaSession(this, "NexaPlayerSession");
-        session.setFlags(
-            MediaSession.FLAG_HANDLES_MEDIA_BUTTONS |
-            MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS
-        );
+        session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
         session.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { emit("play"); }
             @Override public void onPause() { emit("pause"); }
@@ -55,12 +47,12 @@ public class MediaPlaybackService extends Service {
         session.setActive(true);
     }
 
-    @Override
-    public int onStartCommand(Intent intent, int flags, int startId) {
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null) {
             String action = intent.getAction();
             if (action != null && action.startsWith("com.nexaplayer.app.MEDIA_BUTTON_")) {
-                emit(action.substring("com.nexaplayer.app.MEDIA_BUTTON_".length()).toLowerCase());
+                String command = action.substring("com.nexaplayer.app.MEDIA_BUTTON_".length()).toLowerCase();
+                emit(command);
             } else if (ACTION_UPDATE.equals(action)) {
                 title = value(intent.getStringExtra("title"), "Nexa Player");
                 artist = value(intent.getStringExtra("artist"), "Your music");
@@ -70,12 +62,8 @@ public class MediaPlaybackService extends Service {
                     try {
                         String encoded = art.contains(",") ? art.substring(art.indexOf(',') + 1) : art;
                         byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
-                        Bitmap decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-                        if (artwork != null && !artwork.isRecycled()) artwork.recycle();
-                        artwork = decoded;
-                    } catch (Exception ignored) {
-                        artwork = null;
-                    }
+                        artwork = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                    } catch (Exception ignored) { artwork = null; }
                 }
                 updateMetadata();
                 updateNotification();
@@ -92,16 +80,14 @@ public class MediaPlaybackService extends Service {
                 return START_NOT_STICKY;
             }
         }
-
-        startForeground(NOTIFICATION_ID, buildNotification());
+        if (Build.VERSION.SDK_INT >= 26) startForeground(NOTIFICATION_ID, buildNotification());
+        else startForeground(NOTIFICATION_ID, buildNotification());
         return START_NOT_STICKY;
     }
 
     private void createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID, "Music playback", NotificationManager.IMPORTANCE_LOW
-            );
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Music playback", NotificationManager.IMPORTANCE_LOW);
             channel.setDescription("Nexa Player playback controls");
             channel.setShowBadge(false);
             NotificationManager manager = getSystemService(NotificationManager.class);
@@ -113,9 +99,7 @@ public class MediaPlaybackService extends Service {
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, CHANNEL_ID)
             : new Notification.Builder(this);
-
         builder.setSmallIcon(R.drawable.ic_stat_nexa)
-            .setLargeIcon(artwork != null ? artwork : loadAppIcon())
             .setContentTitle(title)
             .setContentText(artist)
             .setSubText(album)
@@ -124,59 +108,24 @@ public class MediaPlaybackService extends Service {
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setContentIntent(launchPendingIntent());
-
+        if (artwork != null) builder.setLargeIcon(artwork);
         builder.addAction(action(android.R.drawable.ic_media_previous, "Previous", "PREVIOUS"));
-        builder.addAction(action(
-            playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
-            playing ? "Pause" : "Play",
-            playing ? "PAUSE" : "PLAY"
-        ));
+        builder.addAction(action(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, playing ? "Pause" : "Play", playing ? "PAUSE" : "PLAY"));
         builder.addAction(action(android.R.drawable.ic_media_next, "Next", "NEXT"));
-
-        builder.setStyle(new Notification.MediaStyle()
-            .setMediaSession(session.getSessionToken())
-            .setShowActionsInCompactView(0, 1, 2));
+        builder.setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2));
         return builder.build();
     }
 
-    private Bitmap loadAppIcon() {
-        try {
-            Drawable drawable;
-            if (Build.VERSION.SDK_INT >= 21) {
-                drawable = getDrawable(R.mipmap.ic_launcher);
-            } else {
-                drawable = getResources().getDrawable(R.mipmap.ic_launcher);
-            }
-            if (drawable == null) return null;
-            int width = Math.max(1, drawable.getIntrinsicWidth());
-            int height = Math.max(1, drawable.getIntrinsicHeight());
-            Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(bitmap);
-            drawable.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
-            drawable.draw(canvas);
-            return bitmap;
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
-
     private Notification.Action action(int icon, String label, String action) {
-        Intent intent = new Intent(this, MediaPlaybackService.class)
-            .setAction("com.nexaplayer.app.MEDIA_BUTTON_" + action);
-        PendingIntent pending = PendingIntent.getService(
-            this, action.hashCode(), intent,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
+        Intent intent = new Intent(this, MediaPlaybackService.class).setAction("com.nexaplayer.app.MEDIA_BUTTON_" + action);
+        PendingIntent pending = PendingIntent.getService(this, action.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Action.Builder(icon, label, pending).build();
     }
 
     private PendingIntent launchPendingIntent() {
         Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (launch == null) return null;
-        return PendingIntent.getActivity(
-            this, 0, launch,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
+        return PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private void updateMetadata() {
@@ -192,14 +141,11 @@ public class MediaPlaybackService extends Service {
 
     private void updatePlaybackState() {
         if (session == null) return;
-        long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE |
-            PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT |
-            PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO |
+        long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE |
+            PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO |
             PlaybackState.ACTION_FAST_FORWARD | PlaybackState.ACTION_REWIND;
-        PlaybackState state = new PlaybackState.Builder()
-            .setActions(actions)
-            .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, position, 1f)
-            .build();
+        PlaybackState state = new PlaybackState.Builder().setActions(actions)
+            .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, position, 1f).build();
         session.setPlaybackState(state);
     }
 
@@ -210,31 +156,14 @@ public class MediaPlaybackService extends Service {
         if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification());
     }
 
-    private void emit(String action) {
-        MediaScannerPlugin.emitMediaAction(action, -1);
-    }
+    private void emit(String action) { MediaScannerPlugin.emitMediaAction(action, -1); }
+    private void emitSeek(long pos) { MediaScannerPlugin.emitMediaAction("seek", pos); }
+    private String value(String text, String fallback) { return text == null || text.trim().isEmpty() ? fallback : text; }
 
-    private void emitSeek(long pos) {
-        MediaScannerPlugin.emitMediaAction("seek", pos);
-    }
-
-    private String value(String text, String fallback) {
-        return text == null || text.trim().isEmpty() ? fallback : text;
-    }
-
-    @Override
-    public void onDestroy() {
-        if (session != null) {
-            session.setActive(false);
-            session.release();
-            session = null;
-        }
+    @Override public void onDestroy() {
+        if (session != null) { session.setActive(false); session.release(); session = null; }
         if (artwork != null && !artwork.isRecycled()) artwork.recycle();
         super.onDestroy();
     }
-
-    @Override
-    public IBinder onBind(Intent intent) {
-        return null;
-    }
+    @Override public IBinder onBind(Intent intent) { return null; }
 }
