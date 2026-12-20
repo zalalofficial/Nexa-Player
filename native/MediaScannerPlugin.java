@@ -12,10 +12,13 @@ import android.webkit.MimeTypeMap;
 import android.media.MediaMetadataRetriever;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.drawable.Icon;
 import android.util.Base64;
 import java.io.ByteArrayOutputStream;
 import android.app.Activity;
 import android.app.PictureInPictureParams;
+import android.app.PendingIntent;
+import android.app.RemoteAction;
 import android.util.Rational;
 import android.os.Build;
 import android.content.pm.ActivityInfo;
@@ -33,6 +36,8 @@ import com.getcapacitor.annotation.PermissionCallback;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -357,17 +362,106 @@ public class MediaScannerPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void minimizeApp(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.reject("Activity is not available");
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            activity.moveTaskToBack(true);
+            call.resolve();
+        });
+    }
+
+    private RemoteAction createPipAction(Activity activity, int iconResource,
+                                         String title, String action, int requestCode) {
+        Intent intent = new Intent(activity, VideoPipActionReceiver.class);
+        intent.setAction(action);
+        PendingIntent pendingIntent = PendingIntent.getBroadcast(
+            activity,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        return new RemoteAction(
+            Icon.createWithResource(activity, iconResource),
+            title,
+            title,
+            pendingIntent
+        );
+    }
+
+    private PictureInPictureParams createPictureInPictureParams(Activity activity, boolean playing) {
+        List<RemoteAction> actions = new ArrayList<>();
+        actions.add(createPipAction(
+            activity,
+            playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
+            playing ? "Pause video" : "Play video",
+            VideoPipActionReceiver.ACTION_PLAY_PAUSE,
+            7411
+        ));
+        actions.add(createPipAction(
+            activity,
+            android.R.drawable.ic_media_rew,
+            "Rewind 10 seconds",
+            VideoPipActionReceiver.ACTION_REWIND,
+            7412
+        ));
+        actions.add(createPipAction(
+            activity,
+            android.R.drawable.ic_media_ff,
+            "Forward 10 seconds",
+            VideoPipActionReceiver.ACTION_FORWARD,
+            7413
+        ));
+        return new PictureInPictureParams.Builder()
+            .setAspectRatio(new Rational(16, 9))
+            .setActions(actions)
+            .build();
+    }
+
+    @PluginMethod
+    public void updatePictureInPictureActions(PluginCall call) {
+        Activity activity = getActivity();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            call.reject("Picture-in-Picture requires Android 8.0 or later");
+            return;
+        }
+        if (activity == null) {
+            call.reject("Activity is not available");
+            return;
+        }
+        final boolean playing = call.getData().optBoolean("playing", false);
+        activity.runOnUiThread(() -> {
+            try {
+                activity.setPictureInPictureParams(
+                    createPictureInPictureParams(activity, playing)
+                );
+                call.resolve();
+            } catch (Exception error) {
+                call.reject("Could not update Picture-in-Picture actions", error);
+            }
+        });
+    }
+
+    @PluginMethod
     public void enterPictureInPicture(PluginCall call) {
         Activity activity = getActivity();
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             call.reject("Picture-in-Picture requires Android 8.0 or later");
             return;
         }
+        if (activity == null) {
+            call.reject("Activity is not available");
+            return;
+        }
+        final boolean playing = call.getData().optBoolean("playing", false);
         activity.runOnUiThread(() -> {
             try {
-                PictureInPictureParams params = new PictureInPictureParams.Builder()
-                    .setAspectRatio(new Rational(16, 9))
-                    .build();
+                PictureInPictureParams params =
+                    createPictureInPictureParams(activity, playing);
+                activity.setPictureInPictureParams(params);
                 activity.enterPictureInPictureMode(params);
                 call.resolve();
             } catch (Exception error) {
@@ -391,7 +485,7 @@ public class MediaScannerPlugin extends Plugin {
                 if ("landscape".equalsIgnoreCase(orientation)) {
                     activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
                 } else {
-                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
                 }
                 call.resolve();
             } catch (Exception error) {
