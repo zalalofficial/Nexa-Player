@@ -51,93 +51,163 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      
       - name: Generate Launcher and Notification Icons
         run: |
           python3 -m pip install --quiet pillow
-          python3 - <<'PYICON'
+          python3 - <<'PY'
           from PIL import Image
           from pathlib import Path
 
           source_path = Path("assets/icon.png")
-          if not source_path.is_file():
-              raise SystemExit("assets/icon.png is missing")
+          if not source_path.exists():
+              raise SystemExit("assets/icon.png পাওয়া যায়নি")
+
           source = Image.open(source_path).convert("RGBA")
+
           if source.width < 256 or source.height < 256:
-              raise SystemExit("assets/icon.png must be at least 256x256 pixels")
+              raise SystemExit("Icon must be at least 256x256")
 
           res = Path("android/app/src/main/res")
-          densities = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
 
-          # Legacy launcher icons: keep the supplied full-color Nexa artwork.
+          densities = {
+              "mdpi": 48,
+              "hdpi": 72,
+              "xhdpi": 96,
+              "xxhdpi": 144,
+              "xxxhdpi": 192
+          }
+
+          # Standard launcher icons
           for density, size in densities.items():
               folder = res / f"mipmap-{density}"
               folder.mkdir(parents=True, exist_ok=True)
-              icon = source.resize((size, size), Image.Resampling.LANCZOS)
-              icon.save(folder / "ic_launcher.png", optimize=True)
-              icon.save(folder / "ic_launcher_round.png", optimize=True)
 
-          # Adaptive icon foreground: remove the near-black canvas so Android's
-          # launcher mask reveals the actual Nexa mark on a dark green background.
-          px = source.load()
+              icon = source.resize(
+                  (size, size),
+                  Image.Resampling.LANCZOS
+              )
+
+              icon.save(folder / "ic_launcher.png")
+              icon.save(folder / "ic_launcher_round.png")
+
+          # Adaptive launcher foreground
+          pixels = source.load()
           mask = Image.new("L", source.size, 0)
-          mp = mask.load()
+          mask_pixels = mask.load()
+
           for y in range(source.height):
               for x in range(source.width):
-                  r, g, b, a = px[x, y]
+                  r, g, b, a = pixels[x, y]
+
                   brightness = max(r, g, b)
                   chroma = max(r, g, b) - min(r, g, b)
+
                   if brightness <= 18 and chroma <= 12:
                       alpha = 0
                   else:
-                      alpha = max(0, min(255, int((brightness - 12) * 2.2)))
-                  mp[x, y] = int(alpha * a / 255)
+                      alpha = max(
+                          0,
+                          min(255, int((brightness - 12) * 2.2))
+                      )
+
+                  mask_pixels[x, y] = int(alpha * a / 255)
 
           foreground = source.copy()
           foreground.putalpha(mask)
+
           bbox = foreground.getbbox()
+
           if not bbox:
-              raise SystemExit("Could not extract the Nexa logo from assets/icon.png")
+              raise SystemExit("Logo extract করা যায়নি")
+
           foreground = foreground.crop(bbox)
-          foreground.thumbnail((310, 310), Image.Resampling.LANCZOS)
-          canvas = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
-          canvas.alpha_composite(foreground, ((432 - foreground.width) // 2, (432 - foreground.height) // 2))
+          foreground.thumbnail((280, 280), Image.Resampling.LANCZOS)
 
-          drawable_nodpi = res / "drawable-nodpi"
-          drawable_nodpi.mkdir(parents=True, exist_ok=True)
-          canvas.save(drawable_nodpi / "ic_launcher_foreground.png", optimize=True)
-
-          values = res / "values"
-          values.mkdir(parents=True, exist_ok=True)
-          (values / "ic_launcher_background.xml").write_text(
-              '<resources><color name="ic_launcher_background">#080D0B</color></resources>',
-              encoding="utf-8"
+          canvas = Image.new(
+              "RGBA",
+              (432, 432),
+              (0, 0, 0, 0)
           )
 
+          canvas.alpha_composite(
+              foreground,
+              (
+                  (432 - foreground.width) // 2,
+                  (432 - foreground.height) // 2
+              )
+          )
+
+          drawable = res / "drawable-nodpi"
+          drawable.mkdir(parents=True, exist_ok=True)
+
+          canvas.save(drawable / "ic_launcher_foreground.png")
+
+          # Adaptive icon background
+          values = res / "values"
+          values.mkdir(parents=True, exist_ok=True)
+
+          (values / "ic_launcher_background.xml").write_text(
+              '<resources>'
+              '<color name="ic_launcher_background">#080D0B</color>'
+              '</resources>'
+          )
+
+          # Adaptive icon XML
           adaptive = res / "mipmap-anydpi-v26"
           adaptive.mkdir(parents=True, exist_ok=True)
-          adaptive_xml = (
+
+          xml = (
               '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">'
               '<background android:drawable="@color/ic_launcher_background"/>'
               '<foreground android:drawable="@drawable/ic_launcher_foreground"/>'
               '</adaptive-icon>'
           )
-          (adaptive / "ic_launcher.xml").write_text(adaptive_xml, encoding="utf-8")
-          (adaptive / "ic_launcher_round.xml").write_text(adaptive_xml, encoding="utf-8")
 
-          # Android status-bar icons must be simple white artwork on transparency.
-          # A clean monogram stays legible at the system's tiny notification size.
-          from PIL import ImageDraw
-          status_canvas = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
-          draw = ImageDraw.Draw(status_canvas)
-          draw.polygon(
-              [(18, 14), (34, 14), (62, 62), (62, 14),
-               (78, 14), (78, 82), (62, 82), (34, 34),
-               (34, 82), (18, 82)],
-              fill=(255, 255, 255, 255)
+          (adaptive / "ic_launcher.xml").write_text(xml)
+          (adaptive / "ic_launcher_round.xml").write_text(xml)
+
+          # Notification monochrome icon
+          status = Image.new(
+              "RGBA",
+              source.size,
+              (255, 255, 255, 0)
           )
-          status_folder = res / "drawable-nodpi"
-          status_canvas.save(status_folder / "ic_stat_nexa.png", optimize=True)
-          PYICON
+
+          gray = source.convert("L")
+          alpha = gray.point(
+              lambda p: 255 if p > 42 else 0
+          )
+
+          status.putalpha(alpha)
+
+          bbox = status.getbbox()
+
+          if not bbox:
+              raise SystemExit("Notification logo তৈরি করা যায়নি")
+
+          status = status.crop(bbox)
+          status.thumbnail((72, 72), Image.Resampling.LANCZOS)
+
+          status_canvas = Image.new(
+              "RGBA",
+              (96, 96),
+              (0, 0, 0, 0)
+          )
+
+          status_canvas.alpha_composite(
+              status,
+              (
+                  (96 - status.width) // 2,
+                  (96 - status.height) // 2
+              )
+          )
+
+          status_canvas.save(drawable / "ic_stat_nexa.png")
+
+          print("Nexa Player icons generated successfully")
+          PY
+
 
       - name: Install Native Android Files
         run: |
