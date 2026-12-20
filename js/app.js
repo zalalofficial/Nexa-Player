@@ -2,8 +2,8 @@
 "use strict";
 
 /* =========================================
-   NEXA PLAYER - PREMIUM ANIMATED APP CORE
-   Local Audio / Video + Native Media Scanner
+   NEXA PLAYER - PREMIUM APP CORE
+   Playback Restore + Native Media Scanner
 ========================================= */
 
 const $ = id => document.getElementById(id);
@@ -20,12 +20,27 @@ let videoFiles = [];
 let currentList = [];
 let currentIndex = -1;
 
-let favorites = JSON.parse(localStorage.getItem("nexaFavorites") || "[]");
-let recent = JSON.parse(localStorage.getItem("nexaRecent") || "[]");
-let settings = JSON.parse(
-  localStorage.getItem("nexaSettings") ||
-  '{"autoplay":true,"accent":"green"}'
-);
+function safeRead(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return value ?? fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+let favorites = safeRead("nexaFavorites", []);
+let recent = safeRead("nexaRecent", []);
+let settings = safeRead("nexaSettings", {
+  autoplay: true,
+  accent: "green"
+});
+
+if (!Array.isArray(favorites)) favorites = [];
+if (!Array.isArray(recent)) recent = [];
+if (!settings || typeof settings !== "object") {
+  settings = { autoplay: true, accent: "green" };
+}
 
 let currentPage = "home";
 let shuffled = false;
@@ -51,6 +66,12 @@ let videoSpeed = 1;
 let videoOrientation = false;
 let videoRatioIndex = 0;
 
+let playbackRestoreDone = false;
+let playbackRestoring = false;
+let playbackSaveTimer = null;
+let lastPlaybackSave = 0;
+
+const PLAYBACK_KEY = "nexaPlaybackState";
 const videoSpeeds = [0.5, 1, 1.25, 1.5, 2];
 const videoRatios = ["16:9", "4:3", "1:1", "Fill"];
 
@@ -61,7 +82,6 @@ const videoRatios = ["16:9", "4:3", "1:1", "Fill"];
 const animationCSS = document.createElement("style");
 
 animationCSS.textContent = `
-/* GLOBAL MOTION */
 :root {
   --nexa-motion: cubic-bezier(.22,1,.36,1);
   --nexa-fast: 180ms;
@@ -95,7 +115,6 @@ button:focus-visible {
   outline-offset: 3px;
 }
 
-/* BUTTON RIPPLE */
 .nexa-ripple {
   position: absolute;
   border-radius: 50%;
@@ -107,13 +126,9 @@ button:focus-visible {
 }
 
 @keyframes nexaRipple {
-  to {
-    transform: scale(1);
-    opacity: 0;
-  }
+  to { transform: scale(1); opacity: 0; }
 }
 
-/* PAGE TRANSITIONS */
 .page-view {
   animation: pageEnter .42s var(--nexa-motion) both;
 }
@@ -131,36 +146,43 @@ button:focus-visible {
   to { opacity: 0; transform: translateY(-7px); }
 }
 
-/* STAGGERED ITEMS */
 .media-item {
-  animation: mediaEnter .42s var(--nexa-motion) both;
+  animation: mediaEnter .35s var(--nexa-motion) both;
 }
 
 @keyframes mediaEnter {
-  from {
-    opacity: 0;
-    transform: translateY(18px) scale(.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; transform: translateY(12px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .media-item:nth-child(1) { animation-delay: .02s; }
-.media-item:nth-child(2) { animation-delay: .05s; }
-.media-item:nth-child(3) { animation-delay: .08s; }
-.media-item:nth-child(4) { animation-delay: .11s; }
-.media-item:nth-child(5) { animation-delay: .14s; }
-.media-item:nth-child(6) { animation-delay: .17s; }
-.media-item:nth-child(7) { animation-delay: .20s; }
-.media-item:nth-child(8) { animation-delay: .23s; }
+.media-item:nth-child(2) { animation-delay: .04s; }
+.media-item:nth-child(3) { animation-delay: .06s; }
+.media-item:nth-child(4) { animation-delay: .08s; }
+.media-item:nth-child(5) { animation-delay: .10s; }
+.media-item:nth-child(6) { animation-delay: .12s; }
 
-.media-item:active {
-  filter: brightness(1.2);
+.media-item.is-current {
+  background: #19d47b18 !important;
+  border-color: #19d47b70 !important;
+  box-shadow: inset 3px 0 0 var(--green);
 }
 
-/* NAVIGATION */
+.media-item.is-playing .media-details h4 {
+  color: var(--green) !important;
+  font-weight: 800;
+}
+
+.media-item.is-current .media-play {
+  color: var(--green) !important;
+  background: #19d47b20 !important;
+}
+
+.media-item.is-playing .media-cover {
+  color: var(--green);
+  box-shadow: 0 0 15px #19d47b30;
+}
+
 .nav-item.active {
   animation: navActivate .3s var(--nexa-motion);
 }
@@ -171,14 +193,9 @@ button:focus-visible {
   100% { transform: scale(1); }
 }
 
-/* TOAST */
 #nexaToast {
   animation: toastEnter .32s var(--nexa-motion) both;
   backdrop-filter: blur(14px);
-}
-
-#nexaToast.toast-exit {
-  animation: toastExit .25s ease both;
 }
 
 @keyframes toastEnter {
@@ -190,7 +207,6 @@ button:focus-visible {
   to { opacity: 0; transform: translate(-50%, 15px) scale(.95); }
 }
 
-/* AUDIO PLAYER */
 .player-screen {
   touch-action: pan-y;
   animation: playerEnter .42s var(--nexa-motion) both;
@@ -255,7 +271,6 @@ button:focus-visible {
   50% { box-shadow: 0 0 0 10px #19d47b00; }
 }
 
-/* VISUALIZER */
 .player-visualizer {
   height: 23px;
   display: flex;
@@ -294,7 +309,6 @@ button:focus-visible {
   transform: scaleY(.35);
 }
 
-/* QUEUE */
 .queue-panel {
   position: absolute;
   left: 12px;
@@ -342,9 +356,7 @@ button:focus-visible {
   font-size: 13px;
 }
 
-.queue-item.current {
-  color: var(--green);
-}
+.queue-item.current { color: var(--green); }
 
 .queue-item span {
   flex: 1;
@@ -360,34 +372,22 @@ button:focus-visible {
   background: #ffffff15;
 }
 
-/* SEEK */
 .seek-wrap input {
   touch-action: pan-x;
   accent-color: var(--green);
 }
 
-.seek-wrap input:active {
-  transform: scaleY(1.25);
-}
+.seek-wrap input:active { transform: scaleY(1.25); }
 
-/* SETTINGS */
-.setting-row {
-  transition: background .25s ease;
-}
-
-.setting-row:active {
-  background: #19d47b0d;
-}
+.setting-row { transition: background .25s ease; }
+.setting-row:active { background: #19d47b0d; }
 
 .accent-dot {
   transition: transform .25s var(--nexa-motion), box-shadow .25s;
 }
 
-.accent-dot:active {
-  transform: scale(.8);
-}
+.accent-dot:active { transform: scale(.8); }
 
-/* VIDEO PLAYER */
 #videoStage {
   position: relative;
   touch-action: manipulation;
@@ -413,6 +413,9 @@ button:focus-visible {
 
 .video-top-bar,
 .video-controls {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
   transition: opacity .3s ease, visibility .3s ease;
 }
 
@@ -443,7 +446,6 @@ button:focus-visible {
 
 #videoStage.portrait-mode { transform: none; }
 
-/* DOUBLE TAP FEEDBACK */
 .video-seek-feedback {
   position: absolute;
   top: 50%;
@@ -490,7 +492,6 @@ button:focus-visible {
   100% { opacity: 0; scale: .92; }
 }
 
-/* VIDEO BUTTONS */
 .video-control-buttons button {
   transition: transform .2s var(--nexa-motion), background .2s, box-shadow .2s;
 }
@@ -500,7 +501,6 @@ button:focus-visible {
   box-shadow: 0 0 18px #19d47b65;
 }
 
-/* REDUCED MOTION */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important;
@@ -528,9 +528,13 @@ function formatTime(seconds) {
 }
 
 function saveData() {
-  localStorage.setItem("nexaFavorites", JSON.stringify(favorites));
-  localStorage.setItem("nexaRecent", JSON.stringify(recent));
-  localStorage.setItem("nexaSettings", JSON.stringify(settings));
+  try {
+    localStorage.setItem("nexaFavorites", JSON.stringify(favorites));
+    localStorage.setItem("nexaRecent", JSON.stringify(recent));
+    localStorage.setItem("nexaSettings", JSON.stringify(settings));
+  } catch (error) {
+    console.warn("Could not save app data:", error);
+  }
 }
 
 function isFavorite(item) {
@@ -539,6 +543,173 @@ function isFavorite(item) {
 
 function getCurrentItem() {
   return currentList[currentIndex] || null;
+}
+
+function sameMedia(a, b) {
+  if (!a || !b) return false;
+  if (a.nativeUri && b.nativeUri) return a.nativeUri === b.nativeUri;
+
+  return (
+    a.file?.name === b.file?.name &&
+    Number(a.file?.size || 0) === Number(b.file?.size || 0) &&
+    Number(a.file?.lastModified || 0) === Number(b.file?.lastModified || 0)
+  );
+}
+
+/* =========================================
+   PLAYBACK MEMORY
+========================================= */
+
+function savePlaybackState(force = false) {
+  if (!audio || !getCurrentItem()) return;
+
+  const now = Date.now();
+  if (!force && now - lastPlaybackSave < 2200) return;
+
+  lastPlaybackSave = now;
+
+  const item = getCurrentItem();
+
+  const state = {
+    name: item.file?.name || "",
+    size: Number(item.file?.size || 0),
+    lastModified: Number(item.file?.lastModified || 0),
+    nativeUri: item.nativeUri || "",
+    position: Number(audio.currentTime || 0),
+    wasPlaying: !audio.paused,
+    savedAt: now
+  };
+
+  try {
+    localStorage.setItem(PLAYBACK_KEY, JSON.stringify(state));
+  } catch (error) {
+    console.warn("Playback state save failed:", error);
+  }
+}
+
+function readPlaybackState() {
+  return safeRead(PLAYBACK_KEY, null);
+}
+
+async function restorePlaybackState() {
+  if (playbackRestoreDone || playbackRestoring || !musicFiles.length) {
+    return;
+  }
+
+  const state = readPlaybackState();
+  if (!state) {
+    playbackRestoreDone = true;
+    return;
+  }
+
+  const item = musicFiles.find(entry => {
+    if (state.nativeUri && entry.nativeUri) {
+      return state.nativeUri === entry.nativeUri;
+    }
+
+    return (
+      entry.file?.name === state.name &&
+      Number(entry.file?.size || 0) === Number(state.size || 0) &&
+      Number(entry.file?.lastModified || 0) === Number(state.lastModified || 0)
+    );
+  });
+
+  if (!item) return;
+
+  playbackRestoring = true;
+
+  try {
+    currentList = musicFiles;
+    currentIndex = musicFiles.indexOf(item);
+
+    const url = await ensureMediaUrl(item);
+
+    audio.pause();
+    audio.src = url;
+    audio.load();
+
+    const restorePosition = () => {
+      const duration = Number(audio.duration || 0);
+      const position = Math.max(0, Number(state.position || 0));
+
+      if (duration > 0) {
+        audio.currentTime = Math.min(position, Math.max(0, duration - 0.5));
+      } else if (position > 0) {
+        try { audio.currentTime = position; } catch (_) {}
+      }
+
+      syncPlayer();
+      syncMediaRows();
+    };
+
+    if (audio.readyState >= 1) {
+      restorePosition();
+    } else {
+      audio.addEventListener("loadedmetadata", restorePosition, { once: true });
+    }
+
+    const title = $("nowPlayingTitle");
+    if (title) title.textContent = item.details?.title || fileName(item);
+
+    const artist = $("nowPlayingArtist");
+    if (artist) artist.textContent = item.details?.artist || "Nexa Player";
+
+    updateMediaSession(item, item.details || {});
+    syncPlayer();
+    syncMediaRows();
+
+    playbackRestoreDone = true;
+
+    showToast("আগের গানটি প্রস্তুত — Play চাপুন");
+
+  } catch (error) {
+    console.warn("Playback restore failed:", error);
+  } finally {
+    playbackRestoring = false;
+  }
+}
+
+/* =========================================
+   ACTIVE SONG UI
+========================================= */
+
+function syncMediaRows() {
+  if (!audio) return;
+
+  const current = getCurrentItem();
+
+  document.querySelectorAll(".media-item").forEach(row => {
+    const item = row._nexaItem;
+    if (!item || row.dataset.mediaType === "video") return;
+
+    const active = sameMedia(item, current);
+    const playing = active && !audio.paused;
+
+    row.classList.toggle("is-current", active);
+    row.classList.toggle("is-playing", playing);
+    row.classList.toggle("is-paused", active && audio.paused);
+
+    const button = row.querySelector(".media-play");
+    if (button) {
+      button.textContent = active && playing ? "Ⅱ" : "▶";
+      button.setAttribute(
+        "aria-label",
+        active && playing ? "Pause" : "Play"
+      );
+    }
+  });
+
+  document.querySelectorAll("#mediaList .media-item").forEach(row => {
+    if (!row._nexaItem) return;
+
+    const active = sameMedia(row._nexaItem, current);
+    const button = row.querySelector(".media-play");
+
+    row.classList.toggle("is-current", active);
+    row.classList.toggle("is-playing", active && !audio.paused);
+
+    if (button) button.textContent = active && !audio.paused ? "Ⅱ" : "▶";
+  });
 }
 
 /* =========================================
@@ -625,6 +796,10 @@ function showToast(message) {
   }, 2200);
 }
 
+/* =========================================
+   MEDIA ITEM / NATIVE FILE URL
+========================================= */
+
 function makeMediaItem(data, type) {
   const name = data.name || "Unknown media";
   const size = Number(data.size || 0);
@@ -668,15 +843,21 @@ async function ensureMediaUrl(item) {
   return item.url;
 }
 
+/* =========================================
+   MEDIA DETAILS - LAZY LOADING
+========================================= */
+
 async function loadMediaDetails(item, type) {
   if (!item) return {};
   if (item.detailsLoaded) return item.details || {};
   if (item.detailsPromise) return item.detailsPromise;
+
   if (!item.nativeUri || !NativeMediaScanner?.getMediaDetails) {
     item.detailsLoaded = true;
     item.details = {};
     return {};
   }
+
   item.detailsPromise = NativeMediaScanner.getMediaDetails({
     uri: item.nativeUri,
     type
@@ -685,17 +866,20 @@ async function loadMediaDetails(item, type) {
     item.detailsLoaded = true;
     return item.details;
   }).catch(error => {
-    console.warn("Media artwork/metadata unavailable:", error);
+    console.warn("Media metadata unavailable:", error);
     item.details = {};
     item.detailsLoaded = true;
     return {};
   });
+
   return item.detailsPromise;
 }
 
 function setCover(element, artwork, fallback = "♫") {
   if (!element) return;
+
   element.replaceChildren();
+
   if (artwork) {
     const image = document.createElement("img");
     image.src = artwork;
@@ -709,34 +893,71 @@ function setCover(element, artwork, fallback = "♫") {
   }
 }
 
+/* =========================================
+   MEDIA SESSION / NOTIFICATION
+========================================= */
+
+function resumeCurrentAudio() {
+  if (!audio) return;
+
+  if (audio.src) {
+    audio.play().catch(error => {
+      console.warn("Audio resume failed:", error);
+      showToast("গান চালু করা যাচ্ছে না");
+    });
+    return;
+  }
+
+  const state = readPlaybackState();
+
+  if (state && musicFiles.length) {
+    restorePlaybackState().then(() => {
+      if (audio.src) audio.play().catch(() => {});
+    });
+  }
+}
+
 function updateMediaSession(item, details = {}) {
   if (!item) return;
+
   const title = details.title || fileName(item);
   const artist = details.artist || "Nexa Player";
   const artwork = details.artwork;
+
   try {
-    if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") {
-      throw new Error("Web Media Session unavailable; using native session");
+    if ("mediaSession" in navigator && typeof MediaMetadata !== "undefined") {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title,
+        artist,
+        album: details.album || "Nexa Player",
+        artwork: artwork ? [
+          { src: artwork, sizes: "512x512", type: "image/jpeg" }
+        ] : []
+      });
+
+      navigator.mediaSession.setActionHandler("play", resumeCurrentAudio);
+      navigator.mediaSession.setActionHandler("pause", () => audio.pause());
+      navigator.mediaSession.setActionHandler("previoustrack", previousSong);
+      navigator.mediaSession.setActionHandler("nexttrack", nextSong);
+
+      navigator.mediaSession.setActionHandler("seekbackward", action => {
+        audio.currentTime = Math.max(
+          0,
+          audio.currentTime - (action.seekOffset || 10)
+        );
+      });
+
+      navigator.mediaSession.setActionHandler("seekforward", action => {
+        audio.currentTime = Math.min(
+          audio.duration || Infinity,
+          audio.currentTime + (action.seekOffset || 10)
+        );
+      });
+
+      navigator.mediaSession.playbackState = audio.paused
+        ? "paused"
+        : "playing";
     }
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title,
-      artist,
-      album: details.album || "Nexa Player",
-      artwork: artwork ? [
-        { src: artwork, sizes: "512x512", type: "image/jpeg" }
-      ] : []
-    });
-    navigator.mediaSession.setActionHandler("play", () => audio.play().catch(() => {}));
-    navigator.mediaSession.setActionHandler("pause", () => audio.pause());
-    navigator.mediaSession.setActionHandler("previoustrack", previousSong);
-    navigator.mediaSession.setActionHandler("nexttrack", nextSong);
-    navigator.mediaSession.setActionHandler("seekbackward", details => {
-      audio.currentTime = Math.max(0, audio.currentTime - (details.seekOffset || 10));
-    });
-    navigator.mediaSession.setActionHandler("seekforward", details => {
-      audio.currentTime = Math.min(audio.duration || Infinity, audio.currentTime + (details.seekOffset || 10));
-    });
-    navigator.mediaSession.playbackState = audio.paused ? "paused" : "playing";
   } catch (error) {
     console.warn("Media Session unavailable:", error);
   }
@@ -747,24 +968,28 @@ function updateMediaSession(item, details = {}) {
       artist,
       album: details.album || "Nexa Player",
       artwork: artwork || ""
-    }).catch(error => console.warn("Native media notification unavailable:", error));
+    }).catch(error =>
+      console.warn("Native media notification unavailable:", error)
+    );
   }
 }
 
 function updateNativePlaybackState() {
   if (!NativeMediaScanner?.updateMediaPlaybackState) return;
+
   NativeMediaScanner.updateMediaPlaybackState({
     playing: !audio.paused,
     position: Math.floor((audio.currentTime || 0) * 1000),
     duration: Math.floor((audio.duration || 0) * 1000)
-  }).catch(error => console.warn("Native media state update failed:", error));
+  }).catch(error =>
+    console.warn("Native media state update failed:", error)
+  );
 }
 
 if (NativeMediaScanner?.addListener) {
   NativeMediaScanner.addListener("mediaAction", event => {
     const action = event?.action;
 
-    // Picture-in-Picture actions control the video element only.
     if (action === "video_pip_play_pause") {
       if (!videoModal.hidden) {
         if (video.paused) video.play().catch(() => {});
@@ -772,12 +997,14 @@ if (NativeMediaScanner?.addListener) {
       }
       return;
     }
+
     if (action === "video_pip_rewind") {
       if (!videoModal.hidden && Number.isFinite(video.duration)) {
         video.currentTime = Math.max(0, video.currentTime - 10);
       }
       return;
     }
+
     if (action === "video_pip_forward") {
       if (!videoModal.hidden && Number.isFinite(video.duration)) {
         video.currentTime = Math.min(video.duration, video.currentTime + 10);
@@ -785,15 +1012,20 @@ if (NativeMediaScanner?.addListener) {
       return;
     }
 
-    // Notification and lock-screen media actions control audio only.
-    if (action === "play") audio.play().catch(() => {});
+    if (action === "play") resumeCurrentAudio();
     else if (action === "pause") audio.pause();
     else if (action === "next") nextSong();
     else if (action === "previous") previousSong();
     else if (action === "seek" && Number.isFinite(event.position)) {
-      audio.currentTime = Math.max(0, Math.min(audio.duration || Infinity, event.position / 1000));
+      audio.currentTime = Math.max(
+        0,
+        Math.min(audio.duration || Infinity, event.position / 1000)
+      );
     } else if (action === "forward") {
-      audio.currentTime = Math.min(audio.duration || Infinity, audio.currentTime + 10);
+      audio.currentTime = Math.min(
+        audio.duration || Infinity,
+        audio.currentTime + 10
+      );
     } else if (action === "rewind") {
       audio.currentTime = Math.max(0, audio.currentTime - 10);
     }
@@ -837,7 +1069,10 @@ function pageRoot() {
     root = document.createElement("main");
     root.id = "pageView";
     root.className = "page-view";
-    document.querySelector(".bottom-nav").before(root);
+
+    const nav = document.querySelector(".bottom-nav");
+    if (nav) nav.before(root);
+    else document.body.appendChild(root);
   }
 
   return root;
@@ -851,6 +1086,12 @@ function homeMode(show) {
   });
 
   pageRoot().style.display = show ? "none" : "block";
+
+  // Search results should retain access to the search input.
+  if (currentPage === "search") {
+    const searchArea = document.querySelector(".search-area");
+    if (searchArea) searchArea.style.display = "";
+  }
 }
 
 function setNavigation(page) {
@@ -877,12 +1118,12 @@ function renderPage(page) {
   void root.offsetWidth;
 
   const titles = {
-    music:"Music Library",
-    video:"Video Library",
-    folders:"Your Media",
-    settings:"Settings",
-    favorites:"Favorites",
-    recent:"Recently Played"
+    music: "Music Library",
+    video: "Video Library",
+    folders: "Your Media",
+    settings: "Settings",
+    favorites: "Favorites",
+    recent: "Recently Played"
   };
 
   const heading = document.createElement("h2");
@@ -905,14 +1146,14 @@ function renderPage(page) {
   const actions = document.createElement("div");
   actions.className = "page-actions";
 
-  if (["music","folders"].includes(page)) {
+  if (["music", "folders"].includes(page)) {
     const button = document.createElement("button");
     button.textContent = "＋ Add Music";
     button.onclick = () => $("audioInput").click();
     actions.appendChild(button);
   }
 
-  if (["video","folders"].includes(page)) {
+  if (["video", "folders"].includes(page)) {
     const button = document.createElement("button");
     button.textContent = "＋ Add Video";
     button.onclick = () => $("videoInput").click();
@@ -957,6 +1198,10 @@ function renderPage(page) {
   }
 }
 
+/* =========================================
+   MEDIA LIST
+========================================= */
+
 function drawList(list, type, container) {
   container.innerHTML = "";
 
@@ -969,27 +1214,28 @@ function drawList(list, type, container) {
   list.forEach(item => {
     const row = document.createElement("div");
     row.className = "media-item";
+    row._nexaItem = item;
+    row.dataset.mediaType = type;
 
     const cover = document.createElement("div");
     cover.className = "media-cover";
     cover.textContent = type === "audio" ? "♫" : "▶";
     cover.dataset.mediaCover = "true";
-    loadMediaDetails(item, type).then(details => {
-      if (details.artwork) setCover(cover, details.artwork, type === "audio" ? "♫" : "▶");
-    });
+
+    // Do not load metadata/artwork for every row during list rendering.
+    if (item.details?.artwork) {
+      setCover(cover, item.details.artwork, type === "audio" ? "♫" : "▶");
+    }
 
     const info = document.createElement("div");
     info.className = "media-details";
 
     const title = document.createElement("h4");
-    title.textContent = fileName(item);
+    title.textContent = item.details?.title || fileName(item);
 
     const subtitle = document.createElement("p");
-    subtitle.textContent = (item.file.size / 1048576).toFixed(1) + " MB";
-    loadMediaDetails(item, type).then(details => {
-      if (details.title) title.textContent = details.title;
-      if (details.artist) subtitle.textContent = details.artist;
-    });
+    subtitle.textContent = item.details?.artist ||
+      ((Number(item.file.size || 0) / 1048576).toFixed(1) + " MB");
 
     info.append(title, subtitle);
 
@@ -1001,29 +1247,48 @@ function drawList(list, type, container) {
       event.stopPropagation();
       toggleFavorite(item);
       favoriteButton.textContent = isFavorite(item) ? "♥" : "♡";
+
       favoriteButton.animate(
-        [{transform:"scale(.7)"},{transform:"scale(1.25)"},{transform:"scale(1)"}],
-        {duration:320,easing:"cubic-bezier(.22,1,.36,1)"}
+        [
+          { transform: "scale(.7)" },
+          { transform: "scale(1.25)" },
+          { transform: "scale(1)" }
+        ],
+        { duration: 320, easing: "cubic-bezier(.22,1,.36,1)" }
       );
     };
 
     const playButton = document.createElement("button");
     playButton.className = "media-play";
-    playButton.textContent = "▶";
+
+    const isCurrent = type === "audio" && sameMedia(item, getCurrentItem());
+    playButton.textContent = isCurrent && !audio.paused ? "Ⅱ" : "▶";
 
     playButton.onclick = event => {
       event.stopPropagation();
 
-      type === "audio"
-        ? playAudio(list, list.indexOf(item))
-        : playVideo(item);
+      if (type === "audio" && sameMedia(item, getCurrentItem())) {
+        if (audio.paused) resumeCurrentAudio();
+        else audio.pause();
+        return;
+      }
+
+      if (type === "audio") {
+        playAudio(list, list.indexOf(item));
+      } else {
+        playVideo(item);
+      }
     };
 
     row.append(cover, info, favoriteButton, playButton);
+
+    // Tapping anywhere on the row starts or pauses the song.
     row.onclick = () => playButton.click();
 
     container.appendChild(row);
   });
+
+  syncMediaRows();
 }
 
 /* =========================================
@@ -1092,9 +1357,9 @@ function renderSettings(root) {
 
 function applyAccent() {
   const colors = {
-    green:"#19d47b",
-    blue:"#4b9cff",
-    purple:"#ad82ff"
+    green: "#19d47b",
+    blue: "#4b9cff",
+    purple: "#ad82ff"
   };
 
   document.documentElement.style.setProperty(
@@ -1108,11 +1373,13 @@ function applyAccent() {
 ========================================= */
 
 function updateCounts() {
-  $("musicCount").textContent = musicFiles.length + " songs";
-  $("videoCount").textContent = videoFiles.length + " videos";
+  if ($("musicCount")) $("musicCount").textContent = musicFiles.length + " songs";
+  if ($("videoCount")) $("videoCount").textContent = videoFiles.length + " videos";
 
-  $("emptyState").style.display =
-    musicFiles.length || videoFiles.length ? "none" : "flex";
+  if ($("emptyState")) {
+    $("emptyState").style.display =
+      musicFiles.length || videoFiles.length ? "none" : "flex";
+  }
 
   renderHomeRecent();
 }
@@ -1124,13 +1391,15 @@ function renderHomeRecent() {
   box.innerHTML = "";
 
   const combined = [
-    ...musicFiles.map(item => ({item,type:"audio"})),
-    ...videoFiles.map(item => ({item,type:"video"}))
+    ...musicFiles.map(item => ({ item, type: "audio" })),
+    ...videoFiles.map(item => ({ item, type: "video" }))
   ].slice(-5).reverse();
 
   combined.forEach(entry => {
     const row = document.createElement("div");
     row.className = "media-item";
+    row._nexaItem = entry.item;
+    row.dataset.mediaType = entry.type;
 
     const cover = document.createElement("div");
     cover.className = "media-cover";
@@ -1154,9 +1423,16 @@ function renderHomeRecent() {
     button.onclick = event => {
       event.stopPropagation();
 
-      entry.type === "audio"
-        ? playAudio(musicFiles, musicFiles.indexOf(entry.item))
-        : playVideo(entry.item);
+      if (entry.type === "audio") {
+        if (sameMedia(entry.item, getCurrentItem())) {
+          if (audio.paused) resumeCurrentAudio();
+          else audio.pause();
+        } else {
+          playAudio(musicFiles, musicFiles.indexOf(entry.item));
+        }
+      } else {
+        playVideo(entry.item);
+      }
     };
 
     row.append(cover, info, button);
@@ -1164,6 +1440,8 @@ function renderHomeRecent() {
 
     box.appendChild(row);
   });
+
+  syncMediaRows();
 }
 
 function importMedia(files, type) {
@@ -1205,7 +1483,7 @@ $("audioInput").onchange = event => {
 
 $("videoInput").onchange = event => {
   const extensions = [
-    "mp4","mkv","webm","mov","avi","3gp","m4v","mpeg","mpg","ts"
+    "mp4", "mkv", "webm", "mov", "avi", "3gp", "m4v", "mpeg", "mpg", "ts"
   ];
 
   const files = Array.from(event.target.files || []).filter(file => {
@@ -1229,7 +1507,6 @@ async function scanNativeMedia() {
     return false;
   }
 
-  // If the launch-time scan is still running, share that same request.
   if (nativeScanPromise) return nativeScanPromise;
 
   isMediaScanning = true;
@@ -1277,14 +1554,20 @@ async function scanNativeMedia() {
       mergeMedia(videoFiles, scannedVideo);
 
       nativeScanCompleted = true;
+
       updateCounts();
       renderPage(currentPage === "home" ? "home" : currentPage);
+
+      // Restore previous song after Android library is ready.
+      await restorePlaybackState();
 
       showToast(
         "Scan complete: " + scannedAudio.length +
         " Audio, " + scannedVideo.length + " Video"
       );
+
       return true;
+
     } catch (error) {
       console.error("Native media scan failed:", error);
       showToast("Media scan ব্যর্থ: Permission দিন");
@@ -1305,13 +1588,12 @@ async function scanNativeMedia() {
 ========================================= */
 
 async function openMediaLibrary(type) {
-  // The two Home quick-action cards are library shortcuts, not import buttons.
-  // Wait for the automatic device scan so a quick tap cannot show an empty list.
   if (nativeScanPromise) {
     try { await nativeScanPromise; } catch (_) {}
   } else if (!nativeScanCompleted && NativeMediaScanner) {
     await scanNativeMedia();
   }
+
   renderPage(type === "audio" ? "music" : "video");
 }
 
@@ -1335,7 +1617,7 @@ document.querySelectorAll(".nav-item").forEach(button => {
 ========================================= */
 
 async function playAudio(list, index) {
-  if (!list.length || index < 0 || index >= list.length) return;
+  if (!list?.length || index < 0 || index >= list.length) return;
 
   currentList = list;
   currentIndex = index;
@@ -1344,10 +1626,8 @@ async function playAudio(list, index) {
   const token = ++audioLoadToken;
 
   try {
-    const [url, details] = await Promise.all([
-      ensureMediaUrl(item),
-      loadMediaDetails(item, "audio")
-    ]);
+    // Load playable URL first. Metadata is loaded only for selected track.
+    const url = await ensureMediaUrl(item);
 
     if (token !== audioLoadToken || getCurrentItem() !== item) return;
 
@@ -1356,20 +1636,28 @@ async function playAudio(list, index) {
     audio.src = url;
     audio.load();
 
-    $("nowPlayingTitle").textContent = details.title || fileName(item);
-    $("nowPlayingArtist").textContent = details.artist || "Nexa Player";
-    setCover($("miniCover"), details.artwork, "♫");
-    const art = playerScreen?.querySelector(".player-art");
-    if (art) setCover(art, details.artwork, "♫");
+    const titleElement = $("nowPlayingTitle");
+    const artistElement = $("nowPlayingArtist");
+
+    if (titleElement) titleElement.textContent = fileName(item);
+    if (artistElement) artistElement.textContent = "Nexa Player";
+
+    setCover($("miniCover"), "", "♫");
+
+    if (playerScreen?.querySelector(".player-art")) {
+      setCover(playerScreen.querySelector(".player-art"), "", "♫");
+    }
+
     if (NativeMediaScanner?.requestNotificationPermission) {
       NativeMediaScanner.requestNotificationPermission().catch(() => {});
     }
-    updateMediaSession(item, details);
-    $("playPauseBtn").textContent = "Ⅱ";
 
-    await audio.play();
-    updateMediaSession(item, details);
-    updateNativePlaybackState();
+    // Start audio without waiting for artwork/metadata.
+    const playPromise = audio.play();
+
+    syncPlayer();
+    syncMediaRows();
+    savePlaybackState(true);
 
     recent = [
       item.file.name,
@@ -1377,13 +1665,39 @@ async function playAudio(list, index) {
     ].slice(0, 50);
 
     saveData();
+
+    updateMediaSession(item, {});
+    updateNativePlaybackState();
+
+    // Fetch metadata in background after playback begins.
+    loadMediaDetails(item, "audio").then(details => {
+      if (token !== audioLoadToken || !sameMedia(item, getCurrentItem())) return;
+
+      if (titleElement) titleElement.textContent = details.title || fileName(item);
+      if (artistElement) artistElement.textContent = details.artist || "Nexa Player";
+
+      setCover($("miniCover"), details.artwork, "♫");
+
+      const art = playerScreen?.querySelector(".player-art");
+      if (art) setCover(art, details.artwork, "♫");
+
+      updateMediaSession(item, details);
+      syncPlayer();
+    });
+
+    await playPromise;
+
     syncPlayer();
+    syncMediaRows();
+    updateNativePlaybackState();
+
   } catch (error) {
     console.error("Audio playback error:", error);
 
     if (token === audioLoadToken) {
-      $("playPauseBtn").textContent = "▶";
+      if ($("playPauseBtn")) $("playPauseBtn").textContent = "▶";
       syncPlayer();
+      syncMediaRows();
       showToast("গানটি চালু করা যাচ্ছে না");
     }
   }
@@ -1436,11 +1750,13 @@ function previousSong() {
 $("playPauseBtn").onclick = event => {
   event.stopPropagation();
 
-  if (!audio.src) return;
+  if (!audio.src) {
+    resumeCurrentAudio();
+    return;
+  }
 
-  audio.paused
-    ? audio.play().catch(() => {})
-    : audio.pause();
+  if (audio.paused) resumeCurrentAudio();
+  else audio.pause();
 };
 
 $("nextBtn").onclick = event => {
@@ -1453,15 +1769,37 @@ $("previousBtn").onclick = event => {
   previousSong();
 };
 
-audio.addEventListener("play", syncPlayer);
-audio.addEventListener("pause", syncPlayer);
+audio.addEventListener("play", () => {
+  savePlaybackState(true);
+  syncPlayer();
+  syncMediaRows();
+  updateNativePlaybackState();
+});
+
+audio.addEventListener("pause", () => {
+  savePlaybackState(true);
+  syncPlayer();
+  syncMediaRows();
+  updateNativePlaybackState();
+});
 
 audio.addEventListener("ended", () => {
+  savePlaybackState(true);
   if (repeatMode !== "one") nextSong();
 });
 
-audio.addEventListener("timeupdate", syncPlayer);
-audio.addEventListener("loadedmetadata", syncPlayer);
+audio.addEventListener("timeupdate", () => {
+  syncPlayer();
+  syncMediaRows();
+  savePlaybackState();
+  updateNativePlaybackState();
+});
+
+audio.addEventListener("loadedmetadata", () => {
+  syncPlayer();
+  syncMediaRows();
+  updateNativePlaybackState();
+});
 
 /* =========================================
    FULL AUDIO PLAYER
@@ -1516,7 +1854,7 @@ function createPlayer() {
   $("closePlayer").onclick = closePlayer;
 
   $("fullPlay").onclick = () =>
-    audio.paused ? audio.play().catch(() => {}) : audio.pause();
+    audio.paused ? resumeCurrentAudio() : audio.pause();
 
   $("fullPrev").onclick = previousSong;
   $("fullNext").onclick = nextSong;
@@ -1540,6 +1878,7 @@ function createPlayer() {
 
     seekDragging = false;
     syncPlayer();
+    savePlaybackState(true);
   });
 
   $("fullFav").onclick = () => toggleFavorite(getCurrentItem());
@@ -1562,9 +1901,9 @@ function createPlayer() {
     syncPlayer();
 
     showToast({
-      off:"Repeat বন্ধ",
-      all:"Repeat All চালু",
-      one:"Repeat One চালু"
+      off: "Repeat বন্ধ",
+      all: "Repeat All চালু",
+      one: "Repeat One চালু"
     }[repeatMode]);
   };
 
@@ -1587,11 +1926,16 @@ function openPlayer() {
   screen.style.display = "flex";
 
   syncPlayer();
+
   const item = getCurrentItem();
-  if (item) loadMediaDetails(item, "audio").then(details => {
-    const art = playerScreen?.querySelector(".player-art");
-    if (art) setCover(art, details.artwork, "♫");
-  });
+
+  if (item) {
+    loadMediaDetails(item, "audio").then(details => {
+      const art = playerScreen?.querySelector(".player-art");
+      if (art) setCover(art, details.artwork, "♫");
+      syncPlayer();
+    });
+  }
 }
 
 function closePlayer() {
@@ -1613,12 +1957,22 @@ function closePlayer() {
 function syncPlayer() {
   const item = getCurrentItem();
 
-  $("playPauseBtn").textContent = audio.paused ? "▶" : "Ⅱ";
-  if ("mediaSession" in navigator) {
-    try { navigator.mediaSession.playbackState = audio.paused ? "paused" : "playing"; } catch (_) {}
+  if ($("playPauseBtn")) {
+    $("playPauseBtn").textContent = audio.paused ? "▶" : "Ⅱ";
   }
 
-  if (!playerScreen || !playerScreen.isConnected) return;
+  if ("mediaSession" in navigator) {
+    try {
+      navigator.mediaSession.playbackState = audio.paused
+        ? "paused"
+        : "playing";
+    } catch (_) {}
+  }
+
+  if (!playerScreen || !playerScreen.isConnected) {
+    syncMediaRows();
+    return;
+  }
 
   playerScreen.classList.toggle(
     "is-playing",
@@ -1628,10 +1982,18 @@ function syncPlayer() {
   $("fullTitle").textContent = item
     ? (item.details?.title || fileName(item))
     : "Nothing Playing";
+
   const fullArtist = playerScreen.querySelector(".player-track p");
-  if (fullArtist) fullArtist.textContent = item?.details?.artist || "Nexa Player";
+  if (fullArtist) {
+    fullArtist.textContent = item?.details?.artist || "Nexa Player";
+  }
+
   if (item?.details?.artwork) {
-    setCover(playerScreen.querySelector(".player-art"), item.details.artwork, "♫");
+    setCover(
+      playerScreen.querySelector(".player-art"),
+      item.details.artwork,
+      "♫"
+    );
   }
 
   $("fullPlay").textContent = audio.paused ? "▶" : "Ⅱ";
@@ -1659,6 +2021,8 @@ function syncPlayer() {
 
   $("repeatBtn").textContent =
     repeatMode === "one" ? "↻¹" : "↻";
+
+  syncMediaRows();
 }
 
 $("miniPlayer").onclick = openPlayer;
@@ -1701,9 +2065,7 @@ function openQueue() {
     const button = document.createElement("button");
     button.className = "queue-item";
 
-    if (index === currentIndex) {
-      button.classList.add("current");
-    }
+    if (index === currentIndex) button.classList.add("current");
 
     const number = document.createElement("b");
     number.textContent = index === currentIndex ? "♫" : index + 1;
@@ -1722,9 +2084,7 @@ function openQueue() {
     panel.appendChild(button);
   });
 
-  if (!currentList.length) {
-    panel.append("Queue is empty");
-  }
+  if (!currentList.length) panel.append("Queue is empty");
 
   playerScreen.appendChild(panel);
 }
@@ -1742,10 +2102,7 @@ async function playVideo(item) {
   video.pause();
 
   try {
-    const [url, details] = await Promise.all([
-      ensureMediaUrl(item),
-      loadMediaDetails(item, "video")
-    ]);
+    const url = await ensureMediaUrl(item);
 
     if (token !== videoLoadToken) return;
 
@@ -1756,10 +2113,9 @@ async function playVideo(item) {
     videoOrientation = false;
     videoRatioIndex = 0;
 
-    $("videoTitle").textContent = details.title || fileName(item);
-    const videoPoster = details.artwork;
-    if (videoPoster) video.poster = videoPoster;
-    else video.removeAttribute("poster");
+    $("videoTitle").textContent = fileName(item);
+
+    video.removeAttribute("poster");
 
     videoModal.hidden = false;
     videoModal.classList.remove("controls-hidden");
@@ -1777,8 +2133,19 @@ async function playVideo(item) {
     videoStage.classList.add("ratio-16-9");
 
     updateVideoControls();
+    showVideoControls();
 
-    await video.play();
+    const playPromise = video.play();
+
+    // Metadata/artwork should not delay video startup.
+    loadMediaDetails(item, "video").then(details => {
+      if (token !== videoLoadToken) return;
+
+      if (details.title) $("videoTitle").textContent = details.title;
+      if (details.artwork) video.poster = details.artwork;
+    });
+
+    await playPromise;
     showVideoControls();
 
   } catch (error) {
@@ -1794,12 +2161,20 @@ $("closeVideoBtn").onclick = () => {
   videoLoadToken++;
 
   video.pause();
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+
   try { screen.orientation?.unlock?.(); } catch (_) {}
+
   if (NativeMediaScanner?.setVideoOrientation) {
     NativeMediaScanner.setVideoOrientation({ orientation: "portrait" })
-      .catch(error => console.warn("Could not restore portrait orientation:", error));
+      .catch(error =>
+        console.warn("Could not restore portrait orientation:", error)
+      );
   }
+
   videoOrientation = false;
   video.removeAttribute("src");
   video.load();
@@ -1824,46 +2199,61 @@ videoModal.onclick = event => {
 function updateVideoControls() {
   if (!video) return;
 
-  $("videoPlayPause").textContent =
-    video.paused ? "▶" : "Ⅱ";
+  if ($("videoPlayPause")) {
+    $("videoPlayPause").textContent = video.paused ? "▶" : "Ⅱ";
+  }
 
-  $("videoCurrentTime").textContent =
-    formatTime(video.currentTime);
+  if ($("videoCurrentTime")) {
+    $("videoCurrentTime").textContent = formatTime(video.currentTime);
+  }
 
-  $("videoDuration").textContent =
-    formatTime(video.duration);
+  if ($("videoDuration")) {
+    $("videoDuration").textContent = formatTime(video.duration);
+  }
 
-  if (!videoSeekDragging) {
+  if (!videoSeekDragging && $("videoSeekBar")) {
     $("videoSeekBar").value = video.duration
       ? Math.round(video.currentTime / video.duration * 1000)
       : 0;
   }
 
-  $("videoSpeedBtn").textContent = "x" + videoSpeed;
+  if ($("videoSpeedBtn")) {
+    $("videoSpeedBtn").textContent = "x" + videoSpeed;
+  }
 
-  $("videoOrientationBtn").textContent =
-    videoOrientation ? "↕" : "↻";
+  if ($("videoOrientationBtn")) {
+    $("videoOrientationBtn").textContent = videoOrientation ? "↕" : "↻";
+  }
 
-  $("videoRatioBtn").textContent =
-    videoRatios[videoRatioIndex];
+  if ($("videoRatioBtn")) {
+    $("videoRatioBtn").textContent = videoRatios[videoRatioIndex];
+  }
 }
 
 function showVideoControls() {
+  if (!videoModal || videoModal.hidden) return;
+
   videoModal.classList.remove("controls-hidden");
+
+  // Also force the control layers to remain interactable.
+  document.querySelectorAll(".video-top-bar,.video-controls").forEach(element => {
+    element.style.visibility = "visible";
+    element.style.pointerEvents = "auto";
+    element.style.opacity = "1";
+  });
 
   clearTimeout(videoControlsTimer);
 
   if (!video.paused) {
     videoControlsTimer = setTimeout(() => {
       videoModal.classList.add("controls-hidden");
-    }, 3500);
+    }, 5000);
   }
 }
 
 $("videoPlayPause").onclick = () => {
-  video.paused
-    ? video.play().catch(() => {})
-    : video.pause();
+  if (video.paused) video.play().catch(() => {});
+  else video.pause();
 
   showVideoControls();
 };
@@ -1883,6 +2273,7 @@ $("videoSpeedBtn").onclick = () => {
 
 $("videoOrientationBtn").onclick = async () => {
   videoOrientation = !videoOrientation;
+
   videoStage.classList.toggle("orientation-landscape", videoOrientation);
   videoStage.classList.toggle("orientation-vertical", !videoOrientation);
   videoStage.classList.toggle("landscape-mode", videoOrientation);
@@ -1902,6 +2293,7 @@ $("videoOrientationBtn").onclick = async () => {
     console.log("Orientation change limited by device:", error);
     showToast("এই ডিভাইসে স্বয়ংক্রিয় ঘূর্ণন সীমাবদ্ধ");
   }
+
   updateVideoControls();
   showVideoControls();
 };
@@ -1928,9 +2320,7 @@ $("videoSeekBar").addEventListener("input", event => {
 
   if (video.duration) {
     $("videoCurrentTime").textContent =
-      formatTime(
-        video.duration * Number(event.target.value) / 1000
-      );
+      formatTime(video.duration * Number(event.target.value) / 1000);
   }
 });
 
@@ -1941,7 +2331,6 @@ $("videoSeekBar").addEventListener("change", event => {
   }
 
   videoSeekDragging = false;
-
   updateVideoControls();
   showVideoControls();
 });
@@ -1951,8 +2340,11 @@ video.addEventListener("loadedmetadata", updateVideoControls);
 
 function syncPipActionState() {
   if (NativeMediaScanner?.updatePictureInPictureActions) {
-    NativeMediaScanner.updatePictureInPictureActions({ playing: !video.paused })
-      .catch(error => console.warn("PiP action update failed:", error));
+    NativeMediaScanner.updatePictureInPictureActions({
+      playing: !video.paused
+    }).catch(error =>
+      console.warn("PiP action update failed:", error)
+    );
   }
 }
 
@@ -1976,13 +2368,20 @@ video.addEventListener("ended", () => {
 });
 
 const pipButton = $("videoPipBtn");
+
 if (pipButton) {
   pipButton.onclick = async event => {
     event?.stopPropagation?.();
+
     try {
       if (NativeMediaScanner?.enterPictureInPicture) {
-        await NativeMediaScanner.enterPictureInPicture({ playing: !video.paused });
-      } else if (document.pictureInPictureEnabled && video.requestPictureInPicture) {
+        await NativeMediaScanner.enterPictureInPicture({
+          playing: !video.paused
+        });
+      } else if (
+        document.pictureInPictureEnabled &&
+        video.requestPictureInPicture
+      ) {
         await video.requestPictureInPicture();
       } else {
         throw new Error("PiP unavailable");
@@ -1997,6 +2396,7 @@ if (pipButton) {
 
 $("videoFullscreenBtn").onclick = async event => {
   event?.stopPropagation?.();
+
   try {
     if (document.fullscreenElement) {
       await document.exitFullscreen();
@@ -2016,7 +2416,7 @@ $("videoFullscreenBtn").onclick = async event => {
 };
 
 /* =========================================
-   VIDEO SEEK FEEDBACK ANIMATION
+   VIDEO SEEK FEEDBACK
 ========================================= */
 
 function showSeekFeedback(side, seconds) {
@@ -2041,7 +2441,7 @@ function showSeekFeedback(side, seconds) {
 
   feedback.addEventListener("animationend", () => {
     feedback.remove();
-  }, {once:true});
+  }, { once: true });
 }
 
 /* =========================================
@@ -2076,29 +2476,21 @@ videoStage.addEventListener("touchend", event => {
     clearTimeout(videoControlsTimer);
 
     if (side === "left") {
-      video.currentTime = Math.max(
-        0,
-        video.currentTime - 10
-      );
-
+      video.currentTime = Math.max(0, video.currentTime - 10);
       showSeekFeedback("left", 10);
       showToast("১০ সেকেন্ড পিছনে");
-
     } else {
       video.currentTime = Math.min(
         video.duration || Infinity,
         video.currentTime + 10
       );
-
       showSeekFeedback("right", 10);
       showToast("১০ সেকেন্ড সামনে");
     }
 
     showVideoControls();
-
     lastVideoTap = 0;
     lastTapSide = "";
-
     return;
   }
 
@@ -2107,7 +2499,7 @@ videoStage.addEventListener("touchend", event => {
   lastTapX = x;
   lastTapY = y;
 
-}, {passive:true});
+}, { passive: true });
 
 videoStage.addEventListener("click", event => {
   if (
@@ -2119,7 +2511,7 @@ videoStage.addEventListener("click", event => {
 });
 
 /* =========================================
-   PREMIUM SEARCH - FIXED
+   SEARCH
 ========================================= */
 
 let searchRequestToken = 0;
@@ -2136,34 +2528,24 @@ async function performMediaSearch(rawQuery) {
   currentPage = "search";
   homeMode(false);
 
-  // Keep the search box visible on the results page.
   const searchArea = document.querySelector(".search-area");
-
-  if (searchArea) {
-    searchArea.style.display = "";
-  }
+  if (searchArea) searchArea.style.display = "";
 
   const root = pageRoot();
 
   root.style.display = "block";
   root.innerHTML = `
     <h2 class="page-title">Search Results</h2>
-    <p class="page-subtitle" id="searchStatus">
-      Searching your media...
-    </p>
+    <p class="page-subtitle" id="searchStatus">Searching your media...</p>
     <div class="media-list" id="searchResults"></div>
   `;
 
-  // Wait for the initial Android media scan.
   if (nativeScanPromise) {
-    try {
-      await nativeScanPromise;
-    } catch (_) {}
+    try { await nativeScanPromise; } catch (_) {}
   } else if (!nativeScanCompleted && NativeMediaScanner) {
     await scanNativeMedia();
   }
 
-  // Ignore older searches if the user typed something new.
   if (token !== searchRequestToken) return;
 
   const box = $("searchResults");
@@ -2173,46 +2555,29 @@ async function performMediaSearch(rawQuery) {
 
   const matches = [
     ...musicFiles
-      .filter(item =>
-        fileName(item).toLowerCase().includes(query)
-      )
-      .map(item => ({
-        item,
-        type: "audio"
-      })),
+      .filter(item => fileName(item).toLowerCase().includes(query))
+      .map(item => ({ item, type: "audio" })),
 
     ...videoFiles
-      .filter(item =>
-        fileName(item).toLowerCase().includes(query)
-      )
-      .map(item => ({
-        item,
-        type: "video"
-      }))
+      .filter(item => fileName(item).toLowerCase().includes(query))
+      .map(item => ({ item, type: "video" }))
   ];
 
   box.innerHTML = "";
-
-  status.textContent =
-    matches.length + " result(s) found";
+  status.textContent = matches.length + " result(s) found";
 
   matches.forEach(result => {
     const button = document.createElement("button");
-
     button.className = "media-item";
     button.type = "button";
 
     const icon = result.type === "audio" ? "♫" : "▶";
-
-    button.textContent =
-      icon + " " + fileName(result.item);
+    button.textContent = icon + " " + fileName(result.item);
 
     button.onclick = () => {
       if (result.type === "audio") {
-        playAudio(
-          musicFiles,
-          musicFiles.indexOf(result.item)
-        );
+        const index = musicFiles.indexOf(result.item);
+        playAudio(musicFiles, index);
       } else {
         playVideo(result.item);
       }
@@ -2223,11 +2588,8 @@ async function performMediaSearch(rawQuery) {
 
   if (!matches.length) {
     status.textContent = "No media found";
-
     box.innerHTML = `
-      <div class="page-empty">
-        কোনো ফলাফল পাওয়া যায়নি
-      </div>
+      <div class="page-empty">কোনো ফলাফল পাওয়া যায়নি</div>
     `;
   }
 }
@@ -2239,29 +2601,35 @@ if (searchInput) {
     performMediaSearch(event.target.value);
   });
 }
+
 /* =========================================
-   KEYBOARD / BACK
+   APP BACK
 ========================================= */
 
 function handleAppBack() {
   const queue = $("queuePanel");
+
   if (queue) {
     queue.classList.add("panel-exit");
     setTimeout(() => queue.remove(), 200);
     return;
   }
+
   if (!videoModal.hidden) {
     $("closeVideoBtn").click();
     return;
   }
+
   if (playerScreen) {
     closePlayer();
     return;
   }
+
   if (currentPage !== "home") {
     renderPage("home");
     return;
   }
+
   if (NativeMediaScanner?.minimizeApp) {
     NativeMediaScanner.minimizeApp().catch(error =>
       console.warn("Could not minimize app:", error)
@@ -2276,6 +2644,32 @@ document.addEventListener("keydown", event => {
 });
 
 window.addEventListener("nexaAndroidBack", handleAppBack);
+
+/* =========================================
+   SAVE PLAYBACK WHEN APP LEAVES
+========================================= */
+
+window.addEventListener("pagehide", () => {
+  savePlaybackState(true);
+});
+
+window.addEventListener("beforeunload", () => {
+  savePlaybackState(true);
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    savePlaybackState(true);
+  }
+});
+
+audio.addEventListener("pause", () => {
+  savePlaybackState(true);
+});
+
+audio.addEventListener("play", () => {
+  savePlaybackState(true);
+});
 
 /* =========================================
    INITIALIZE
