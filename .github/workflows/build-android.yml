@@ -55,20 +55,26 @@ jobs:
         run: |
           python3 -m pip install --quiet pillow
           python3 - <<'PYICON'
-          from PIL import Image
+          from PIL import Image, ImageDraw
           from pathlib import Path
+          from collections import deque
+          import math
 
           source_path = Path("assets/icon.png")
           if not source_path.is_file():
-              raise SystemExit("assets/icon.png is missing")
+              raise SystemExit("Missing assets/icon.png")
+
           source = Image.open(source_path).convert("RGBA")
           if source.width < 256 or source.height < 256:
               raise SystemExit("assets/icon.png must be at least 256x256 pixels")
 
           res = Path("android/app/src/main/res")
-          densities = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          densities = {
+              "mdpi": 48, "hdpi": 72, "xhdpi": 96,
+              "xxhdpi": 144, "xxxhdpi": 192
+          }
 
-          # Legacy launcher icons: keep the supplied full-color Nexa artwork.
+          # Keep the supplied original artwork intact for legacy launcher icons.
           for density, size in densities.items():
               folder = res / f"mipmap-{density}"
               folder.mkdir(parents=True, exist_ok=True)
@@ -76,35 +82,73 @@ jobs:
               icon.save(folder / "ic_launcher.png", optimize=True)
               icon.save(folder / "ic_launcher_round.png", optimize=True)
 
-          # Adaptive icon foreground: remove the near-black canvas so Android's
-          # launcher mask reveals the actual Nexa mark on a dark green background.
-          px = source.load()
-          mask = Image.new("L", source.size, 0)
-          mp = mask.load()
-          for y in range(source.height):
-              for x in range(source.width):
-                  r, g, b, a = px[x, y]
-                  brightness = max(r, g, b)
-                  chroma = max(r, g, b) - min(r, g, b)
-                  if brightness <= 18 and chroma <= 12:
-                      alpha = 0
-                  else:
-                      alpha = max(0, min(255, int((brightness - 12) * 2.2)))
-                  mp[x, y] = int(alpha * a / 255)
+          # Estimate the background from the four corners, then remove only
+          # connected edge pixels close to that background. This avoids
+          # deleting dark details inside the actual logo.
+          w, h = source.size
+          pix = source.load()
+          samples = [
+              pix[0, 0][:3], pix[w - 1, 0][:3],
+              pix[0, h - 1][:3], pix[w - 1, h - 1][:3]
+          ]
+          bg = tuple(sum(c[i] for c in samples) / len(samples) for i in range(3))
+          tolerance = 46
+
+          def near_background(x, y):
+              r, g, b, a = pix[x, y]
+              if a == 0:
+                  return True
+              dist = math.sqrt((r-bg[0])**2 + (g-bg[1])**2 + (b-bg[2])**2)
+              return dist <= tolerance
+
+          visited = bytearray(w * h)
+          q = deque()
+
+          def add(x, y):
+              idx = y * w + x
+              if not visited[idx] and near_background(x, y):
+                  visited[idx] = 1
+                  q.append((x, y))
+
+          for x in range(w):
+              add(x, 0)
+              add(x, h - 1)
+          for y in range(h):
+              add(0, y)
+              add(w - 1, y)
+
+          while q:
+              x, y = q.popleft()
+              if x > 0: add(x - 1, y)
+              if x + 1 < w: add(x + 1, y)
+              if y > 0: add(x, y - 1)
+              if y + 1 < h: add(x, y + 1)
 
           foreground = source.copy()
-          foreground.putalpha(mask)
+          fp = foreground.load()
+          for y in range(h):
+              for x in range(w):
+                  if visited[y * w + x]:
+                      r, g, b, a = fp[x, y]
+                      fp[x, y] = (r, g, b, 0)
+
           bbox = foreground.getbbox()
           if not bbox:
-              raise SystemExit("Could not extract the Nexa logo from assets/icon.png")
+              raise SystemExit("Logo extraction failed; check assets/icon.png")
           foreground = foreground.crop(bbox)
-          foreground.thumbnail((310, 310), Image.Resampling.LANCZOS)
-          canvas = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
-          canvas.alpha_composite(foreground, ((432 - foreground.width) // 2, (432 - foreground.height) // 2))
 
-          drawable_nodpi = res / "drawable-nodpi"
-          drawable_nodpi.mkdir(parents=True, exist_ok=True)
-          canvas.save(drawable_nodpi / "ic_launcher_foreground.png", optimize=True)
+          # Adaptive icons have a system mask. Keep the logo inside the safe
+          # central zone so its edges are not clipped by circles/squircles.
+          foreground.thumbnail((292, 292), Image.Resampling.LANCZOS)
+          adaptive_canvas = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+          adaptive_canvas.alpha_composite(
+              foreground,
+              ((432 - foreground.width) // 2, (432 - foreground.height) // 2)
+          )
+
+          drawable = res / "drawable-nodpi"
+          drawable.mkdir(parents=True, exist_ok=True)
+          adaptive_canvas.save(drawable / "ic_launcher_foreground.png", optimize=True)
 
           values = res / "values"
           values.mkdir(parents=True, exist_ok=True)
@@ -115,28 +159,26 @@ jobs:
 
           adaptive = res / "mipmap-anydpi-v26"
           adaptive.mkdir(parents=True, exist_ok=True)
-          adaptive_xml = (
+          xml = (
               '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">'
               '<background android:drawable="@color/ic_launcher_background"/>'
               '<foreground android:drawable="@drawable/ic_launcher_foreground"/>'
               '</adaptive-icon>'
           )
-          (adaptive / "ic_launcher.xml").write_text(adaptive_xml, encoding="utf-8")
-          (adaptive / "ic_launcher_round.xml").write_text(adaptive_xml, encoding="utf-8")
+          (adaptive / "ic_launcher.xml").write_text(xml, encoding="utf-8")
+          (adaptive / "ic_launcher_round.xml").write_text(xml, encoding="utf-8")
 
-          # Android status-bar icons must be simple white artwork on transparency.
-          # A clean monogram stays legible at the system's tiny notification size.
-          from PIL import ImageDraw
-          status_canvas = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
-          draw = ImageDraw.Draw(status_canvas)
-          draw.polygon(
-              [(18, 14), (34, 14), (62, 62), (62, 14),
-               (78, 14), (78, 82), (62, 82), (34, 34),
-               (34, 82), (18, 82)],
-              fill=(255, 255, 255, 255)
-          )
-          status_folder = res / "drawable-nodpi"
-          status_canvas.save(status_folder / "ic_stat_nexa.png", optimize=True)
+          # Status-bar small icons must be monochrome. Use the actual logo
+          # silhouette, not a separately drawn "N".
+          small = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
+          alpha = foreground.getchannel("A")
+          alpha.thumbnail((72, 72), Image.Resampling.LANCZOS)
+          white_mark = Image.new("RGBA", alpha.size, (255, 255, 255, 0))
+          white_mark.putalpha(alpha)
+          small.alpha_composite(white_mark, ((96-alpha.width)//2, (96-alpha.height)//2))
+          small.save(drawable / "ic_stat_nexa.png", optimize=True)
+
+          print("Generated launcher icons and logo-derived notification icon.")
           PYICON
 
       - name: Install Native Android Files
@@ -185,8 +227,7 @@ jobs:
           app.set(android + "roundIcon", "@mipmap/ic_launcher_round")
 
           for activity in app.findall("activity"):
-              name = activity.get(android + "name", "")
-              if name.endswith("MainActivity"):
+              if activity.get(android + "name", "").endswith("MainActivity"):
                   activity.set(android + "icon", "@mipmap/ic_launcher")
                   activity.set(android + "supportsPictureInPicture", "true")
                   activity.set(android + "resizeableActivity", "true")
@@ -194,13 +235,17 @@ jobs:
                   changes.update({"orientation", "screenSize", "smallestScreenSize", "screenLayout"})
                   activity.set(android + "configChanges", "|".join(sorted(changes)))
 
-          def ensure_component(tag, name, attributes):
-              component = app.find(f"{tag}[@android:name='{name}']", {"android": "http://schemas.android.com/apk/res/android"})
-              if component is None:
-                  component = ET.SubElement(app, tag)
-              component.set(android + "name", name)
-              for key, value in attributes.items():
-                  component.set(android + key, value)
+          def ensure_component(tag, name, attrs):
+              found = None
+              for item in app.findall(tag):
+                  if item.get(android + "name") == name:
+                      found = item
+                      break
+              if found is None:
+                  found = ET.SubElement(app, tag)
+              found.set(android + "name", name)
+              for key, value in attrs.items():
+                  found.set(android + key, value)
 
           ensure_component("service", ".MediaPlaybackService", {
               "exported": "false",
