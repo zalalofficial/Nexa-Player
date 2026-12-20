@@ -16,7 +16,7 @@
 
   const defaults = {
     animations: true,
-    preload: true,
+    preload: false,
     preloadLimit: 12
   };
 
@@ -427,7 +427,7 @@
     preloadRow.innerHTML = `
       <div>
         <strong>Fast Playback Preparation</strong>
-        <small>পরবর্তী গান আগে থেকে প্রস্তুত রাখবে</small>
+        <small>ঐচ্ছিক Background Cache — চালু করলে অতিরিক্ত Storage ব্যবহার হতে পারে</small>
       </div>
       <label class="nexa-premium-switch">
         <input type="checkbox" id="nexaPreloadSetting">
@@ -596,53 +596,13 @@
   }
 
   /* =====================================================
-     AUDIO PLAYBACK & NOTIFICATION SYNC
+     AUDIO VISUAL STATE
+     Native notification state is handled by app.js.
   ===================================================== */
 
   const audio = $("audioPlayer");
 
-  let lastNativeUpdate = 0;
-
-  function syncAudioNotification() {
-    if (!audio || !Native?.updateMediaPlaybackState) {
-      return;
-    }
-
-    const now = Date.now();
-
-    // Avoid unnecessary native notification updates.
-    if (now - lastNativeUpdate < 1800) return;
-
-    lastNativeUpdate = now;
-
-    Native.updateMediaPlaybackState({
-      playing: !audio.paused,
-      position: Math.floor((audio.currentTime || 0) * 1000),
-      duration: Math.floor((audio.duration || 0) * 1000)
-    }).catch(error => {
-      console.warn("Audio notification sync failed:", error);
-    });
-  }
-
   if (audio) {
-    [
-      "play",
-      "pause",
-      "seeked",
-      "loadedmetadata",
-      "ended"
-    ].forEach(eventName => {
-      audio.addEventListener(
-        eventName,
-        syncAudioNotification
-      );
-    });
-
-    audio.addEventListener(
-      "timeupdate",
-      syncAudioNotification
-    );
-
     audio.addEventListener("play", () => {
       $("miniPlayer")?.classList.add("nexa-premium-playing");
     });
@@ -653,123 +613,10 @@
   }
 
   /* =====================================================
-     PREMIUM VIDEO CONTROL ENHANCEMENTS
+     VIDEO CONTROLS
+     The core app.js owns visibility, playback, PiP and seek
+     handlers. Avoid duplicate timers or click toggles here.
   ===================================================== */
-
-  const video = $("videoPlayer");
-  const videoModal = $("videoModal");
-  const videoStage = $("videoStage");
-
-  function showPremiumVideoControls() {
-    if (!videoModal || videoModal.hidden) return;
-
-    videoModal.classList.remove("controls-hidden");
-
-    clearTimeout(videoTimer);
-
-    if (!video.paused) {
-      videoTimer = setTimeout(() => {
-        videoModal.classList.add("controls-hidden");
-      }, 3500);
-    }
-  }
-
-  if (video && videoModal && videoStage) {
-
-    videoStage.addEventListener("click", event => {
-      if (
-        event.target.closest("button") ||
-        event.target.closest("input")
-      ) {
-        return;
-      }
-
-      if (
-        videoModal.classList.contains("controls-hidden")
-      ) {
-        showPremiumVideoControls();
-      } else {
-        videoModal.classList.add("controls-hidden");
-        clearTimeout(videoTimer);
-      }
-    });
-
-    [
-      "play",
-      "pause",
-      "seeked",
-      "loadedmetadata",
-    ].forEach(eventName => {
-      video.addEventListener(
-        eventName,
-        () => {
-          if (!videoModal.hidden) {
-            showPremiumVideoControls();
-          }
-        },
-        { passive: true }
-      );
-    });
-
-    video.addEventListener("play", () => {
-      Native?.updatePictureInPictureActions?.({
-        playing: true
-      }).catch(() => {});
-    });
-
-    video.addEventListener("pause", () => {
-      Native?.updatePictureInPictureActions?.({
-        playing: false
-      }).catch(() => {});
-    });
-
-    // Keep the existing app's controls and button handlers.
-    [
-      "videoPlayPause",
-      "videoSpeedBtn",
-      "videoOrientationBtn",
-      "videoRatioBtn",
-      "videoFullscreenBtn",
-      "videoPipBtn"
-    ].forEach(id => {
-      $(id)?.addEventListener("click", showPremiumVideoControls);
-    });
-
-    const seekBar = $("videoSeekBar");
-
-    if (seekBar) {
-      seekBar.addEventListener(
-        "input",
-        showPremiumVideoControls
-      );
-    }
-
-    // Keep time display updated while video plays.
-    video.addEventListener("timeupdate", () => {
-      const current = $("videoCurrentTime");
-      const duration = $("videoDuration");
-
-      if (current) {
-        current.textContent = formatTime(video.currentTime);
-      }
-
-      if (duration && Number.isFinite(video.duration)) {
-        duration.textContent = formatTime(video.duration);
-      }
-    });
-  }
-
-  function formatTime(seconds) {
-    if (!Number.isFinite(seconds) || seconds < 0) {
-      return "0:00";
-    }
-
-    return (
-      Math.floor(seconds / 60) +
-      ":" +
-      String(Math.floor(seconds % 60)).padStart(2, "0")
-    );
-  }
 
   /* =====================================================
      STARTUP
