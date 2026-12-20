@@ -3,7 +3,7 @@
 
 /* =========================================
    NEXA PLAYER - LIBRARY FEATURES
-   Playlists / Folders / Long Press Menu / Share
+   Playlists / Folders / Long Press / Share
 ========================================= */
 
 (() => {
@@ -33,26 +33,27 @@
 
   const getMusic = () => musicFiles || [];
   const getVideos = () => videoFiles || [];
-
   const getSong = key => getMusic().find(item => songKey(item) === key);
+
   function formatPlaylistDuration(songs) {
-  const totalMs = songs.reduce((total, song) => {
-    return total + Math.max(0, Number(song.duration || 0));
-  }, 0);
+    const totalMs = songs.reduce(
+      (total, song) => total + Math.max(0, Number(song.duration || 0)),
+      0
+    );
 
-  if (!totalMs) return "সময় পাওয়া যায়নি";
+    if (!totalMs) return "সময় পাওয়া যায়নি";
 
-  const totalSeconds = Math.floor(totalMs / 1000);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
+    const totalSeconds = Math.floor(totalMs / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
 
-  if (hours > 0) {
-    return `${hours} ঘণ্টা ${minutes} মিনিট ${seconds} সেকেন্ড`;
+    if (hours > 0) {
+      return `${hours} ঘণ্টা ${minutes} মিনিট ${seconds} সেকেন্ড`;
+    }
+
+    return `${minutes} মিনিট ${seconds} সেকেন্ড`;
   }
-
-  return `${minutes} মিনিট ${seconds} সেকেন্ড`;
-}
 
   const toast = message => {
     if (typeof showToast === "function") showToast(message);
@@ -67,9 +68,10 @@
     return button;
   };
 
-  /* ---------- MENU STYLE ---------- */
+  /* ---------- MENU AND PICKER STYLE ---------- */
 
   const style = document.createElement("style");
+
   style.textContent = `
     .nexa-menu-backdrop {
       position:fixed;
@@ -83,7 +85,11 @@
       opacity:0;
       transition:opacity .2s ease;
     }
-    .nexa-menu-backdrop.show { opacity:1; }
+
+    .nexa-menu-backdrop.show {
+      opacity:1;
+    }
+
     .nexa-song-menu {
       width:min(100%,520px);
       max-height:82vh;
@@ -97,45 +103,230 @@
       transition:transform .25s cubic-bezier(.2,.8,.2,1);
       box-shadow:0 -12px 45px rgba(0,0,0,.35);
     }
+
     .nexa-menu-backdrop.show .nexa-song-menu {
       transform:translateY(0);
     }
+
     .nexa-menu-handle {
-      width:38px;height:4px;border-radius:9px;
-      background:#68716c;margin:2px auto 16px;
+      width:38px;
+      height:4px;
+      border-radius:9px;
+      background:#68716c;
+      margin:2px auto 16px;
     }
+
     .nexa-menu-heading {
-      font-size:16px;font-weight:700;
-      overflow:hidden;text-overflow:ellipsis;
-      white-space:nowrap;margin:0 4px 14px;
+      font-size:16px;
+      font-weight:700;
+      line-height:1.45;
+      display:-webkit-box;
+      -webkit-box-orient:vertical;
+      -webkit-line-clamp:2;
+      overflow:hidden;
+      overflow-wrap:anywhere;
+      white-space:normal;
+      max-height:2.9em;
+      margin:0 4px 14px;
     }
+
     .nexa-menu-option {
-      width:100%;border:0;background:transparent;
-      color:#f3f6f4;text-align:left;
-      padding:14px 12px;border-radius:13px;
-      font-size:15px;display:flex;align-items:center;
-      gap:13px;cursor:pointer;
+      width:100%;
+      border:0;
+      background:transparent;
+      color:#f3f6f4;
+      text-align:left;
+      padding:14px 12px;
+      border-radius:13px;
+      font-size:15px;
+      display:flex;
+      align-items:center;
+      gap:13px;
+      cursor:pointer;
     }
+
     .nexa-menu-option:active {
       background:rgba(25,212,123,.15);
       transform:scale(.985);
     }
-    .nexa-menu-option.danger { color:#ff7777; }
-    .nexa-menu-option + .nexa-menu-option { margin-top:2px; }
+
+    .nexa-menu-option.danger {
+      color:#ff7777;
+    }
+
+    .nexa-menu-option + .nexa-menu-option {
+      margin-top:2px;
+    }
+
+    .nexa-song-picker-backdrop {
+      position:fixed;
+      inset:0;
+      z-index:10010;
+      display:flex;
+      align-items:flex-end;
+      justify-content:center;
+      background:rgba(0,0,0,.58);
+      backdrop-filter:blur(6px);
+      opacity:0;
+      transition:opacity .2s ease;
+    }
+
+    .nexa-song-picker-backdrop.show {
+      opacity:1;
+    }
+
+    .nexa-song-picker {
+      width:min(100%,560px);
+      max-height:88dvh;
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
+      color:#f5f7f6;
+      background:#111916;
+      border:1px solid rgba(255,255,255,.1);
+      border-radius:24px 24px 0 0;
+      padding:14px 16px calc(18px + env(safe-area-inset-bottom));
+      transform:translateY(24px);
+      transition:transform .22s ease;
+    }
+
+    .nexa-song-picker-backdrop.show .nexa-song-picker {
+      transform:translateY(0);
+    }
+
+    .nexa-song-picker-handle {
+      width:40px;
+      height:4px;
+      border-radius:8px;
+      background:#65716b;
+      margin:0 auto 14px;
+    }
+
+    .nexa-song-picker h3 {
+      margin:0 0 5px;
+      font-size:18px;
+    }
+
+    .nexa-song-picker-count {
+      margin:0 0 12px;
+      color:#9eaaa3;
+      font-size:13px;
+    }
+
+    .nexa-song-picker-search {
+      width:100%;
+      box-sizing:border-box;
+      padding:13px 14px;
+      border:1px solid #ffffff20;
+      border-radius:12px;
+      outline:none;
+      background:#202a25;
+      color:#fff;
+      font-size:15px;
+      margin-bottom:10px;
+    }
+
+    .nexa-song-picker-list {
+      overflow:auto;
+      min-height:100px;
+      flex:1;
+      overscroll-behavior:contain;
+    }
+
+    .nexa-song-picker-row {
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:12px 8px;
+      border-bottom:1px solid #ffffff12;
+      min-height:48px;
+      cursor:pointer;
+    }
+
+    .nexa-song-picker-row input {
+      width:20px;
+      height:20px;
+      flex:0 0 20px;
+      accent-color:#19d47b;
+    }
+
+    .nexa-song-picker-name {
+      flex:1;
+      min-width:0;
+      overflow-wrap:anywhere;
+      font-size:14px;
+      line-height:1.4;
+    }
+
+    .nexa-song-picker-added {
+      color:#19d47b;
+      font-size:11px;
+      white-space:nowrap;
+    }
+
+    .nexa-song-picker-empty {
+      padding:24px 8px;
+      text-align:center;
+      color:#aab4ae;
+    }
+
+    .nexa-song-picker-actions {
+      display:flex;
+      gap:10px;
+      padding-top:12px;
+    }
+
+    .nexa-song-picker-actions button {
+      flex:1;
+      min-height:46px;
+      border:0;
+      border-radius:12px;
+      background:#26332c;
+      color:#fff;
+      font-weight:700;
+    }
+
+    .nexa-song-picker-actions .primary {
+      background:#19d47b;
+      color:#062013;
+    }
+
+    .nexa-song-picker-actions .primary:disabled {
+      opacity:.45;
+    }
+
     .nexa-playlist-card {
       background:rgba(255,255,255,.055);
       border:1px solid rgba(255,255,255,.07);
-      padding:15px;border-radius:16px;margin:10px 0;
+      padding:15px;
+      border-radius:16px;
+      margin:10px 0;
     }
-    .nexa-playlist-card h3 { margin:0 0 5px; }
-    .nexa-playlist-card p { opacity:.65;margin:0 0 12px;font-size:13px; }
+
+    .nexa-playlist-card h3 {
+      margin:0 0 5px;
+    }
+
+    .nexa-playlist-card p {
+      opacity:.65;
+      margin:0 0 12px;
+      font-size:13px;
+    }
+
     .nexa-playlist-actions {
-      display:flex;flex-wrap:wrap;gap:8px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
     }
+
     .nexa-playlist-actions button {
-      border:0;border-radius:10px;padding:9px 12px;
-      background:rgba(25,212,123,.14);color:#19d47b;
+      border:0;
+      border-radius:10px;
+      padding:9px 12px;
+      background:rgba(25,212,123,.14);
+      color:#19d47b;
     }
+
     .nexa-folder-heading {
       margin:20px 0 10px;
       padding:10px 12px;
@@ -143,21 +334,25 @@
       background:rgba(25,212,123,.09);
       font-weight:700;
     }
+
     .nexa-empty {
-      padding:24px 12px;text-align:center;opacity:.65;
+      padding:24px 12px;
+      text-align:center;
+      opacity:.65;
     }
   `;
+
   document.head.appendChild(style);
 
   /* ---------- MENU ---------- */
 
   function closeMenu() {
-    if (activeMenu) {
-      activeMenu.classList.remove("show");
-      const old = activeMenu;
-      setTimeout(() => old.remove(), 220);
-      activeMenu = null;
-    }
+    if (!activeMenu) return;
+
+    activeMenu.classList.remove("show");
+    const old = activeMenu;
+    setTimeout(() => old.remove(), 220);
+    activeMenu = null;
   }
 
   function openMenu(item, type) {
@@ -179,27 +374,47 @@
     menu.append(handle, heading);
 
     const addOption = (label, action, danger = false) => {
-      const button = makeButton(label, () => {
-        closeMenu();
-        action();
-      }, "nexa-menu-option" + (danger ? " danger" : ""));
+      const button = makeButton(
+        label,
+        () => {
+          closeMenu();
+          action();
+        },
+        "nexa-menu-option" + (danger ? " danger" : "")
+      );
+
       menu.appendChild(button);
     };
 
     addOption("▶  গানটি চালাও", () => {
-      if (type === "audio") playAudio(getMusic(), getMusic().indexOf(item));
-      else playVideo(item);
+      if (type === "audio") {
+        playAudio(getMusic(), getMusic().indexOf(item));
+      } else {
+        playVideo(item);
+      }
     });
 
     if (type === "audio") {
-      addOption("＋  Playlist-এ যোগ করো", () => openPlaylistPicker(item));
+      addOption("＋  Playlist-এ যোগ করো", () => {
+        openPlaylistPicker(item);
+      });
 
       addOption(
-        isFavorite(item) ? "♥  প্রিয় গান থেকে বাদ দাও" : "♡  প্রিয় গানে যোগ করো",
+        isFavorite(item)
+          ? "♥  প্রিয় গান থেকে বাদ দাও"
+          : "♡  প্রিয় গানে যোগ করো",
         () => {
           toggleFavorite(item);
-          toast(isFavorite(item) ? "প্রিয় গানে যোগ হয়েছে" : "প্রিয় গান থেকে বাদ হয়েছে");
-          if (typeof renderPage === "function") renderPage(currentPage);
+
+          toast(
+            isFavorite(item)
+              ? "প্রিয় গানে যোগ হয়েছে"
+              : "প্রিয় গান থেকে বাদ হয়েছে"
+          );
+
+          if (typeof renderPage === "function") {
+            renderPage(currentPage);
+          }
         }
       );
     }
@@ -208,6 +423,7 @@
 
     addOption("ℹ  গানের তথ্য দেখো", async () => {
       let details = {};
+
       try {
         details = await loadMediaDetails(item, type);
       } catch (_) {}
@@ -216,7 +432,9 @@
         "নাম: " + (details.title || item.file.name),
         "শিল্পী: " + (details.artist || "অজানা"),
         "অ্যালবাম: " + (details.album || "অজানা"),
-        "ফাইল সাইজ: " + (Number(item.file.size || 0) / 1048576).toFixed(2) + " MB",
+        "ফাইল সাইজ: " +
+          (Number(item.file.size || 0) / 1048576).toFixed(2) +
+          " MB",
         "ধরন: " + (item.file.type || "অজানা")
       ].join("\n");
 
@@ -226,8 +444,11 @@
     addOption("✕  তালিকা থেকে সরাও", () => {
       const list = type === "audio" ? getMusic() : getVideos();
       const index = list.indexOf(item);
+
       if (index >= 0) list.splice(index, 1);
+
       toast("তালিকা থেকে সরানো হয়েছে");
+
       if (typeof updateCounts === "function") updateCounts();
       if (typeof renderPage === "function") renderPage(currentPage);
     }, true);
@@ -243,17 +464,22 @@
     requestAnimationFrame(() => backdrop.classList.add("show"));
   }
 
-  /* ---------- ANDROID / FILE SHARE ---------- */
+  /* ---------- SHARE ---------- */
 
   async function shareMedia(item, type) {
     try {
       if (item.nativeUri && NativeMediaScanner?.shareMedia) {
-        await NativeMediaScanner.shareMedia({ uri: item.nativeUri });
+        await NativeMediaScanner.shareMedia({
+          uri: item.nativeUri,
+          mimeType: item.file?.type ||
+            (type === "video" ? "video/*" : "audio/*")
+        });
         return;
       }
 
       if (item.file && navigator.share && navigator.canShare) {
         const file = item.file;
+
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({
             title: file.name,
@@ -277,29 +503,24 @@
   function attachLongPress() {
     document.querySelectorAll(".media-item").forEach(row => {
       if (row.dataset.nexaLongPress === "true") return;
+
       row.dataset.nexaLongPress = "true";
 
-      const title = row.querySelector(".media-details h4")?.textContent || "";
       const list = row.closest(".media-list");
-      if (!list) return;
+      const item = row._nexaItem || null;
 
-      let item = null;
-      let type = "audio";
+      const type =
+        row.dataset.mediaType ||
+        list?.dataset.nexaType ||
+        "audio";
 
-      if (list.dataset.nexaType) type = list.dataset.nexaType;
-
-      const source = type === "video" ? getVideos() : getMusic();
-      item = source.find(entry =>
-        entry.file?.name === title ||
-        entry.file?.name?.replace(/\.[^/.]+$/, "") === title
-      );
-
-      if (!item) return;
+      if (!list || !item) return;
 
       row.addEventListener("pointerdown", event => {
         if (event.target.closest("button")) return;
 
         clearTimeout(longPressTimer);
+
         longPressTimer = setTimeout(() => {
           suppressNextClick = true;
           openMenu(item, type);
@@ -307,7 +528,9 @@
       });
 
       ["pointerup", "pointerleave", "pointercancel"].forEach(name => {
-        row.addEventListener(name, () => clearTimeout(longPressTimer));
+        row.addEventListener(name, () => {
+          clearTimeout(longPressTimer);
+        });
       });
 
       row.addEventListener("contextmenu", event => {
@@ -330,10 +553,16 @@
 
   function createPlaylist() {
     const name = prompt("নতুন Playlist-এর নাম লিখুন:");
+
     if (!name || !name.trim()) return;
 
     const cleanName = name.trim();
-    if (playlists.some(p => p.name.toLowerCase() === cleanName.toLowerCase())) {
+
+    if (
+      playlists.some(
+        p => p.name.toLowerCase() === cleanName.toLowerCase()
+      )
+    ) {
       toast("এই নামে Playlist আগে থেকেই আছে");
       return;
     }
@@ -351,6 +580,7 @@
 
   function addToPlaylist(item, playlist) {
     const key = songKey(item);
+
     if (playlist.songs.includes(key)) {
       toast("গানটি Playlist-এ আগে থেকেই আছে");
       return;
@@ -361,33 +591,270 @@
     toast("Playlist-এ গান যোগ হয়েছে");
   }
 
+  /* ---------- CLICKABLE PLAYLIST SELECTOR ---------- */
+
   function openPlaylistPicker(item) {
     if (!playlists.length) {
-      const create = confirm("কোনো Playlist নেই। নতুন Playlist তৈরি করবেন?");
-      if (create) {
-        const name = prompt("Playlist-এর নাম লিখুন:");
-        if (name?.trim()) {
-          const playlist = {
-            id: Date.now().toString(),
-            name: name.trim(),
-            songs: [songKey(item)]
-          };
-          playlists.push(playlist);
-          savePlaylists();
-          toast("Playlist তৈরি এবং গান যোগ হয়েছে");
-        }
+      if (!confirm("কোনো Playlist নেই। নতুন Playlist তৈরি করবেন?")) {
+        return;
       }
+
+      const name = prompt("Playlist-এর নাম লিখুন:");
+
+      if (!name?.trim()) return;
+
+      const playlist = {
+        id: Date.now().toString(),
+        name: name.trim(),
+        songs: [songKey(item)]
+      };
+
+      playlists.push(playlist);
+      savePlaylists();
+      toast("Playlist তৈরি এবং গান যোগ হয়েছে");
       return;
     }
 
-    const choices = playlists.map((p, i) => `${i + 1}. ${p.name}`).join("\n");
-    const answer = prompt("কোন Playlist-এ যোগ করবেন?\n" + choices + "\n\nনম্বর লিখুন:");
-    const index = Number(answer) - 1;
+    const backdrop = document.createElement("div");
+    backdrop.className = "nexa-menu-backdrop";
 
-    if (!Number.isInteger(index) || index < 0 || index >= playlists.length) return;
+    const menu = document.createElement("div");
+    menu.className = "nexa-song-menu";
 
-    addToPlaylist(item, playlists[index]);
+    const handle = document.createElement("div");
+    handle.className = "nexa-menu-handle";
+
+    const heading = document.createElement("h3");
+    heading.className = "nexa-menu-heading";
+    heading.textContent = "কোন Playlist-এ যোগ করবেন?";
+
+    menu.append(handle, heading);
+
+    playlists.forEach(playlist => {
+      const button = makeButton(
+        "♫  " + playlist.name,
+        () => {
+          addToPlaylist(item, playlist);
+          closeMenu();
+        },
+        "nexa-menu-option"
+      );
+
+      menu.appendChild(button);
+    });
+
+    backdrop.appendChild(menu);
+    document.body.appendChild(backdrop);
+    activeMenu = backdrop;
+
+    backdrop.addEventListener("click", event => {
+      if (event.target === backdrop) closeMenu();
+    });
+
+    requestAnimationFrame(() => backdrop.classList.add("show"));
   }
+
+  /* ---------- MULTI-SELECT SONG PICKER ---------- */
+
+  function openSongPicker(playlist) {
+    const songs = getMusic();
+
+    if (!songs.length) {
+      toast("আগে গান স্ক্যান বা Import করুন");
+      return;
+    }
+
+    const selected = new Set();
+
+    const backdrop = document.createElement("div");
+    backdrop.className = "nexa-song-picker-backdrop";
+
+    const panel = document.createElement("section");
+    panel.className = "nexa-song-picker";
+
+    const handle = document.createElement("div");
+    handle.className = "nexa-song-picker-handle";
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Playlist-এ গান যোগ করুন";
+
+    const count = document.createElement("p");
+    count.className = "nexa-song-picker-count";
+
+    const search = document.createElement("input");
+    search.type = "search";
+    search.className = "nexa-song-picker-search";
+    search.placeholder = "গানের নাম লিখে খুঁজুন…";
+    search.setAttribute("aria-label", "গান খুঁজুন");
+
+    const list = document.createElement("div");
+    list.className = "nexa-song-picker-list";
+
+    const actions = document.createElement("div");
+    actions.className = "nexa-song-picker-actions";
+
+    function closePicker() {
+      backdrop.classList.remove("show");
+      setTimeout(() => backdrop.remove(), 220);
+    }
+
+    function updateCount() {
+      count.textContent =
+        selected.size + "টি গান নির্বাচন করা হয়েছে";
+
+      add.disabled = selected.size === 0;
+
+      add.textContent = selected.size
+        ? selected.size + "টি গান Playlist-এ যোগ করুন"
+        : "নির্বাচিত গান যোগ করুন";
+    }
+
+    function renderSongRows() {
+      list.innerHTML = "";
+
+      const query = search.value.trim().toLocaleLowerCase();
+      let visible = 0;
+
+      songs.forEach(song => {
+        const name = song.file?.name || "Unknown media";
+
+        if (
+          query &&
+          !name.toLocaleLowerCase().includes(query)
+        ) {
+          return;
+        }
+
+        visible++;
+
+        const key = songKey(song);
+        const alreadyAdded = playlist.songs.includes(key);
+
+        const row = document.createElement("div");
+        row.className = "nexa-song-picker-row";
+        row.setAttribute("role", "checkbox");
+        row.setAttribute("aria-checked", "false");
+        row.tabIndex = alreadyAdded ? -1 : 0;
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = selected.has(key);
+        checkbox.disabled = alreadyAdded;
+        row.setAttribute("aria-checked", checkbox.checked ? "true" : "false");
+
+        function syncSelection() {
+          if (checkbox.checked) {
+            selected.add(key);
+          } else {
+            selected.delete(key);
+          }
+
+          row.setAttribute("aria-checked", checkbox.checked ? "true" : "false");
+          updateCount();
+        }
+
+        checkbox.addEventListener("change", syncSelection);
+
+        row.addEventListener("click", event => {
+          if (checkbox.disabled || event.target === checkbox) return;
+          checkbox.checked = !checkbox.checked;
+          syncSelection();
+        });
+
+        row.addEventListener("keydown", event => {
+          if (
+            checkbox.disabled ||
+            (event.key !== "Enter" && event.key !== " ")
+          ) return;
+
+          event.preventDefault();
+          checkbox.checked = !checkbox.checked;
+          syncSelection();
+        });
+
+        const title = document.createElement("span");
+        title.className = "nexa-song-picker-name";
+        title.textContent = name;
+
+        row.append(checkbox, title);
+
+        if (alreadyAdded) {
+          const status = document.createElement("small");
+          status.className = "nexa-song-picker-added";
+          status.textContent = "যোগ করা আছে";
+          row.appendChild(status);
+        }
+
+        list.appendChild(row);
+      });
+
+      if (!visible) {
+        const empty = document.createElement("div");
+        empty.className = "nexa-song-picker-empty";
+        empty.textContent = "এই নামে কোনো গান পাওয়া যায়নি";
+        list.appendChild(empty);
+      }
+
+      updateCount();
+    }
+
+    function addSelected() {
+      if (!selected.size) return;
+
+      let added = 0;
+
+      songs.forEach(song => {
+        const key = songKey(song);
+
+        if (
+          selected.has(key) &&
+          !playlist.songs.includes(key)
+        ) {
+          playlist.songs.push(key);
+          added++;
+        }
+      });
+
+      savePlaylists();
+      closePicker();
+      renderPlaylists();
+
+      toast(added + "টি গান Playlist-এ যোগ হয়েছে");
+    }
+
+    const cancel = makeButton(
+      "বন্ধ করুন",
+      closePicker
+    );
+
+    const add = makeButton(
+      "নির্বাচিত গান যোগ করুন",
+      addSelected,
+      "primary"
+    );
+
+    add.disabled = true;
+
+    search.addEventListener("input", renderSongRows);
+
+    actions.append(cancel, add);
+    panel.append(handle, heading, count, search, list, actions);
+    backdrop.appendChild(panel);
+    document.body.appendChild(backdrop);
+
+    backdrop.addEventListener("click", event => {
+      if (event.target === backdrop) closePicker();
+    });
+
+    renderSongRows();
+
+    requestAnimationFrame(() => {
+      backdrop.classList.add("show");
+      search.focus({ preventScroll: true });
+    });
+  }
+
+  /* ---------- RENDER PLAYLISTS ---------- */
 
   function renderPlaylists() {
     const root = pageRoot();
@@ -403,7 +870,9 @@
     subtitle.textContent = "আপনার পছন্দের গানগুলো একসাথে রাখুন";
     root.appendChild(subtitle);
 
-    root.appendChild(makeButton("＋ Create Playlist", createPlaylist));
+    root.appendChild(
+      makeButton("＋ Create Playlist", createPlaylist)
+    );
 
     if (!playlists.length) {
       const empty = document.createElement("div");
@@ -420,55 +889,67 @@
       const title = document.createElement("h3");
       title.textContent = "♫  " + playlist.name;
 
-      const count = document.createElement("p");
-const playlistSongs = playlist.songs.map(getSong).filter(Boolean);
+      const playlistSongs = playlist.songs
+        .map(getSong)
+        .filter(Boolean);
 
-count.textContent =
-  playlistSongs.length + " songs • মোট সময়: " +
-  formatPlaylistDuration(playlistSongs);
+      const count = document.createElement("p");
+      count.textContent =
+        playlistSongs.length +
+        " songs • মোট সময়: " +
+        formatPlaylistDuration(playlistSongs);
 
       const actions = document.createElement("div");
       actions.className = "nexa-playlist-actions";
 
-      actions.appendChild(makeButton("▶ Play", () => {
-        const songs = playlist.songs.map(getSong).filter(Boolean);
-        if (!songs.length) {
-          toast("এই Playlist-এ চালানোর মতো গান নেই");
-          return;
-        }
-        playAudio(songs, 0);
-      }));
+      actions.appendChild(
+        makeButton("▶ Play", () => {
+          const songs = playlist.songs
+            .map(getSong)
+            .filter(Boolean);
 
-      actions.appendChild(makeButton("＋ Add Songs", () => {
-        const songs = getMusic();
-        if (!songs.length) {
-          toast("আগে গান স্ক্যান বা Import করুন");
-          return;
-        }
-        const names = songs.map((s, i) => `${i + 1}. ${s.file.name}`).join("\n");
-        const answer = prompt("গানের নম্বর লিখুন:\n" + names);
-        const index = Number(answer) - 1;
-        if (Number.isInteger(index) && songs[index]) {
-          addToPlaylist(songs[index], playlist);
-          renderPlaylists();
-        }
-      }));
+          if (!songs.length) {
+            toast("এই Playlist-এ চালানোর মতো গান নেই");
+            return;
+          }
 
-      actions.appendChild(makeButton("✎ Rename", () => {
-        const name = prompt("নতুন নাম লিখুন:", playlist.name);
-        if (name?.trim()) {
-          playlist.name = name.trim();
+          playAudio(songs, 0);
+        })
+      );
+
+      actions.appendChild(
+        makeButton("＋ Add Songs", () => {
+          openSongPicker(playlist);
+        })
+      );
+
+      actions.appendChild(
+        makeButton("✎ Rename", () => {
+          const name = prompt(
+            "নতুন নাম লিখুন:",
+            playlist.name
+          );
+
+          if (name?.trim()) {
+            playlist.name = name.trim();
+            savePlaylists();
+            renderPlaylists();
+          }
+        })
+      );
+
+      actions.appendChild(
+        makeButton("🗑 Delete", () => {
+          if (!confirm("এই Playlist মুছে ফেলবেন?")) return;
+
+          playlists = playlists.filter(
+            p => p.id !== playlist.id
+          );
+
           savePlaylists();
           renderPlaylists();
-        }
-      }));
-
-      actions.appendChild(makeButton("🗑 Delete", () => {
-        if (!confirm("এই Playlist মুছে ফেলবেন?")) return;
-        playlists = playlists.filter(p => p.id !== playlist.id);
-        savePlaylists();
-        renderPlaylists();
-      }));
+        })
+      );
 
       card.append(title, count, actions);
 
@@ -484,12 +965,18 @@ count.textContent =
         name.textContent = song.file.name;
 
         const play = makeButton("▶", () => {
-          const songs = playlist.songs.map(getSong).filter(Boolean);
+          const songs = playlist.songs
+            .map(getSong)
+            .filter(Boolean);
+
           playAudio(songs, songs.indexOf(song));
         });
 
         const remove = makeButton("✕", () => {
-          playlist.songs = playlist.songs.filter(k => k !== key);
+          playlist.songs = playlist.songs.filter(
+            k => k !== key
+          );
+
           savePlaylists();
           renderPlaylists();
         });
@@ -514,13 +1001,22 @@ count.textContent =
 
     const subtitle = document.createElement("p");
     subtitle.className = "page-subtitle";
-    subtitle.textContent = "ফোল্ডার অনুযায়ী আপনার Audio ও Video";
+    subtitle.textContent =
+      "ফোল্ডার অনুযায়ী আপনার Audio ও Video";
 
     root.append(heading, subtitle);
 
     [
-      { title: "♫ Music", list: getMusic(), type: "audio" },
-      { title: "▶ Videos", list: getVideos(), type: "video" }
+      {
+        title: "♫ Music",
+        list: getMusic(),
+        type: "audio"
+      },
+      {
+        title: "▶ Videos",
+        list: getVideos(),
+        type: "video"
+      }
     ].forEach(group => {
       const sectionTitle = document.createElement("h3");
       sectionTitle.className = "nexa-folder-heading";
@@ -530,8 +1026,13 @@ count.textContent =
       const folders = new Map();
 
       group.list.forEach(item => {
-        const path = item.folderPath || "ফোল্ডারের তথ্য পাওয়া যায়নি";
-        if (!folders.has(path)) folders.set(path, []);
+        const path =
+          item.folderPath || "ফোল্ডারের তথ্য পাওয়া যায়নি";
+
+        if (!folders.has(path)) {
+          folders.set(path, []);
+        }
+
         folders.get(path).push(item);
       });
 
@@ -545,14 +1046,16 @@ count.textContent =
       folders.forEach((items, folderName) => {
         const folderTitle = document.createElement("div");
         folderTitle.className = "nexa-folder-heading";
-        folderTitle.textContent = "📁 " + folderName + " • " + items.length;
+        folderTitle.textContent =
+          "📁 " + folderName + " • " + items.length;
+
         root.appendChild(folderTitle);
 
         const box = document.createElement("div");
         box.className = "media-list";
         box.dataset.nexaType = group.type;
-        root.appendChild(box);
 
+        root.appendChild(box);
         drawList(items, group.type, box);
       });
     });
@@ -560,7 +1063,7 @@ count.textContent =
     attachLongPress();
   }
 
-  /* ---------- WRAP ORIGINAL LIST RENDERER ---------- */
+  /* ---------- WRAP ORIGINAL RENDERERS ---------- */
 
   const originalDrawList = window.drawList;
   const originalRenderPage = window.renderPage;
@@ -577,16 +1080,30 @@ count.textContent =
     window.renderPage = function(page) {
       if (page === "playlists") {
         currentPage = page;
-        if (typeof setNavigation === "function") setNavigation(page);
-        if (typeof homeMode === "function") homeMode(false);
+
+        if (typeof setNavigation === "function") {
+          setNavigation(page);
+        }
+
+        if (typeof homeMode === "function") {
+          homeMode(false);
+        }
+
         renderPlaylists();
         return;
       }
 
       if (page === "folders") {
         currentPage = page;
-        if (typeof setNavigation === "function") setNavigation(page);
-        if (typeof homeMode === "function") homeMode(false);
+
+        if (typeof setNavigation === "function") {
+          setNavigation(page);
+        }
+
+        if (typeof homeMode === "function") {
+          homeMode(false);
+        }
+
         renderFolders();
         return;
       }
@@ -597,7 +1114,9 @@ count.textContent =
   }
 
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape") closeMenu();
+    if (event.key === "Escape") {
+      closeMenu();
+    }
   });
 
 })();
