@@ -641,6 +641,7 @@ function makeMediaItem(data, type) {
     },
     url: null,
     nativeUri: data.uri,
+    folderPath: data.folderPath || "",
     native: true,
     duration: Number(data.duration || 0)
   };
@@ -2118,11 +2119,14 @@ videoStage.addEventListener("click", event => {
 });
 
 /* =========================================
-   SEARCH
+   PREMIUM SEARCH - FIXED
 ========================================= */
 
-$("searchInput").oninput = event => {
-  const query = event.target.value.toLowerCase().trim();
+let searchRequestToken = 0;
+
+async function performMediaSearch(rawQuery) {
+  const query = rawQuery.toLowerCase().trim();
+  const token = ++searchRequestToken;
 
   if (!query) {
     renderPage("home");
@@ -2132,46 +2136,109 @@ $("searchInput").oninput = event => {
   currentPage = "search";
   homeMode(false);
 
+  // Keep the search box visible on the results page.
+  const searchArea = document.querySelector(".search-area");
+
+  if (searchArea) {
+    searchArea.style.display = "";
+  }
+
   const root = pageRoot();
 
-  root.innerHTML =
-    '<h2 class="page-title">Search Results</h2>' +
-    '<div class="media-list" id="searchResults"></div>';
+  root.style.display = "block";
+  root.innerHTML = `
+    <h2 class="page-title">Search Results</h2>
+    <p class="page-subtitle" id="searchStatus">
+      Searching your media...
+    </p>
+    <div class="media-list" id="searchResults"></div>
+  `;
+
+  // Wait for the initial Android media scan.
+  if (nativeScanPromise) {
+    try {
+      await nativeScanPromise;
+    } catch (_) {}
+  } else if (!nativeScanCompleted && NativeMediaScanner) {
+    await scanNativeMedia();
+  }
+
+  // Ignore older searches if the user typed something new.
+  if (token !== searchRequestToken) return;
 
   const box = $("searchResults");
+  const status = $("searchStatus");
+
+  if (!box || !status) return;
 
   const matches = [
-    ...musicFiles.filter(item =>
-      fileName(item).toLowerCase().includes(query)
-    ).map(item => ({item,type:"audio"})),
+    ...musicFiles
+      .filter(item =>
+        fileName(item).toLowerCase().includes(query)
+      )
+      .map(item => ({
+        item,
+        type: "audio"
+      })),
 
-    ...videoFiles.filter(item =>
-      fileName(item).toLowerCase().includes(query)
-    ).map(item => ({item,type:"video"}))
+    ...videoFiles
+      .filter(item =>
+        fileName(item).toLowerCase().includes(query)
+      )
+      .map(item => ({
+        item,
+        type: "video"
+      }))
   ];
+
+  box.innerHTML = "";
+
+  status.textContent =
+    matches.length + " result(s) found";
 
   matches.forEach(result => {
     const button = document.createElement("button");
+
     button.className = "media-item";
+    button.type = "button";
+
+    const icon = result.type === "audio" ? "♫" : "▶";
 
     button.textContent =
-      (result.type === "audio" ? "♫ " : "▶ ") +
-      fileName(result.item);
+      icon + " " + fileName(result.item);
 
-    button.onclick = () =>
-      result.type === "audio"
-        ? playAudio(musicFiles, musicFiles.indexOf(result.item))
-        : playVideo(result.item);
+    button.onclick = () => {
+      if (result.type === "audio") {
+        playAudio(
+          musicFiles,
+          musicFiles.indexOf(result.item)
+        );
+      } else {
+        playVideo(result.item);
+      }
+    };
 
     box.appendChild(button);
   });
 
   if (!matches.length) {
-    box.innerHTML =
-      '<div class="page-empty">কোনো ফলাফল পাওয়া যায়নি</div>';
-  }
-};
+    status.textContent = "No media found";
 
+    box.innerHTML = `
+      <div class="page-empty">
+        কোনো ফলাফল পাওয়া যায়নি
+      </div>
+    `;
+  }
+}
+
+const searchInput = $("searchInput");
+
+if (searchInput) {
+  searchInput.addEventListener("input", event => {
+    performMediaSearch(event.target.value);
+  });
+}
 /* =========================================
    KEYBOARD / BACK
 ========================================= */
