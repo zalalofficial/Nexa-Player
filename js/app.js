@@ -35,6 +35,8 @@ let playerClosing = false;
 let playerScreen = null;
 
 let isMediaScanning = false;
+let nativeScanPromise = null;
+let nativeScanCompleted = false;
 let audioLoadToken = 0;
 let videoLoadToken = 0;
 let videoControlsTimer = null;
@@ -760,6 +762,29 @@ function updateNativePlaybackState() {
 if (NativeMediaScanner?.addListener) {
   NativeMediaScanner.addListener("mediaAction", event => {
     const action = event?.action;
+
+    // Picture-in-Picture actions control the video element only.
+    if (action === "video_pip_play_pause") {
+      if (!videoModal.hidden) {
+        if (video.paused) video.play().catch(() => {});
+        else video.pause();
+      }
+      return;
+    }
+    if (action === "video_pip_rewind") {
+      if (!videoModal.hidden && Number.isFinite(video.duration)) {
+        video.currentTime = Math.max(0, video.currentTime - 10);
+      }
+      return;
+    }
+    if (action === "video_pip_forward") {
+      if (!videoModal.hidden && Number.isFinite(video.duration)) {
+        video.currentTime = Math.min(video.duration, video.currentTime + 10);
+      }
+      return;
+    }
+
+    // Notification and lock-screen media actions control audio only.
     if (action === "play") audio.play().catch(() => {});
     else if (action === "pause") audio.pause();
     else if (action === "next") nextSong();
@@ -1200,66 +1225,77 @@ $("videoInput").onchange = event => {
 async function scanNativeMedia() {
   if (!NativeMediaScanner) {
     showToast("Auto Scan শুধু Android APK-তে কাজ করবে");
-    return;
+    return false;
   }
 
-  if (isMediaScanning) return;
+  // If the launch-time scan is still running, share that same request.
+  if (nativeScanPromise) return nativeScanPromise;
 
   isMediaScanning = true;
   showToast("ফোনের মিডিয়া স্ক্যান হচ্ছে...");
 
-  try {
-    const [audioResult, videoResult] = await Promise.all([
-      NativeMediaScanner.scanAudio(),
-      NativeMediaScanner.scanVideo()
-    ]);
+  nativeScanPromise = (async () => {
+    try {
+      const [audioResult, videoResult] = await Promise.all([
+        NativeMediaScanner.scanAudio(),
+        NativeMediaScanner.scanVideo()
+      ]);
 
-    const scannedAudio = (audioResult?.items || []).map(item =>
-      makeMediaItem(item, "audio")
-    );
+      const scannedAudio = (audioResult?.items || []).map(item =>
+        makeMediaItem(item, "audio")
+      );
 
-    const scannedVideo = (videoResult?.items || []).map(item =>
-      makeMediaItem(item, "video")
-    );
+      const scannedVideo = (videoResult?.items || []).map(item =>
+        makeMediaItem(item, "video")
+      );
 
-    function mergeMedia(target, scanned) {
-      const known = new Set(target.map(item =>
-        item.nativeUri || [
-          item.file.name,
-          item.file.size,
-          item.file.lastModified
-        ].join("|")
-      ));
+      function mergeMedia(target, scanned) {
+        const known = new Set(target.map(item =>
+          item.nativeUri || [
+            item.file.name,
+            item.file.size,
+            item.file.lastModified
+          ].join("|")
+        ));
 
-      scanned.forEach(item => {
-        const key = item.nativeUri || [
-          item.file.name,
-          item.file.size,
-          item.file.lastModified
-        ].join("|");
+        scanned.forEach(item => {
+          const key = item.nativeUri || [
+            item.file.name,
+            item.file.size,
+            item.file.lastModified
+          ].join("|");
 
-        if (!known.has(key)) {
-          target.push(item);
-          known.add(key);
-        }
-      });
+          if (!known.has(key)) {
+            target.push(item);
+            known.add(key);
+          }
+        });
+      }
+
+      mergeMedia(musicFiles, scannedAudio);
+      mergeMedia(videoFiles, scannedVideo);
+
+      nativeScanCompleted = true;
+      updateCounts();
+      renderPage(currentPage === "home" ? "home" : currentPage);
+
+      showToast(
+        "Scan complete: " + scannedAudio.length +
+        " Audio, " + scannedVideo.length + " Video"
+      );
+      return true;
+    } catch (error) {
+      console.error("Native media scan failed:", error);
+      showToast("Media scan ব্যর্থ: Permission দিন");
+      return false;
     }
+  })();
 
-    mergeMedia(musicFiles, scannedAudio);
-    mergeMedia(videoFiles, scannedVideo);
-
-    updateCounts();
-    renderPage(currentPage === "home" ? "home" : currentPage);
-
-    showToast(
-      "Scan complete: " + scannedAudio.length +
-      " Audio, " + scannedVideo.length + " Video"
-    );
-  } catch (error) {
-    console.error("Native media scan failed:", error);
-    showToast("Media scan ব্যর্থ: Permission দিন");
+  try {
+    return await nativeScanPromise;
   } finally {
     isMediaScanning = false;
+    nativeScanPromise = null;
   }
 }
 
@@ -1267,12 +1303,23 @@ async function scanNativeMedia() {
    HOME BUTTONS / NAVIGATION
 ========================================= */
 
-$("addMusicBtn").onclick = () => $("audioInput").click();
-$("addVideoBtn").onclick = () => $("videoInput").click();
+async function openMediaLibrary(type) {
+  // The two Home quick-action cards are library shortcuts, not import buttons.
+  // Wait for the automatic device scan so a quick tap cannot show an empty list.
+  if (nativeScanPromise) {
+    try { await nativeScanPromise; } catch (_) {}
+  } else if (!nativeScanCompleted && NativeMediaScanner) {
+    await scanNativeMedia();
+  }
+  renderPage(type === "audio" ? "music" : "video");
+}
+
+$("addMusicBtn").onclick = () => openMediaLibrary("audio");
+$("addVideoBtn").onclick = () => openMediaLibrary("video");
 $("importBtn").onclick = () => $("audioInput").click();
 
-$("libraryMusicBtn").onclick = () => renderPage("music");
-$("libraryVideoBtn").onclick = () => renderPage("video");
+$("libraryMusicBtn").onclick = () => openMediaLibrary("audio");
+$("libraryVideoBtn").onclick = () => openMediaLibrary("video");
 $("favoritesBtn").onclick = () => renderPage("favorites");
 $("recentBtn").onclick = () => renderPage("recent");
 $("browseBtn").onclick = () => renderPage("folders");
@@ -1748,6 +1795,11 @@ $("closeVideoBtn").onclick = () => {
   video.pause();
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   try { screen.orientation?.unlock?.(); } catch (_) {}
+  if (NativeMediaScanner?.setVideoOrientation) {
+    NativeMediaScanner.setVideoOrientation({ orientation: "portrait" })
+      .catch(error => console.warn("Could not restore portrait orientation:", error));
+  }
+  videoOrientation = false;
   video.removeAttribute("src");
   video.load();
 
@@ -1896,12 +1948,21 @@ $("videoSeekBar").addEventListener("change", event => {
 video.addEventListener("timeupdate", updateVideoControls);
 video.addEventListener("loadedmetadata", updateVideoControls);
 
+function syncPipActionState() {
+  if (NativeMediaScanner?.updatePictureInPictureActions) {
+    NativeMediaScanner.updatePictureInPictureActions({ playing: !video.paused })
+      .catch(error => console.warn("PiP action update failed:", error));
+  }
+}
+
 video.addEventListener("play", () => {
   updateVideoControls();
+  syncPipActionState();
   showVideoControls();
 });
 
 video.addEventListener("pause", () => {
+  syncPipActionState();
   videoModal.classList.remove("controls-hidden");
   clearTimeout(videoControlsTimer);
   updateVideoControls();
@@ -1919,7 +1980,7 @@ if (pipButton) {
     event?.stopPropagation?.();
     try {
       if (NativeMediaScanner?.enterPictureInPicture) {
-        await NativeMediaScanner.enterPictureInPicture();
+        await NativeMediaScanner.enterPictureInPicture({ playing: !video.paused });
       } else if (document.pictureInPictureEnabled && video.requestPictureInPicture) {
         await video.requestPictureInPicture();
       } else {
@@ -2115,19 +2176,39 @@ $("searchInput").oninput = event => {
    KEYBOARD / BACK
 ========================================= */
 
-document.addEventListener("keydown", event => {
-  if (event.key !== "Escape") return;
-
-  if ($("queuePanel")) {
-    const panel = $("queuePanel");
-    panel.classList.add("panel-exit");
-    setTimeout(() => panel.remove(), 200);
-  } else if (playerScreen) {
-    closePlayer();
-  } else if (!videoModal.hidden) {
-    $("closeVideoBtn").click();
+function handleAppBack() {
+  const queue = $("queuePanel");
+  if (queue) {
+    queue.classList.add("panel-exit");
+    setTimeout(() => queue.remove(), 200);
+    return;
   }
+  if (!videoModal.hidden) {
+    $("closeVideoBtn").click();
+    return;
+  }
+  if (playerScreen) {
+    closePlayer();
+    return;
+  }
+  if (currentPage !== "home") {
+    renderPage("home");
+    return;
+  }
+  if (NativeMediaScanner?.minimizeApp) {
+    NativeMediaScanner.minimizeApp().catch(error =>
+      console.warn("Could not minimize app:", error)
+    );
+  }
+}
+
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape" && event.key !== "Backspace") return;
+  if (event.target && /INPUT|TEXTAREA/.test(event.target.tagName)) return;
+  handleAppBack();
 });
+
+window.addEventListener("nexaAndroidBack", handleAppBack);
 
 /* =========================================
    INITIALIZE
