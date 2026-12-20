@@ -1,5 +1,6 @@
 package com.nexaplayer.app;
 
+import android.content.Intent;
 import android.os.Bundle;
 
 import androidx.activity.OnBackPressedCallback;
@@ -23,5 +24,17 @@ public class MainActivity extends BridgeActivity {
                 }
             }
         });
+    }
+
+    @Override
+    public void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+
+        // Notification media actions are consumed by the native plugin.
+        // The JS listener then restores the saved track and executes the command.
+        if (getBridge() != null) {
+            getBridge().triggerWindowJSEvent("nexaMediaActionIntent");
+        }
     }
 }
