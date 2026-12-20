@@ -699,7 +699,6 @@
       "pause",
       "seeked",
       "loadedmetadata",
-      "timeupdate"
     ].forEach(eventName => {
       video.addEventListener(
         eventName,
@@ -770,42 +769,6 @@
       ":" +
       String(Math.floor(seconds % 60)).padStart(2, "0")
     );
-  }
-
-  /* =====================================================
-     NATIVE FLOATING VIDEO ACTIONS
-  ===================================================== */
-
-  if (Native?.addListener) {
-    Native.addListener("mediaAction", event => {
-      if (!video || !videoModal || videoModal.hidden) {
-        return;
-      }
-
-      switch (event?.action) {
-        case "video_pip_play_pause":
-          if (video.paused) {
-            video.play().catch(() => {});
-          } else {
-            video.pause();
-          }
-          break;
-
-        case "video_pip_rewind":
-          video.currentTime = Math.max(
-            0,
-            video.currentTime - 10
-          );
-          break;
-
-        case "video_pip_forward":
-          video.currentTime = Math.min(
-            video.duration || Infinity,
-            video.currentTime + 10
-          );
-          break;
-      }
-    });
   }
 
   /* =====================================================
