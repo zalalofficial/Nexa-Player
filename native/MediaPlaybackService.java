@@ -117,9 +117,29 @@ public class MediaPlaybackService extends Service {
     }
 
     private Notification.Action action(int icon, String label, String action) {
-        Intent intent = new Intent(this, MediaPlaybackService.class).setAction("com.nexaplayer.app.MEDIA_BUTTON_" + action);
-        PendingIntent pending = PendingIntent.getService(this, action.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent pending = playerActionPendingIntent(action.toLowerCase(), -1);
         return new Notification.Action.Builder(icon, label, pending).build();
+    }
+
+    private PendingIntent playerActionPendingIntent(String action, long position) {
+        Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        if (launch == null) return null;
+
+        launch.setAction("com.nexaplayer.app.NOTIFICATION_MEDIA_ACTION");
+        launch.putExtra("nexaMediaAction", action);
+        if (position >= 0) launch.putExtra("nexaMediaPosition", position);
+        launch.addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK |
+            Intent.FLAG_ACTIVITY_CLEAR_TOP |
+            Intent.FLAG_ACTIVITY_SINGLE_TOP
+        );
+
+        return PendingIntent.getActivity(
+            this,
+            ("nexa_" + action).hashCode(),
+            launch,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
     }
 
     private PendingIntent launchPendingIntent() {
@@ -156,9 +176,40 @@ public class MediaPlaybackService extends Service {
         if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification());
     }
 
-    private void emit(String action) { MediaScannerPlugin.emitMediaAction(action, -1); }
-    private void emitSeek(long pos) { MediaScannerPlugin.emitMediaAction("seek", pos); }
+    private void emit(String action) {
+        if (!MediaScannerPlugin.emitMediaAction(action, -1)) {
+            launchPlayerForAction(action, -1);
+        }
+    }
+
+    private void emitSeek(long pos) {
+        if (!MediaScannerPlugin.emitMediaAction("seek", pos)) {
+            launchPlayerForAction("seek", pos);
+        }
+    }
+
+    private void launchPlayerForAction(String action, long position) {
+        try {
+            PendingIntent pending = playerActionPendingIntent(action, position);
+            if (pending == null) return;
+
+            // Sending an activity PendingIntent is user initiated by the
+            // notification/media control and safely brings the player forward.
+            pending.send();
+        } catch (PendingIntent.CanceledException error) {
+            android.util.Log.w("NexaPlayback", "Could not launch player for media action", error);
+        }
+    }
     private String value(String text, String fallback) { return text == null || text.trim().isEmpty() ? fallback : text; }
+
+    @Override public void onTaskRemoved(Intent rootIntent) {
+        // The WebView audio engine stops when the app task is dismissed.
+        // Keep the media notification available in a truthful paused state.
+        playing = false;
+        updatePlaybackState();
+        updateNotification();
+        super.onTaskRemoved(rootIntent);
+    }
 
     @Override public void onDestroy() {
         if (session != null) { session.setActive(false); session.release(); session = null; }
