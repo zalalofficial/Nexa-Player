@@ -85,11 +85,19 @@ public void shareMedia(PluginCall call) {
     try {
         Uri mediaUri = Uri.parse(uriString);
 
+        String resolvedMime = getContext()
+            .getContentResolver()
+            .getType(mediaUri);
+
+        String requestedMime = call.getString("mimeType");
+
         Intent shareIntent = new Intent(Intent.ACTION_SEND);
         shareIntent.setType(
-            getContext().getContentResolver().getType(mediaUri) != null
-                ? getContext().getContentResolver().getType(mediaUri)
-                : "audio/*"
+            resolvedMime != null
+                ? resolvedMime
+                : (requestedMime != null && !requestedMime.isEmpty()
+                    ? requestedMime
+                    : "application/octet-stream")
         );
 
         shareIntent.putExtra(Intent.EXTRA_STREAM, mediaUri);
@@ -117,13 +125,24 @@ public void shareMedia(PluginCall call) {
         call.reject("গান শেয়ার করা যায়নি", error);
     }
 }
-    public static void emitMediaAction(String action, long position) {
+    public static boolean emitMediaAction(String action, long position) {
         MediaScannerPlugin plugin = activePlugin;
-        if (plugin == null) return;
-        JSObject data = new JSObject();
-        data.put("action", action);
-        if (position >= 0) data.put("position", position);
-        plugin.notifyListeners("mediaAction", data);
+        if (plugin == null || plugin.getActivity() == null) return false;
+
+        try {
+            JSObject data = new JSObject();
+            data.put("action", action);
+            if (position >= 0) data.put("position", position);
+            plugin.notifyListeners("mediaAction", data);
+            return true;
+        } catch (Exception error) {
+            android.util.Log.w(
+                "NexaMediaScanner",
+                "Could not forward media action to WebView",
+                error
+            );
+            return false;
+        }
     }
 
     private final ExecutorService executor =
@@ -354,6 +373,36 @@ private void scanMedia(PluginCall call, boolean audio) {
         );
     }
 }
+
+    @PluginMethod
+    public void consumePendingMediaAction(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.resolve(new JSObject());
+            return;
+        }
+
+        Intent launchIntent = activity.getIntent();
+        if (launchIntent == null) {
+            call.resolve(new JSObject());
+            return;
+        }
+
+        String action = launchIntent.getStringExtra("nexaMediaAction");
+        long position = launchIntent.getLongExtra("nexaMediaPosition", -1L);
+
+        JSObject result = new JSObject();
+        if (action != null && !action.trim().isEmpty()) {
+            result.put("action", action);
+            if (position >= 0) result.put("position", position);
+
+            // Consume the command so a later scan cannot execute it twice.
+            launchIntent.removeExtra("nexaMediaAction");
+            launchIntent.removeExtra("nexaMediaPosition");
+        }
+
+        call.resolve(result);
+    }
 
     @PluginMethod
     public void startMediaSession(PluginCall call) {
