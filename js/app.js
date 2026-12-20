@@ -70,6 +70,9 @@ let playbackRestoreDone = false;
 let playbackRestoring = false;
 let playbackSaveTimer = null;
 let lastPlaybackSave = 0;
+let lastNativePlaybackSync = 0;
+let notificationPermissionRequested = false;
+let queuedNativeMediaAction = null;
 
 const PLAYBACK_KEY = "nexaPlaybackState";
 const videoSpeeds = [0.5, 1, 1.25, 1.5, 2];
@@ -863,6 +866,12 @@ async function loadMediaDetails(item, type) {
     type
   }).then(details => {
     item.details = details || {};
+
+    const durationMs = Number(item.details.duration || 0);
+    if (Number.isFinite(durationMs) && durationMs > 0) {
+      item.duration = durationMs;
+    }
+
     item.detailsLoaded = true;
     return item.details;
   }).catch(error => {
@@ -974,8 +983,12 @@ function updateMediaSession(item, details = {}) {
   }
 }
 
-function updateNativePlaybackState() {
+function updateNativePlaybackState(force = false) {
   if (!NativeMediaScanner?.updateMediaPlaybackState) return;
+
+  const now = Date.now();
+  if (!force && now - lastNativePlaybackSync < 1200) return;
+  lastNativePlaybackSync = now;
 
   NativeMediaScanner.updateMediaPlaybackState({
     playing: !audio.paused,
@@ -986,56 +999,85 @@ function updateNativePlaybackState() {
   );
 }
 
-if (NativeMediaScanner?.addListener) {
-  NativeMediaScanner.addListener("mediaAction", event => {
-    const action = event?.action;
+function handleNativeMediaAction(event = {}) {
+  const action = String(event?.action || "").toLowerCase();
 
-    if (action === "video_pip_play_pause") {
-      if (!videoModal.hidden) {
-        if (video.paused) video.play().catch(() => {});
-        else video.pause();
-      }
-      return;
-    }
+  const audioActions = [
+    "play", "pause", "next", "previous", "seek", "forward", "rewind"
+  ];
 
-    if (action === "video_pip_rewind") {
-      if (!videoModal.hidden && Number.isFinite(video.duration)) {
-        video.currentTime = Math.max(0, video.currentTime - 10);
-      }
-      return;
-    }
+  // A cold launch may deliver the notification intent before MediaStore
+  // scanning has finished. Keep the command until the library is ready.
+  if (audioActions.includes(action) && !musicFiles.length) {
+    queuedNativeMediaAction = { ...event, action };
+    return;
+  }
 
-    if (action === "video_pip_forward") {
-      if (!videoModal.hidden && Number.isFinite(video.duration)) {
-        video.currentTime = Math.min(video.duration, video.currentTime + 10);
-      }
-      return;
+  if (action === "video_pip_play_pause") {
+    if (!videoModal.hidden) {
+      if (video.paused) video.play().catch(() => {});
+      else video.pause();
     }
+    return;
+  }
 
-    if (action === "play") resumeCurrentAudio();
-    else if (action === "pause") audio.pause();
-    else if (action === "next") nextSong();
-    else if (action === "previous") previousSong();
-    else if (action === "seek" && Number.isFinite(event.position)) {
-      audio.currentTime = Math.max(
-        0,
-        Math.min(audio.duration || Infinity, event.position / 1000)
-      );
-    } else if (action === "forward") {
-      audio.currentTime = Math.min(
-        audio.duration || Infinity,
-        audio.currentTime + 10
-      );
-    } else if (action === "rewind") {
-      audio.currentTime = Math.max(0, audio.currentTime - 10);
+  if (action === "video_pip_rewind") {
+    if (!videoModal.hidden && Number.isFinite(video.duration)) {
+      video.currentTime = Math.max(0, video.currentTime - 10);
     }
-  });
+    return;
+  }
+
+  if (action === "video_pip_forward") {
+    if (!videoModal.hidden && Number.isFinite(video.duration)) {
+      video.currentTime = Math.min(video.duration, video.currentTime + 10);
+    }
+    return;
+  }
+
+  if (action === "play") {
+    resumeCurrentAudio();
+  } else if (action === "pause") {
+    audio.pause();
+  } else if (action === "next") {
+    nextSong();
+  } else if (action === "previous") {
+    previousSong();
+  } else if (action === "seek" && Number.isFinite(Number(event.position))) {
+    audio.currentTime = Math.max(
+      0,
+      Math.min(audio.duration || Infinity, Number(event.position) / 1000)
+    );
+  } else if (action === "forward") {
+    audio.currentTime = Math.min(
+      audio.duration || Infinity,
+      audio.currentTime + 10
+    );
+  } else if (action === "rewind") {
+    audio.currentTime = Math.max(0, audio.currentTime - 10);
+  }
 }
 
-audio.addEventListener("play", updateNativePlaybackState);
-audio.addEventListener("pause", updateNativePlaybackState);
-audio.addEventListener("timeupdate", updateNativePlaybackState);
-audio.addEventListener("loadedmetadata", updateNativePlaybackState);
+async function consumePendingNativeMediaAction() {
+  if (!NativeMediaScanner?.consumePendingMediaAction) return;
+
+  try {
+    const result = await NativeMediaScanner.consumePendingMediaAction();
+    if (result?.action) {
+      handleNativeMediaAction(result);
+    }
+  } catch (error) {
+    console.warn("Pending notification action unavailable:", error);
+  }
+}
+
+if (NativeMediaScanner?.addListener) {
+  NativeMediaScanner.addListener("mediaAction", handleNativeMediaAction);
+}
+
+window.addEventListener("nexaMediaActionIntent", () => {
+  consumePendingNativeMediaAction();
+});
 
 /* =========================================
    FAVORITES
@@ -1514,10 +1556,10 @@ async function scanNativeMedia() {
 
   nativeScanPromise = (async () => {
     try {
-      const [audioResult, videoResult] = await Promise.all([
-        NativeMediaScanner.scanAudio(),
-        NativeMediaScanner.scanVideo()
-      ]);
+      // Request Audio and Video permissions sequentially to avoid
+      // overlapping Android permission dialogs on first launch.
+      const audioResult = await NativeMediaScanner.scanAudio();
+      const videoResult = await NativeMediaScanner.scanVideo();
 
       const scannedAudio = (audioResult?.items || []).map(item =>
         makeMediaItem(item, "audio")
@@ -1528,25 +1570,26 @@ async function scanNativeMedia() {
       );
 
       function mergeMedia(target, scanned) {
-        const known = new Set(target.map(item =>
-          item.nativeUri || [
-            item.file.name,
-            item.file.size,
-            item.file.lastModified
-          ].join("|")
-        ));
-
         scanned.forEach(item => {
-          const key = item.nativeUri || [
-            item.file.name,
-            item.file.size,
-            item.file.lastModified
-          ].join("|");
+          const alreadyPresent = target.some(existing => {
+            if (existing.nativeUri && item.nativeUri) {
+              return existing.nativeUri === item.nativeUri;
+            }
 
-          if (!known.has(key)) {
-            target.push(item);
-            known.add(key);
-          }
+            if (!existing.nativeUri && !item.nativeUri) {
+              return sameMedia(existing, item);
+            }
+
+            // An imported File and its scanned native counterpart should
+            // appear only once in the library.
+            return (
+              existing.file?.name === item.file?.name &&
+              Number(existing.file?.size || 0) ===
+                Number(item.file?.size || 0)
+            );
+          });
+
+          if (!alreadyPresent) target.push(item);
         });
       }
 
@@ -1558,8 +1601,16 @@ async function scanNativeMedia() {
       updateCounts();
       renderPage(currentPage === "home" ? "home" : currentPage);
 
-      // Restore previous song after Android library is ready.
+      // Restore previous song after Android library is ready,
+      // then process a Play/Next command launched from notification.
       await restorePlaybackState();
+      await consumePendingNativeMediaAction();
+
+      if (queuedNativeMediaAction && musicFiles.length) {
+        const queuedAction = queuedNativeMediaAction;
+        queuedNativeMediaAction = null;
+        handleNativeMediaAction(queuedAction);
+      }
 
       showToast(
         "Scan complete: " + scannedAudio.length +
@@ -1648,8 +1699,14 @@ async function playAudio(list, index) {
       setCover(playerScreen.querySelector(".player-art"), "", "♫");
     }
 
-    if (NativeMediaScanner?.requestNotificationPermission) {
-      NativeMediaScanner.requestNotificationPermission().catch(() => {});
+    if (
+      !notificationPermissionRequested &&
+      NativeMediaScanner?.requestNotificationPermission
+    ) {
+      notificationPermissionRequested = true;
+      NativeMediaScanner.requestNotificationPermission().catch(error => {
+        console.warn("Notification permission request failed:", error);
+      });
     }
 
     // Start audio without waiting for artwork/metadata.
@@ -1773,14 +1830,14 @@ audio.addEventListener("play", () => {
   savePlaybackState(true);
   syncPlayer();
   syncMediaRows();
-  updateNativePlaybackState();
+  updateNativePlaybackState(true);
 });
 
 audio.addEventListener("pause", () => {
   savePlaybackState(true);
   syncPlayer();
   syncMediaRows();
-  updateNativePlaybackState();
+  updateNativePlaybackState(true);
 });
 
 audio.addEventListener("ended", () => {
@@ -1798,7 +1855,7 @@ audio.addEventListener("timeupdate", () => {
 audio.addEventListener("loadedmetadata", () => {
   syncPlayer();
   syncMediaRows();
-  updateNativePlaybackState();
+  updateNativePlaybackState(true);
 });
 
 /* =========================================
@@ -2234,16 +2291,9 @@ function showVideoControls() {
   if (!videoModal || videoModal.hidden) return;
 
   videoModal.classList.remove("controls-hidden");
-
-  // Also force the control layers to remain interactable.
-  document.querySelectorAll(".video-top-bar,.video-controls").forEach(element => {
-    element.style.visibility = "visible";
-    element.style.pointerEvents = "auto";
-    element.style.opacity = "1";
-  });
-
   clearTimeout(videoControlsTimer);
 
+  // Keep controls visible while paused; hide only during playback.
   if (!video.paused) {
     videoControlsTimer = setTimeout(() => {
       videoModal.classList.add("controls-hidden");
@@ -2661,14 +2711,6 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     savePlaybackState(true);
   }
-});
-
-audio.addEventListener("pause", () => {
-  savePlaybackState(true);
-});
-
-audio.addEventListener("play", () => {
-  savePlaybackState(true);
 });
 
 /* =========================================
