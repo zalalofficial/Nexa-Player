@@ -34,23 +34,12 @@ jobs:
 
       - name: Prepare Web Files
         run: |
-          echo "=== Repository root ==="
-          ls -la
-          missing=0
-          for f in assets/icon.png assets/logo-192.png \
-                   native/MediaScannerPlugin.java native/MediaPlaybackService.java \
-                   native/VideoPipActionReceiver.java native/MainActivity.java \
-                   index.html css js package.json capacitor.config.json; do
-            if [ ! -e "$f" ]; then
-              echo "MISSING: $f"
-              missing=1
-            fi
-          done
-          if [ "$missing" -ne 0 ]; then
-            echo "=== Files found in repository ==="
-            find . -path ./.git -prune -o -path ./node_modules -prune -o -type f -print | sort
-            exit 1
-          fi
+          test -f assets/icon.png
+          test -f assets/logo-192.png
+          test -f native/MediaScannerPlugin.java
+          test -f native/MediaPlaybackService.java
+          test -f native/VideoPipActionReceiver.java
+          test -f native/MainActivity.java
           mkdir -p www
           cp index.html www/
           cp -R css www/
