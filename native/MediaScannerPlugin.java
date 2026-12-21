@@ -71,6 +71,46 @@ public class MediaScannerPlugin extends Plugin {
     public void load() {
         super.load();
         activePlugin = this;
+        // Runs once at startup, before any playback can be using a cached file.
+        executor.execute(this::trimMediaCache);
+    }
+
+    private static final long MAX_MEDIA_CACHE_BYTES = 1024L * 1024L * 1024L; // 1 GB
+
+    private void trimMediaCache() {
+        try {
+            File directory = new File(getContext().getCacheDir(), "nexa-media");
+            File[] files = directory.listFiles();
+            if (files == null) return;
+
+            long total = 0;
+            ArrayList<File> complete = new ArrayList<>();
+
+            for (File file : files) {
+                if (file.getName().endsWith(".part")) {
+                    file.delete(); // leftover from an interrupted copy
+                } else {
+                    total += file.length();
+                    complete.add(file);
+                }
+            }
+
+            if (total <= MAX_MEDIA_CACHE_BYTES) return;
+
+            // Oldest (least recently used) first.
+            java.util.Collections.sort(
+                complete,
+                (a, b) -> Long.compare(a.lastModified(), b.lastModified())
+            );
+
+            for (File file : complete) {
+                if (total <= MAX_MEDIA_CACHE_BYTES) break;
+                long length = file.length();
+                if (file.delete()) total -= length;
+            }
+        } catch (Exception error) {
+            android.util.Log.w("NexaMediaScanner", "Could not trim media cache", error);
+        }
     }
 
   @PluginMethod
@@ -251,13 +291,23 @@ private void scanMedia(PluginCall call, boolean audio) {
         ContentResolver resolver =
             getContext().getContentResolver();
 
-        try (Cursor cursor = resolver.query(
-            collection,
-            projection,
-            null,
-            null,
-            MediaStore.MediaColumns.DATE_ADDED + " DESC"
-        )) {
+        // Skip ringtones, notification and alarm sounds so they do not clutter the library.
+        String selection = audio
+            ? MediaStore.Audio.Media.IS_RINGTONE + "=0 AND "
+                + MediaStore.Audio.Media.IS_NOTIFICATION + "=0 AND "
+                + MediaStore.Audio.Media.IS_ALARM + "=0"
+            : null;
+        String sortOrder = MediaStore.MediaColumns.DATE_ADDED + " DESC";
+
+        Cursor queried;
+        try {
+            queried = resolver.query(collection, projection, selection, null, sortOrder);
+        } catch (Exception filterError) {
+            // If the provider rejects the filter, fall back to the unfiltered scan.
+            queried = resolver.query(collection, projection, null, null, sortOrder);
+        }
+
+        try (Cursor cursor = queried) {
             if (cursor != null) {
                 int idIndex = cursor.getColumnIndexOrThrow(
                     MediaStore.MediaColumns._ID
@@ -703,16 +753,21 @@ private void scanMedia(PluginCall call, boolean audio) {
             File output = new File(directory, fileName);
 
             if (!output.exists() || output.length() == 0) {
+                // Copy to a temporary file first: a copy interrupted by the app being
+                // killed must never be mistaken for a complete cached file.
+                File partial = new File(directory, fileName + ".part");
+
                 try (
                     InputStream input = resolver.openInputStream(uri);
-                    FileOutputStream stream = new FileOutputStream(output)
+                    FileOutputStream stream = new FileOutputStream(partial)
                 ) {
                     if (input == null) {
+                        partial.delete();
                         call.reject("Could not open media file");
                         return;
                     }
 
-                    byte[] buffer = new byte[16384];
+                    byte[] buffer = new byte[65536];
                     int length;
 
                     while ((length = input.read(buffer)) != -1) {
@@ -720,7 +775,19 @@ private void scanMedia(PluginCall call, boolean audio) {
                     }
 
                     stream.flush();
+                } catch (Exception copyError) {
+                    partial.delete();
+                    throw copyError;
                 }
+
+                if (!partial.renameTo(output)) {
+                    partial.delete();
+                    call.reject("Could not finalize cached media file");
+                    return;
+                }
+            } else {
+                // Mark as recently used so trimming removes the oldest files first.
+                output.setLastModified(System.currentTimeMillis());
             }
 
             JSObject response = new JSObject();
