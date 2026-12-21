@@ -2111,3 +2111,101 @@ input:focus-visible {
   .video-control-buttons { gap: 7px; }
   .video-control-buttons button { min-width: 42px; height: 39px; padding: 0 10px; }
 }
+
+
+/* NEXA VIDEO PLAYER — ROTATION-SAFE RESPONSIVE CONTROLS */
+.video-modal {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #000 !important;
+}
+.video-modal .video-stage,
+#videoStage {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  transform: none !important;
+  aspect-ratio: auto !important;
+  overflow: hidden !important;
+  background: #000 !important;
+}
+#videoStage video {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+  border-radius: 0 !important;
+}
+.video-modal .video-top-bar {
+  top: env(safe-area-inset-top) !important;
+  bottom: auto !important;
+  height: 54px !important;
+  background: linear-gradient(180deg, rgba(0,0,0,.82), transparent) !important;
+}
+.video-modal .video-controls {
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom)) !important;
+  background: linear-gradient(0deg, rgba(0,0,0,.98), rgba(0,0,0,.78) 78%, transparent) !important;
+}
+.video-transport-controls,
+.video-options-controls {
+  display: flex !important;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: clamp(5px, 2vw, 12px) !important;
+  margin: 7px 0 !important;
+}
+.video-transport-controls button {
+  flex: 1 1 0;
+  min-width: 0 !important;
+  max-width: 68px;
+  height: 43px !important;
+  padding: 0 5px !important;
+  border-radius: 13px !important;
+  font-size: 14px !important;
+}
+.video-transport-controls #videoPlayPause {
+  flex: 1.2 1 0;
+  max-width: 76px;
+  height: 48px !important;
+  font-size: 21px !important;
+}
+.video-options-controls button {
+  flex: 1 1 0;
+  min-width: 0 !important;
+  max-width: 105px;
+  height: 37px !important;
+  padding: 0 8px !important;
+  font-size: 12px !important;
+}
+#videoSeekBar { touch-action: pan-x; }
+.video-modal.controls-hidden .video-controls,
+.video-modal.controls-hidden .video-top-bar {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (max-height: 500px) {
+  .video-modal .video-controls { padding-top: 5px !important; }
+  .video-title { margin-bottom: 3px !important; font-size: 11px !important; }
+  .video-transport-controls, .video-options-controls { margin: 3px 0 !important; }
+  .video-transport-controls button { height: 34px !important; }
+  .video-transport-controls #videoPlayPause { height: 38px !important; }
+  .video-options-controls button { height: 30px !important; }
+  #videoSeekBar { margin: 3px 0 !important; }
+  .video-time-row { font-size: 10px !important; }
+}
