@@ -444,8 +444,15 @@
     addOption("✕  তালিকা থেকে সরাও", () => {
       const list = type === "audio" ? getMusic() : getVideos();
       const index = list.indexOf(item);
+      const playingItem = type === "audio" ? getCurrentItem() : null;
 
       if (index >= 0) list.splice(index, 1);
+
+      // currentList is the same array as musicFiles: keep the index pointing
+      // at the song that is actually playing after the splice.
+      if (playingItem && currentList === list) {
+        currentIndex = list.indexOf(playingItem);
+      }
 
       toast("তালিকা থেকে সরানো হয়েছে");
 
