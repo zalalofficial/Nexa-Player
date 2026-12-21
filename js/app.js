@@ -540,8 +540,43 @@ function saveData() {
   }
 }
 
+// Stable identity for favorites/recent. File names alone collide
+// (e.g. two different "recording.mp3" files in different folders).
+function mediaKey(item) {
+  if (!item) return "";
+  return item.nativeUri || [
+    item.file?.name || "",
+    Number(item.file?.size || 0),
+    Number(item.file?.lastModified || 0)
+  ].join("|");
+}
+
 function isFavorite(item) {
-  return !!item && favorites.includes(item.file.name);
+  return !!item && (
+    favorites.includes(mediaKey(item)) ||
+    favorites.includes(item.file.name) // legacy entries saved by name
+  );
+}
+
+// Old saves stored plain file names. Upgrade each one to a stable key when
+// it matches exactly one library item; ambiguous names are left untouched.
+function migrateLegacyKeys() {
+  const byName = new Map();
+
+  [...musicFiles, ...videoFiles].forEach(item => {
+    const name = item.file?.name;
+    if (!byName.has(name)) byName.set(name, []);
+    byName.get(name).push(item);
+  });
+
+  const convert = list => list.map(entry => {
+    const matches = byName.get(entry);
+    return matches && matches.length === 1 ? mediaKey(matches[0]) : entry;
+  });
+
+  favorites = convert(favorites);
+  recent = convert(recent);
+  saveData();
 }
 
 function getCurrentItem() {
@@ -887,6 +922,11 @@ async function loadMediaDetails(item, type) {
 function setCover(element, artwork, fallback = "♫") {
   if (!element) return;
 
+  // syncPlayer() runs several times a second; do not rebuild an unchanged cover.
+  if (artwork && element.dataset.coverSrc === artwork && element.querySelector("img")) {
+    return;
+  }
+
   element.replaceChildren();
 
   if (artwork) {
@@ -895,8 +935,10 @@ function setCover(element, artwork, fallback = "♫") {
     image.alt = "Media artwork";
     image.loading = "lazy";
     element.appendChild(image);
+    element.dataset.coverSrc = artwork;
     element.classList.add("has-artwork");
   } else {
+    delete element.dataset.coverSrc;
     element.textContent = fallback;
     element.classList.remove("has-artwork");
   }
@@ -1087,10 +1129,13 @@ function toggleFavorite(item) {
   if (!item) return;
 
   if (isFavorite(item)) {
-    favorites = favorites.filter(name => name !== item.file.name);
+    const favKey = mediaKey(item);
+    favorites = favorites.filter(entry =>
+      entry !== favKey && entry !== item.file.name
+    );
     showToast("Favorites থেকে সরানো হয়েছে");
   } else {
-    favorites.push(item.file.name);
+    favorites.push(mediaKey(item));
     showToast("Favorites-এ যোগ হয়েছে ♥");
   }
 
@@ -1229,11 +1274,37 @@ function renderPage(page) {
 
   if (page === "music") drawList(musicFiles, "audio", box);
   if (page === "video") drawList(videoFiles, "video", box);
-  if (page === "favorites") drawList(musicFiles.filter(isFavorite), "audio", box);
+  if (page === "favorites") {
+    const favMusic = musicFiles.filter(isFavorite);
+    const favVideos = videoFiles.filter(isFavorite);
+
+    if (favMusic.length || !favVideos.length) {
+      drawList(favMusic, "audio", box);
+    }
+
+    if (favVideos.length) {
+      let videoBox = box;
+
+      if (favMusic.length) {
+        const h = document.createElement("h3");
+        h.textContent = "Videos";
+        h.style.margin = "20px 0 12px";
+        root.appendChild(h);
+
+        videoBox = document.createElement("div");
+        videoBox.className = "media-list";
+        root.appendChild(videoBox);
+      }
+
+      drawList(favVideos, "video", videoBox);
+    }
+  }
 
   if (page === "recent") {
-    const recentFiles = recent.map(name =>
-      musicFiles.find(item => item.file.name === name)
+    const recentFiles = recent.map(entry =>
+      musicFiles.find(item =>
+        mediaKey(item) === entry || item.file.name === entry
+      )
     ).filter(Boolean);
 
     drawList(recentFiles, "audio", box);
@@ -1435,7 +1506,12 @@ function renderHomeRecent() {
   const combined = [
     ...musicFiles.map(item => ({ item, type: "audio" })),
     ...videoFiles.map(item => ({ item, type: "video" }))
-  ].slice(-5).reverse();
+  ]
+    .sort((a, b) =>
+      Number(b.item.file?.lastModified || 0) -
+      Number(a.item.file?.lastModified || 0)
+    )
+    .slice(0, 5);
 
   combined.forEach(entry => {
     const row = document.createElement("div");
@@ -1516,8 +1592,15 @@ function importMedia(files, type) {
 }
 
 $("audioInput").onchange = event => {
-  const files = Array.from(event.target.files || [])
-    .filter(file => file.type.startsWith("audio/"));
+  const audioExtensions = [
+    "mp3", "m4a", "aac", "wav", "flac", "ogg", "oga", "opus", "amr", "mid", "wma"
+  ];
+
+  const files = Array.from(event.target.files || []).filter(file => {
+    if (file.type.startsWith("audio/")) return true;
+    const ext = file.name.split(".").pop().toLowerCase();
+    return !file.type && audioExtensions.includes(ext);
+  });
 
   importMedia(files, "audio");
   event.target.value = "";
@@ -1558,8 +1641,26 @@ async function scanNativeMedia() {
     try {
       // Request Audio and Video permissions sequentially to avoid
       // overlapping Android permission dialogs on first launch.
-      const audioResult = await NativeMediaScanner.scanAudio();
-      const videoResult = await NativeMediaScanner.scanVideo();
+      let audioResult = { items: [] };
+      let videoResult = { items: [] };
+      const scanErrors = [];
+
+      try {
+        audioResult = await NativeMediaScanner.scanAudio();
+      } catch (error) {
+        scanErrors.push(error);
+        console.warn("Audio scan failed:", error);
+      }
+
+      try {
+        videoResult = await NativeMediaScanner.scanVideo();
+      } catch (error) {
+        scanErrors.push(error);
+        console.warn("Video scan failed:", error);
+      }
+
+      // Only treat the scan as failed when both parts failed.
+      if (scanErrors.length === 2) throw scanErrors[0];
 
       const scannedAudio = (audioResult?.items || []).map(item =>
         makeMediaItem(item, "audio")
@@ -1598,6 +1699,7 @@ async function scanNativeMedia() {
 
       nativeScanCompleted = true;
 
+      migrateLegacyKeys();
       updateCounts();
       renderPage(currentPage === "home" ? "home" : currentPage);
 
@@ -1613,8 +1715,11 @@ async function scanNativeMedia() {
       }
 
       showToast(
-        "Scan complete: " + scannedAudio.length +
-        " Audio, " + scannedVideo.length + " Video"
+        scanErrors.length
+          ? "Partial scan: one permission was not granted (" +
+            scannedAudio.length + " Audio, " + scannedVideo.length + " Video)"
+          : "Scan complete: " + scannedAudio.length +
+            " Audio, " + scannedVideo.length + " Video"
       );
 
       return true;
@@ -1717,8 +1822,10 @@ async function playAudio(list, index) {
     savePlaybackState(true);
 
     recent = [
-      item.file.name,
-      ...recent.filter(name => name !== item.file.name)
+      mediaKey(item),
+      ...recent.filter(entry =>
+        entry !== mediaKey(item) && entry !== item.file.name
+      )
     ].slice(0, 50);
 
     saveData();
@@ -1760,12 +1867,18 @@ async function playAudio(list, index) {
   }
 }
 
-function nextSong() {
+// fromEnded must be exactly `true` (natural end of a track). nextSong is also
+// used directly as an event handler, so any other argument means "user pressed Next".
+function nextSong(fromEnded) {
   if (!currentList.length) return;
 
-  if (repeatMode === "one") {
+  const naturalEnd = fromEnded === true;
+
+  // Track finished on its own and "Autoplay next song" is off: stop here.
+  if (naturalEnd && !settings.autoplay) {
+    audio.pause();
     audio.currentTime = 0;
-    audio.play().catch(() => {});
+    syncPlayer();
     return;
   }
 
@@ -1780,14 +1893,18 @@ function nextSong() {
     return;
   }
 
-  if (currentIndex === currentList.length - 1 && !settings.autoplay) {
+  const isLast = currentIndex >= currentList.length - 1;
+
+  // End of the queue: wrap around only when Repeat All is on.
+  if (naturalEnd && isLast && repeatMode !== "all") {
     audio.pause();
     audio.currentTime = 0;
     syncPlayer();
     return;
   }
 
-  playAudio(currentList, (currentIndex + 1) % currentList.length);
+  // Manual Next always moves on (and wraps), even in Repeat One.
+  playAudio(currentList, isLast ? 0 : currentIndex + 1);
 }
 
 function previousSong() {
@@ -1842,12 +1959,12 @@ audio.addEventListener("pause", () => {
 
 audio.addEventListener("ended", () => {
   savePlaybackState(true);
-  if (repeatMode !== "one") nextSong();
+  if (repeatMode !== "one") nextSong(true);
 });
 
 audio.addEventListener("timeupdate", () => {
-  syncPlayer();
-  syncMediaRows();
+  // Row highlight only changes on play/pause/track change, not every tick.
+  syncPlayer(false);
   savePlaybackState();
   updateNativePlaybackState();
 });
@@ -2011,7 +2128,7 @@ function closePlayer() {
   }, 280);
 }
 
-function syncPlayer() {
+function syncPlayer(updateRows = true) {
   const item = getCurrentItem();
 
   if ($("playPauseBtn")) {
@@ -2027,7 +2144,7 @@ function syncPlayer() {
   }
 
   if (!playerScreen || !playerScreen.isConnected) {
-    syncMediaRows();
+    if (updateRows) syncMediaRows();
     return;
   }
 
@@ -2079,7 +2196,7 @@ function syncPlayer() {
   $("repeatBtn").textContent =
     repeatMode === "one" ? "↻¹" : "↻";
 
-  syncMediaRows();
+  if (updateRows) syncMediaRows();
 }
 
 $("miniPlayer").onclick = openPlayer;
@@ -2657,6 +2774,16 @@ if (searchInput) {
 ========================================= */
 
 function handleAppBack() {
+  // Bottom sheets from library-features.js (song menu, playlist/song pickers).
+  const sheet = document.querySelector(
+    ".nexa-song-picker-backdrop.show, .nexa-menu-backdrop.show"
+  );
+
+  if (sheet) {
+    sheet.click(); // their own backdrop-click handler closes them
+    return;
+  }
+
   const queue = $("queuePanel");
 
   if (queue) {
