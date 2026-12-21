@@ -64,6 +64,9 @@ public class MediaPlaybackService extends Service {
                         byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
                         artwork = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
                     } catch (Exception ignored) { artwork = null; }
+                } else {
+                    // Track without cover art: do not keep showing the previous track's cover.
+                    artwork = null;
                 }
                 updateMetadata();
                 updateNotification();
