@@ -316,16 +316,3 @@
     min-height: 48px;
   }
 }
-
-/* Android Picture-in-Picture: the whole activity shrinks to a small window, so
-   show only the video there. NOTE: untested on device; adjust the thresholds
-   if the PiP window on your phone is larger than this. */
-@media (max-height: 260px) and (max-width: 520px) {
-  .video-top-bar,
-  .video-controls,
-  .video-skip,
-  .mini-player,
-  .bottom-nav {
-    display: none !important;
-  }
-}
