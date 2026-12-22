@@ -1,0 +1,75 @@
+NEXA PLAYER — CONSOLIDATED PROJECT FIX
+=====================================
+
+Project ID
+----------
+com.nexaplayer.app (unchanged)
+
+Files updated
+-------------
+1. js/app.js
+   - Saves/restores the last audio track and position.
+   - Handles pending Play/Pause/Next/Previous/Seek commands from Android notification actions.
+   - Throttles native playback-state updates.
+   - Avoids overlapping audio/video permission prompts.
+   - Avoids duplicate imported/native library entries.
+   - Loads selected-track metadata in the background and records duration.
+   - Keeps video controls under one visibility/timer controller.
+
+2. js/library-features.js
+   - Makes every song row in the Add Songs picker clickable.
+   - Shares native audio/video with the correct MIME type.
+   - Keeps playlist/folder/long-press/share features.
+
+3. js/premium-upgrade.js
+   - Disables bulk media pre-cache by default to reduce startup work.
+   - Removes duplicate notification sync and competing video-control timers.
+   - Keeps premium styling and settings.
+
+4. native/MediaScannerPlugin.java
+   - Adds consumePendingMediaAction for notification commands.
+   - Safely forwards media-session commands to the WebView.
+   - Uses the correct MIME type for native sharing.
+
+5. native/MediaPlaybackService.java
+   - Notification actions open the player with a pending command.
+   - Media-session commands can reopen the player when the WebView is not active.
+   - Updates the notification to a paused state when the app task is dismissed.
+
+6. native/MainActivity.java
+   - Receives notification action intents and signals the WebView.
+
+7. .github/workflows/build-android.yml
+   - Generates launcher, adaptive, themed, and notification icons.
+   - Caches the debug signing key between workflow runs.
+   - Sets a higher Android versionCode for each build.
+
+Validation performed
+--------------------
+- JavaScript syntax checks: PASS for app.js, library-features.js, premium-upgrade.js.
+- HTML parser check: PASS.
+- CSS brace balance: PASS.
+- Workflow YAML parse: PASS.
+- Embedded icon generation script: PASS.
+- Android manifest configuration script: PASS.
+- Version-code update script: PASS.
+
+Important limitation
+--------------------
+The Android APK was not built in this environment because the full Android
+Gradle/SDK build runs in GitHub Actions. Run the workflow and check its build
+log before installing the APK. Runtime behavior must still be confirmed on
+the Android device.
+
+Additional corrections (2026-12-21):
+- Reworked launcher icon generation to preserve the supplied Nexa Player artwork in standard and adaptive launcher resources instead of thresholding dark pixels out of the foreground. The workflow now fails if MainActivity cannot be found and verifies the generated icon resource references.
+- Reworked video rotation so the video stage always fills the current Android viewport. Removed manual portrait/landscape stage width and translate transforms that could leave the video clipped after rotating back to portrait. Native portrait mode now uses SENSOR_PORTRAIT.
+- Added Previous Video, Next Video, 10-second Back, 10-second Forward and Play/Pause controls to the visible video control panel. Previous restarts the current video if it has played for more than three seconds; otherwise it opens the previous video. Next opens the next video. Playback automatically advances to the next video when the current one ends (except after the last item).
+- Kept speed, screen orientation, aspect ratio, floating-window/PiP and fullscreen controls.
+- Validation performed: JavaScript syntax check, workflow YAML parse, unique HTML control IDs, and execution of the launcher icon-generation script. A full Android SDK/Gradle build and real-device verification are still required.
+
+LAUNCHER ICON CONFLICT FIX (v4)
+- Adaptive icon foreground now uses the unique resource name nexa_launcher_foreground instead of ic_launcher_foreground.
+- The monochrome launcher resource also uses the unique name nexa_launcher_monochrome.
+- A final pre-build check removes any Capacitor default robot vector and verifies both adaptive icon XML files point to Nexa's unique PNG.
+- The package ID and the app's existing feature files are unchanged.
