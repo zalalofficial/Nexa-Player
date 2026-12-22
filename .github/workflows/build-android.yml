@@ -35,7 +35,6 @@ jobs:
       - name: Prepare Web Files
         run: |
           test -f assets/icon.png
-          test -f assets/logo-192.png
           test -f native/MediaScannerPlugin.java
           test -f native/MediaPlaybackService.java
           test -f native/VideoPipActionReceiver.java
@@ -44,8 +43,7 @@ jobs:
           cp index.html www/
           cp -R css www/
           cp -R js www/
-          mkdir -p www/assets
-          cp assets/logo-192.png www/assets/
+          cp -R assets www/
           cp node_modules/@capacitor/core/dist/capacitor.js www/
 
       - name: Add Android Platform and Sync Capacitor
@@ -53,9 +51,57 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      # Keep the same debug certificate between GitHub Actions runs.
+      # This prevents future APK builds from changing their signing identity.
+      - name: Restore Stable Android Debug Signing Key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: nexa-player-debug-keystore-v1
+
+      - name: Set Android Version Code
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import re
+
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+          run_number = max(1, int(os.environ.get("BUILD_NUMBER", "1")))
+          version_code = 10000 + run_number
+          version_name = f"1.0.{run_number}"
+
+          source, count = re.subn(
+              r"versionCode\s+\d+",
+              f"versionCode {version_code}",
+              source,
+              count=1
+          )
+          if count != 1:
+              raise SystemExit("Could not set Android versionCode")
+
+          source, count = re.subn(
+              r"versionName\s+['\"][^'\"]+['\"]",
+              f'versionName "{version_name}"',
+              source,
+              count=1
+          )
+          if count != 1:
+              raise SystemExit("Could not set Android versionName")
+
+          gradle.write_text(source)
+          print(f"Android version: {version_name} ({version_code})")
+          PY
+
       
       - name: Generate Launcher and Notification Icons
         run: |
+          # Remove Capacitor's default Android Robot vector. It has the same
+          # resource name and overrides our PNG on Android 8+ adaptive icons.
+          rm -f android/app/src/main/res/drawable-anydpi-v24/ic_launcher_foreground.xml
           python3 -m pip install --quiet pillow
           python3 - <<'PY'
           from PIL import Image
@@ -80,7 +126,8 @@ jobs:
               "xxxhdpi": 192
           }
 
-          # Standard launcher icons
+          # Standard launcher icons: preserve the complete supplied brand image.
+          # Flatten transparency onto the brand background to avoid empty/default icons.
           for density, size in densities.items():
               folder = res / f"mipmap-{density}"
               folder.mkdir(parents=True, exist_ok=True)
@@ -89,42 +136,15 @@ jobs:
                   (size, size),
                   Image.Resampling.LANCZOS
               )
+              background = Image.new("RGBA", (size, size), (8, 13, 11, 255))
+              background.alpha_composite(icon)
+              background.convert("RGB").save(folder / "ic_launcher.png")
+              background.convert("RGB").save(folder / "ic_launcher_round.png")
 
-              icon.save(folder / "ic_launcher.png")
-              icon.save(folder / "ic_launcher_round.png")
-
-          # Adaptive launcher foreground
-          pixels = source.load()
-          mask = Image.new("L", source.size, 0)
-          mask_pixels = mask.load()
-
-          for y in range(source.height):
-              for x in range(source.width):
-                  r, g, b, a = pixels[x, y]
-
-                  brightness = max(r, g, b)
-                  chroma = max(r, g, b) - min(r, g, b)
-
-                  if brightness <= 18 and chroma <= 12:
-                      alpha = 0
-                  else:
-                      alpha = max(
-                          0,
-                          min(255, int((brightness - 12) * 2.2))
-                      )
-
-                  mask_pixels[x, y] = int(alpha * a / 255)
-
+          # Adaptive launcher foreground. Keep the entire source artwork intact;
+          # Android applies the launcher mask itself. Do not threshold dark pixels.
           foreground = source.copy()
-          foreground.putalpha(mask)
-
-          bbox = foreground.getbbox()
-
-          if not bbox:
-              raise SystemExit("Logo extract করা যায়নি")
-
-          foreground = foreground.crop(bbox)
-          foreground.thumbnail((280, 280), Image.Resampling.LANCZOS)
+          foreground.thumbnail((360, 360), Image.Resampling.LANCZOS)
 
           canvas = Image.new(
               "RGBA",
@@ -143,7 +163,16 @@ jobs:
           drawable = res / "drawable-nodpi"
           drawable.mkdir(parents=True, exist_ok=True)
 
-          canvas.save(drawable / "ic_launcher_foreground.png")
+          canvas.save(drawable / "nexa_launcher_foreground.png")
+
+          # Android 13+ themed launcher icon (white alpha mask).
+          monochrome = Image.new(
+              "RGBA",
+              canvas.size,
+              (255, 255, 255, 0)
+          )
+          monochrome.putalpha(canvas.getchannel("A"))
+          monochrome.save(drawable / "nexa_launcher_monochrome.png")
 
           # Adaptive icon background
           values = res / "values"
@@ -162,7 +191,8 @@ jobs:
           xml = (
               '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">'
               '<background android:drawable="@color/ic_launcher_background"/>'
-              '<foreground android:drawable="@drawable/ic_launcher_foreground"/>'
+              '<foreground android:drawable="@drawable/nexa_launcher_foreground"/>'
+              '<monochrome android:drawable="@drawable/nexa_launcher_monochrome"/>'
               '</adaptive-icon>'
           )
 
@@ -256,15 +286,20 @@ jobs:
           app.set(android + "icon", "@mipmap/ic_launcher")
           app.set(android + "roundIcon", "@mipmap/ic_launcher_round")
 
+          launcher_found = False
           for activity in app.findall("activity"):
               name = activity.get(android + "name", "")
               if name.endswith("MainActivity"):
+                  launcher_found = True
                   activity.set(android + "icon", "@mipmap/ic_launcher")
                   activity.set(android + "supportsPictureInPicture", "true")
                   activity.set(android + "resizeableActivity", "true")
                   changes = set(filter(None, activity.get(android + "configChanges", "").split("|")))
                   changes.update({"orientation", "screenSize", "smallestScreenSize", "screenLayout"})
                   activity.set(android + "configChanges", "|".join(sorted(changes)))
+
+          if not launcher_found:
+              raise SystemExit("MainActivity launcher activity was not found; refusing to build with a fallback icon")
 
           def ensure_component(tag, name, attributes):
               component = app.find(f"{tag}[@android:name='{name}']", {"android": "http://schemas.android.com/apk/res/android"})
@@ -286,44 +321,34 @@ jobs:
           tree.write(manifest, encoding="utf-8", xml_declaration=True)
           PY
 
+      - name: Final Launcher Icon Conflict Check
+        run: |
+          # Capacitor or a dependency may contribute its own robot vector
+          # under the generic ic_launcher_foreground resource name.
+          # Nexa's adaptive icon uses the unique nexa_launcher_foreground name.
+          find android -type f -path '*/res/drawable-anydpi-v24/ic_launcher_foreground.xml' -delete
+          test -s android/app/src/main/res/drawable-nodpi/nexa_launcher_foreground.png
+          test -s android/app/src/main/res/drawable-nodpi/nexa_launcher_monochrome.png
+          grep -q '@drawable/nexa_launcher_foreground' android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          grep -q '@drawable/nexa_launcher_foreground' android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          if grep -q '@drawable/ic_launcher_foreground' android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml; then
+            echo "Adaptive icon still references the conflicting generic foreground"
+            exit 1
+          fi
+          echo "Nexa adaptive icon is using its unique foreground resource"
+
       - name: Verify Required Android Resources
         run: |
           test -s android/app/src/main/res/mipmap-mdpi/ic_launcher.png
           test -s android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-          test -s android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
+          test -s android/app/src/main/res/drawable-nodpi/nexa_launcher_foreground.png
           test -s android/app/src/main/res/drawable-nodpi/ic_stat_nexa.png
+          test -s android/app/src/main/res/drawable-nodpi/nexa_launcher_monochrome.png
           grep -q 'ic_stat_nexa' native/MediaPlaybackService.java
-
-      - name: Set Android Version Code
-        run: |
-          # A higher versionCode on every run lets a new APK install over the old one.
-          BUILD_GRADLE=android/app/build.gradle
-          sed -i -E "s/versionCode [0-9]+/versionCode ${GITHUB_RUN_NUMBER}/" "$BUILD_GRADLE"
-          sed -i -E "s/versionName \"[^\"]*\"/versionName \"1.0.${GITHUB_RUN_NUMBER}\"/" "$BUILD_GRADLE"
-          grep -n "versionCode\|versionName" "$BUILD_GRADLE"
-          grep -q "versionCode ${GITHUB_RUN_NUMBER}" "$BUILD_GRADLE"
-
-      - name: Restore Debug Signing Key Cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: nexa-debug-keystore-v1
-
-      - name: Prepare Debug Signing Key
-        env:
-          KEYSTORE_B64: ${{ secrets.NEXA_DEBUG_KEYSTORE_BASE64 }}
-        run: |
-          # Same key on every build => Android accepts the new APK as an update.
-          # Priority: repository secret > restored cache > newly generated key.
-          mkdir -p ~/.android
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
-          elif [ ! -f ~/.android/debug.keystore ]; then
-            keytool -genkeypair -keystore ~/.android/debug.keystore \
-              -storepass android -alias androiddebugkey -keypass android \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
+          grep -q '@mipmap/ic_launcher' android/app/src/main/AndroidManifest.xml
+          grep -q '@drawable/nexa_launcher_foreground' android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          grep -q '@drawable/nexa_launcher_foreground' android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          test ! -e android/app/src/main/res/drawable-anydpi-v24/ic_launcher_foreground.xml
 
       - name: Build APK
         working-directory: android
