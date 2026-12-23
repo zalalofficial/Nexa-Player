@@ -36,6 +36,12 @@ let settings = safeRead("nexaSettings", {
   accent: "green"
 });
 
+let appTheme = localStorage.getItem("nexaAppTheme") === "light" ? "light" : "dark";
+function applyAppTheme() {
+  document.documentElement.dataset.theme = appTheme;
+}
+applyAppTheme();
+
 if (!Array.isArray(favorites)) favorites = [];
 if (!Array.isArray(recent)) recent = [];
 if (!settings || typeof settings !== "object") {
@@ -1378,6 +1384,10 @@ function renderSettings(root) {
     <section class="nexa-settings-section">
       <div class="nexa-settings-section-title"><span>◐</span><div><strong>Appearance</strong><small>অ্যাপের রঙ ও লুক</small></div></div>
       <div class="setting-row nexa-setting-row">
+        <div><strong>Dark / Light Mode</strong><small>অ্যাপের জন্য পছন্দের থিম বেছে নিন</small></div>
+        <label class="nexa-theme-switch" for="appThemeSetting"><input id="appThemeSetting" type="checkbox" aria-label="Light theme"><span></span></label>
+      </div>
+      <div class="setting-row nexa-setting-row">
         <div><strong>Accent color</strong><small>আপনার পছন্দের প্রধান রঙ নির্বাচন করুন</small></div>
         <div class="accent-options">
           <button class="accent-dot" data-c="green" aria-label="Green accent" title="Green" style="background:#19d47b"></button>
@@ -1404,7 +1414,7 @@ function renderSettings(root) {
       <div class="nexa-settings-section-title"><span>⚙</span><div><strong>App</strong><small>অ্যাপের তথ্য ও পছন্দ</small></div></div>
       <div class="setting-row nexa-setting-row"><div><strong>Nexa Player</strong><small>Audio • Video • Your Media</small></div><span class="nexa-version-pill">APP</span></div>
       <button class="setting-row nexa-setting-row nexa-setting-button" type="button" id="resetSettings">
-        <div><strong>Reset app preferences</strong><small>Autoplay ও accent color ডিফল্টে ফিরবে</small></div><span class="nexa-setting-chevron">›</span>
+        <div><strong>Reset app preferences</strong><small>Autoplay, accent color ও theme ডিফল্টে ফিরবে</small></div><span class="nexa-setting-chevron">›</span>
       </button>
     </section>
   `;
@@ -1450,6 +1460,17 @@ function renderSettings(root) {
     showToast(settings.autoplay ? "Autoplay চালু হয়েছে" : "Autoplay বন্ধ হয়েছে");
   };
 
+  const themeToggle = $("appThemeSetting");
+  if (themeToggle) {
+    themeToggle.checked = appTheme === "light";
+    themeToggle.onchange = () => {
+      appTheme = themeToggle.checked ? "light" : "dark";
+      localStorage.setItem("nexaAppTheme", appTheme);
+      applyAppTheme();
+      showToast(appTheme === "light" ? "Light Mode চালু হয়েছে" : "Dark Mode চালু হয়েছে");
+    };
+  }
+
   list.querySelectorAll("[data-c]").forEach(button => {
     button.classList.toggle("selected", button.dataset.c === (settings.accent || "green"));
     button.onclick = () => {
@@ -1479,6 +1500,9 @@ function renderSettings(root) {
   $("resetSettings").onclick = () => {
     if (!window.confirm("Autoplay ও Accent color ডিফল্টে ফিরিয়ে আনবেন?")) return;
     settings = { ...settings, autoplay: true, accent: "green" };
+    appTheme = "dark";
+    localStorage.setItem("nexaAppTheme", appTheme);
+    applyAppTheme();
     applyAccent();
     saveData();
     showToast("App preferences reset হয়েছে");
@@ -1761,6 +1785,8 @@ async function playAudio(list, index) {
 
   currentList = list;
   currentIndex = index;
+
+  syncNativePlaybackQueue();
 
   const item = getCurrentItem();
   const token = ++audioLoadToken;
@@ -2178,30 +2204,55 @@ function syncPlayer() {
 
 $("miniPlayer").onclick = openPlayer;
 
-// Swipe down to dismiss the mini-player without pausing audio.
+// Swipe down anywhere on the mini-player to dismiss it without stopping audio.
 (() => {
   const mini = $("miniPlayer");
   if (!mini) return;
-  let y = 0, x = 0, tracking = false;
-  mini.addEventListener("pointerdown", event => {
-    if (event.target.closest("button")) return;
-    y = event.clientY; x = event.clientX; tracking = true;
-  });
-  mini.addEventListener("pointerup", event => {
+  let startX = 0, startY = 0, tracking = false, moved = false, pointerId = null;
+  const finish = event => {
     if (!tracking) return;
+    const dx = event.clientX - startX;
+    const dy = event.clientY - startY;
     tracking = false;
-    const dy = event.clientY - y;
-    if (dy > 55 && dy > Math.abs(event.clientX - x) * 1.2) {
+    if (dy > 42 && dy > Math.abs(dx) * 1.15) {
+      moved = true;
       mini.dataset.dismissed = "true";
       mini.classList.remove("is-visible");
       mini.setAttribute("aria-hidden", "true");
+      mini.style.transform = "translateY(130%)";
+      setTimeout(() => { mini.style.transform = ""; }, 260);
+    }
+    pointerId = null;
+  };
+  mini.addEventListener("pointerdown", event => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    startX = event.clientX;
+    startY = event.clientY;
+    tracking = true;
+    moved = false;
+    pointerId = event.pointerId;
+    try { mini.setPointerCapture(event.pointerId); } catch (_) {}
+  });
+  mini.addEventListener("pointermove", event => {
+    if (!tracking || (pointerId !== null && event.pointerId !== pointerId)) return;
+    const dy = event.clientY - startY;
+    const dx = event.clientX - startX;
+    if (dy > 12 && dy > Math.abs(dx)) {
+      moved = true;
+      mini.style.transform = `translateY(${Math.min(110, dy)}px)`;
     }
   });
-  mini.addEventListener("pointercancel", () => { tracking = false; });
+  mini.addEventListener("pointerup", finish);
+  mini.addEventListener("pointercancel", () => {
+    tracking = false;
+    pointerId = null;
+    mini.style.transform = "";
+  });
   mini.addEventListener("click", event => {
-    if (mini.dataset.dismissed === "true") {
+    if (moved || mini.dataset.dismissed === "true") {
       event.preventDefault();
       event.stopImmediatePropagation();
+      moved = false;
     }
   }, true);
 })();
