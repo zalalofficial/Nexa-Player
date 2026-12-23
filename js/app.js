@@ -2442,10 +2442,40 @@ async function performMediaSearch(rawQuery) {
 }
 
 const searchInput = $("searchInput");
+const searchArea = $("searchArea");
+const searchToggleBtn = $("searchToggleBtn");
+
+function setSearchOpen(open) {
+  if (!searchArea || !searchToggleBtn) return;
+  searchArea.classList.toggle("search-open", open);
+  searchToggleBtn.setAttribute("aria-expanded", String(open));
+  searchToggleBtn.setAttribute("aria-label", open ? "Close search" : "Search");
+  searchToggleBtn.title = open ? "Close search" : "Search";
+  if (open) {
+    setTimeout(() => searchInput?.focus(), 80);
+  } else if (searchInput) {
+    searchInput.value = "";
+    if (currentPage === "search") renderPage("home");
+  }
+}
+
+if (searchToggleBtn) {
+  searchToggleBtn.addEventListener("click", () => {
+    const isOpen = searchArea?.classList.contains("search-open");
+    setSearchOpen(!isOpen);
+  });
+}
 
 if (searchInput) {
   searchInput.addEventListener("input", event => {
     performMediaSearch(event.target.value);
+  });
+  searchInput.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setSearchOpen(false);
+      searchToggleBtn?.focus();
+    }
   });
 }
 
