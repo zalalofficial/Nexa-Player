@@ -330,3 +330,25 @@ Updated on `main`.
 - Source checks and Android build/device runtime validation remain pending.
 
 - Follow-up detail: Android DownloadManager downloads the release APK to the public Downloads folder and shows Android's download notification. The APK must still be opened/installed by the user; the app does not silently install updates.
+
+
+## Dark Mode, mini-player, Favorites and native notification handoff fixes (2026-12-23)
+
+Updated on `main`.
+
+### Changes
+- `css/premium.css`: added Light Mode colors for Settings sections/cards/rows/notes/stats and Folder page shortcut pills, storage rows and back button.
+- `css/style.css`: raised the mini-player above bottom navigation and moved it higher to prevent overlap.
+- `js/app.js`: added Android WebView touch-event fallback for swipe-down dismissal; retained pointer gesture handling. Favorites now use media-type-aware keys, keep legacy audio favorites readable, and show both audio and video favorites on the Favorites page. Each selected audio track now updates the native service's content URI as well as its queue.
+- `js/library-features.js`: video items can now be added to and removed from Favorites through their media menu.
+- `native/MediaPlaybackService.java`: notification Next/Previous now switches tracks in the saved native queue while the app task is dismissed. Added a native playback snapshot containing the active URI, position and playing state.
+- `native/MediaScannerPlugin.java`: exposes the native playback snapshot to JavaScript.
+- `js/app.js`: when the app returns while native notification playback is active, it reads the native track/position and hands playback back to the WebView from the same position rather than restarting from stale saved state.
+
+### Source validation
+- JavaScript syntax parse for `js/app.js` and `js/library-features.js`: PASS.
+- Static checks for video Favorites, touch swipe fallback, notification queue Next/Previous and native snapshot bridge: PASS.
+- Android Java compilation: NOT YET RUN.
+- CSS and native Java structural checks: pending final verification.
+- Acode Preview and physical-device runtime: NOT YET TESTED.
+- No APK build has been started for these fixes. Keep workflow manual-only and preserve package ID and confirmed launcher-icon workflow.
