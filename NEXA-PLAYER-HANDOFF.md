@@ -380,3 +380,12 @@ Updated on `main`.
 ### Widget task lifecycle follow-up
 - Persisted the app-task-removed state so widget/lock-screen transport commands can still select the native playback path after Android recreates the media service process. MainActivity clears that flag on a real app launch.
 - Fixed playlist card rendering after the controls row was removed.
+
+## Android APK signing continuity fix (2026-12-23)
+
+- Root cause confirmed from Build #115 and #116 logs: the workflow attempted to cache `~/.android/debug.keystore` before Gradle created it. Both runs reported a cache miss, and both post-job cache saves failed because the file did not exist at cache-save time.
+- Updated `.github/workflows/build-android.yml` on `main`: the workflow now creates the debug keystore before the cache action, restores the cached key on subsequent builds, and verifies the keystore with `keytool` before building.
+- Commit: `39eac14f863b7d11ba809a67699470b8e4b080d1`.
+- Important migration limitation: Build #115 was signed with an ephemeral runner-generated key because no cache existed. Its private key was not preserved in the repository or Actions cache, and it cannot be reconstructed from the APK. Therefore a future build using the newly persistent key cannot update over the currently installed #115 APK. Keep #115 installed until the user has backed up any app data they need and explicitly chooses the one-time migration.
+- Do NOT start a new APK build until the user explicitly approves after understanding this one-time migration requirement. The next successful build should create/cache the stable signing key; later builds should reuse it.
+- Package ID remains `com.nexaplayer.app`. Launcher icon asset and icon-generation/verification sections were not changed.
