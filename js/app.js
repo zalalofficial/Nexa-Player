@@ -2139,6 +2139,7 @@ window.NexaPlaybackBridge = {
     return { item: currentList[index], index, list: currentList };
   },
   async prepare(item) { return ensureMediaUrl(item); },
+  fallbackNext() { nextSong(); },
   activate(item, index, list) {
     currentList = list;
     currentIndex = index;
