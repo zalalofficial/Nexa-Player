@@ -2124,6 +2124,56 @@ async function playAudio(list, index) {
   }
 }
 
+
+/* Crossfade / gapless bridge for the dual audio deck. */
+window.NexaPlaybackBridge = {
+  getNextTrack() {
+    if (!currentList.length || (currentIndex === currentList.length - 1 && !settings.autoplay && repeatMode !== "all")) return null;
+    let index;
+    if (shuffled && currentList.length > 1) {
+      do { index = Math.floor(Math.random() * currentList.length); } while (index === currentIndex);
+    } else {
+      index = (currentIndex + 1) % currentList.length;
+    }
+    return { item: currentList[index], index, list: currentList };
+  },
+  async prepare(item) { return ensureMediaUrl(item); },
+  activate(item, index, list) {
+    currentList = list;
+    currentIndex = index;
+    syncNativePlaybackQueue();
+    if (item?.nativeUri && NativeMediaScanner?.setNativePlaybackSource) {
+      NativeMediaScanner.setNativePlaybackSource({
+        uri: item.nativeUri,
+        title: item.details?.title || fileName(item),
+        artist: item.details?.artist || "Nexa Player",
+        album: item.details?.album || "Nexa Player"
+      }).catch(error => console.warn("Native playback source update failed:", error));
+    }
+    const title = $("nowPlayingTitle");
+    const artist = $("nowPlayingArtist");
+    if (title) title.textContent = item.details?.title || fileName(item);
+    if (artist) artist.textContent = item.details?.artist || "Nexa Player";
+    recent = [item.file.name, ...recent.filter(name => name !== item.file.name)].slice(0, 50);
+    saveData();
+    savePlaybackState(true);
+    updateMediaSession(item, item.details || {});
+    syncPlayer();
+    syncMediaRows();
+    updateNativePlaybackState(true);
+    loadMediaDetails(item, "audio").then(details => {
+      if (!sameMedia(item, getCurrentItem())) return;
+      if (title) title.textContent = details.title || fileName(item);
+      if (artist) artist.textContent = details.artist || "Nexa Player";
+      setCover($("miniCover"), details.artwork, "♫");
+      const art = playerScreen?.querySelector(".player-art");
+      if (art) setCover(art, details.artwork, "♫");
+      updateMediaSession(item, details);
+      syncPlayer();
+    });
+  }
+};
+
 function nextSong() {
   if (!currentList.length) return;
 
