@@ -2174,7 +2174,8 @@ async function playVideo(item) {
     video.removeAttribute("poster");
 
     videoModal.hidden = false;
-    videoModal.classList.remove("controls-hidden");
+    videoLocked = false;
+    videoModal.classList.remove("controls-hidden", "video-locked");
 
     videoStage.classList.remove(
       "ratio-4-3",
@@ -2244,6 +2245,8 @@ $("closeVideoBtn").onclick = () => {
 
   try { screen.orientation?.unlock?.(); } catch (_) {}
 
+  if (NativeMediaScanner?.setVideoImmersive) NativeMediaScanner.setVideoImmersive({ enabled: false }).catch(() => {});
+  if (NativeMediaScanner?.setVideoBrightness) NativeMediaScanner.setVideoBrightness({ level: -1 }).catch(() => {});
   if (NativeMediaScanner?.setVideoOrientation) {
     NativeMediaScanner.setVideoOrientation({ orientation: "portrait" })
       .catch(error =>
@@ -2272,235 +2275,43 @@ videoModal.onclick = event => {
 /* =========================================
    VIDEO CONTROL FUNCTIONS
 ========================================= */
-
-function updateVideoControls() {
-  if (!video) return;
-
-  if ($("videoPlayPause")) {
-    $("videoPlayPause").textContent = video.paused ? "▶" : "Ⅱ";
-  }
-
-  if ($("videoCurrentTime")) {
-    $("videoCurrentTime").textContent = formatTime(video.currentTime);
-  }
-
-  if ($("videoDuration")) {
-    $("videoDuration").textContent = formatTime(video.duration);
-  }
-
-  if (!videoSeekDragging && $("videoSeekBar")) {
-    $("videoSeekBar").value = video.duration
-      ? Math.round(video.currentTime / video.duration * 1000)
-      : 0;
-  }
-
-  if ($("videoSpeedBtn")) {
-    $("videoSpeedBtn").textContent = "x" + videoSpeed;
-  }
-
-  if ($("videoOrientationBtn")) {
-    $("videoOrientationBtn").textContent = videoOrientation ? "↕" : "↻";
-  }
-
-  if ($("videoRatioBtn")) {
-    $("videoRatioBtn").textContent = videoRatios[videoRatioIndex];
-  }
+let videoLocked=false,videoGesture=null,videoGestureLastUpdate=0,videoGestureMoved=false,videoIgnoreClickUntil=0;
+function updateVideoControls(){
+ if(!video)return;
+ if($("videoPlayPause"))$("videoPlayPause").textContent=video.paused?"▶":"Ⅱ";
+ if($("videoCurrentTime"))$("videoCurrentTime").textContent=formatTime(video.currentTime);
+ if($("videoDuration"))$("videoDuration").textContent=formatTime(video.duration);
+ if(!videoSeekDragging&&$("videoSeekBar"))$("videoSeekBar").value=video.duration?Math.round(video.currentTime/video.duration*1000):0;
+ if($("videoSpeedBtn"))$("videoSpeedBtn").textContent="x"+videoSpeed;
+ if($("videoOrientationBtn"))$("videoOrientationBtn").textContent=videoOrientation?"↕":"↻";
+ if($("videoRatioBtn"))$("videoRatioBtn").textContent=videoRatios[videoRatioIndex];
+ if($("videoLockBtn"))$("videoLockBtn").textContent=videoLocked?"🔒":"🔓";
 }
-
-function showVideoControls() {
-  if (!videoModal || videoModal.hidden) return;
-
-  videoModal.classList.remove("controls-hidden");
-  clearTimeout(videoControlsTimer);
-
-  // Keep controls visible while paused; hide only during playback.
-  if (!video.paused) {
-    videoControlsTimer = setTimeout(() => {
-      videoModal.classList.add("controls-hidden");
-    }, 5000);
-  }
-}
-
-$("videoPrevBtn").onclick = () => previousVideo();
-$("videoNextBtn").onclick = () => nextVideo();
-
-$("videoBackward").onclick = () => {
-  video.currentTime = Math.max(0, (video.currentTime || 0) - 10);
-  updateVideoControls();
-  showSeekFeedback("left", 10);
-  showVideoControls();
-};
-
-$("videoForward").onclick = () => {
-  video.currentTime = Math.min(video.duration || Infinity, (video.currentTime || 0) + 10);
-  updateVideoControls();
-  showSeekFeedback("right", 10);
-  showVideoControls();
-};
-
-$("videoPlayPause").onclick = () => {
-  if (video.paused) video.play().catch(() => {});
-  else video.pause();
-
-  showVideoControls();
-};
-
-$("videoSpeedBtn").onclick = () => {
-  const index = videoSpeeds.indexOf(videoSpeed);
-
-  videoSpeed = videoSpeeds[
-    (index + 1) % videoSpeeds.length
-  ];
-
-  video.playbackRate = videoSpeed;
-
-  updateVideoControls();
-  showVideoControls();
-};
-
-$("videoOrientationBtn").onclick = async () => {
-  const nextOrientation = videoOrientation ? "portrait" : "landscape";
-
-  try {
-    if (NativeMediaScanner?.setVideoOrientation) {
-      await NativeMediaScanner.setVideoOrientation({ orientation: nextOrientation });
-    } else if (nextOrientation === "landscape" && screen.orientation?.lock) {
-      await screen.orientation.lock("landscape");
-    } else if (screen.orientation?.lock) {
-      await screen.orientation.lock("portrait");
-    } else if (screen.orientation?.unlock) {
-      screen.orientation.unlock();
-    }
-
-    videoOrientation = nextOrientation === "landscape";
-    // Do not resize or translate the video stage manually. Android's real
-    // configuration change now supplies the correct viewport dimensions.
-    videoStage.classList.remove("orientation-landscape", "orientation-vertical", "landscape-mode", "portrait-mode");
-    updateVideoControls();
-    showVideoControls();
-  } catch (error) {
-    console.warn("Orientation change failed:", error);
-    showToast("স্ক্রিন ঘোরানো যায়নি; Auto-rotate চালু আছে কিনা দেখুন");
-  }
-};
-
-$("videoRatioBtn").onclick = () => {
-  videoRatioIndex = (videoRatioIndex + 1) % videoRatios.length;
-
-  const classes = [
-    "ratio-16-9",
-    "ratio-4-3",
-    "ratio-1-1",
-    "ratio-fill"
-  ];
-
-  videoStage.classList.remove(...classes);
-  videoStage.classList.add(classes[videoRatioIndex]);
-
-  updateVideoControls();
-  showVideoControls();
-};
-
-$("videoSeekBar").addEventListener("input", event => {
-  videoSeekDragging = true;
-
-  if (video.duration) {
-    $("videoCurrentTime").textContent =
-      formatTime(video.duration * Number(event.target.value) / 1000);
-  }
-});
-
-$("videoSeekBar").addEventListener("change", event => {
-  if (video.duration) {
-    video.currentTime =
-      video.duration * Number(event.target.value) / 1000;
-  }
-
-  videoSeekDragging = false;
-  updateVideoControls();
-  showVideoControls();
-});
-
-video.addEventListener("timeupdate", updateVideoControls);
-video.addEventListener("loadedmetadata", updateVideoControls);
-
-function syncPipActionState() {
-  if (NativeMediaScanner?.updatePictureInPictureActions) {
-    NativeMediaScanner.updatePictureInPictureActions({
-      playing: !video.paused
-    }).catch(error =>
-      console.warn("PiP action update failed:", error)
-    );
-  }
-}
-
-video.addEventListener("play", () => {
-  updateVideoControls();
-  syncPipActionState();
-  showVideoControls();
-});
-
-video.addEventListener("pause", () => {
-  syncPipActionState();
-  videoModal.classList.remove("controls-hidden");
-  clearTimeout(videoControlsTimer);
-  updateVideoControls();
-});
-
-video.addEventListener("ended", () => {
-  videoModal.classList.remove("controls-hidden");
-  clearTimeout(videoControlsTimer);
-  updateVideoControls();
-  if (currentVideoIndex >= 0 && currentVideoIndex < videoFiles.length - 1) {
-    nextVideo();
-  }
-});
-
-const pipButton = $("videoPipBtn");
-
-if (pipButton) {
-  pipButton.onclick = async event => {
-    event?.stopPropagation?.();
-
-    try {
-      if (NativeMediaScanner?.enterPictureInPicture) {
-        await NativeMediaScanner.enterPictureInPicture({
-          playing: !video.paused
-        });
-      } else if (
-        document.pictureInPictureEnabled &&
-        video.requestPictureInPicture
-      ) {
-        await video.requestPictureInPicture();
-      } else {
-        throw new Error("PiP unavailable");
-      }
-    } catch (error) {
-      console.error("PiP error:", error);
-      showToast("Floating Window চালু করা যায়নি");
-      showVideoControls();
-    }
-  };
-}
-
-$("videoFullscreenBtn").onclick = async event => {
-  event?.stopPropagation?.();
-
-  try {
-    if (document.fullscreenElement) {
-      await document.exitFullscreen();
-    } else if (videoModal.requestFullscreen) {
-      await videoModal.requestFullscreen();
-    } else if (video.webkitEnterFullscreen) {
-      video.webkitEnterFullscreen();
-    } else {
-      throw new Error("Fullscreen unavailable");
-    }
-  } catch (error) {
-    console.error("Fullscreen error:", error);
-    showToast("Fullscreen চালু করা যায়নি");
-  }
-};
+function hideVideoControls(){if(!videoModal||videoModal.hidden||videoLocked)return;videoModal.classList.add("controls-hidden");clearTimeout(videoControlsTimer);}
+function showVideoControls(){if(!videoModal||videoModal.hidden||videoLocked)return;videoModal.classList.remove("controls-hidden");clearTimeout(videoControlsTimer);if(!video.paused)videoControlsTimer=setTimeout(hideVideoControls,5000);}
+function toggleVideoControls(){if(videoLocked)return;if(videoModal.classList.contains("controls-hidden"))showVideoControls();else hideVideoControls();}
+function setVideoLocked(v){videoLocked=!!v;videoModal.classList.toggle("video-locked",videoLocked);clearTimeout(videoControlsTimer);if(!videoLocked)showVideoControls();updateVideoControls();showToast(videoLocked?"ভিডিও কন্ট্রোল লক করা হয়েছে":"ভিডিও কন্ট্রোল আনলক হয়েছে");}
+async function setVideoImmersive(v){if(NativeMediaScanner?.setVideoImmersive)await NativeMediaScanner.setVideoImmersive({enabled:!!v});}
+async function changeVideoOrientation(v){if(NativeMediaScanner?.setVideoOrientation)await NativeMediaScanner.setVideoOrientation({orientation:v?"landscape":"portrait"});else if(v&&screen.orientation?.lock)await screen.orientation.lock("landscape");else if(!v&&screen.orientation?.unlock)screen.orientation.unlock();await setVideoImmersive(v);videoOrientation=!!v;updateVideoControls();}
+$("videoPrevBtn").onclick=()=>{if(!videoLocked)previousVideo();};
+$("videoNextBtn").onclick=()=>{if(!videoLocked)nextVideo();};
+$("videoBackward").onclick=()=>{if(videoLocked)return;video.currentTime=Math.max(0,(video.currentTime||0)-10);updateVideoControls();showSeekFeedback("left",10);showVideoControls();};
+$("videoForward").onclick=()=>{if(videoLocked)return;video.currentTime=Math.min(video.duration||Infinity,(video.currentTime||0)+10);updateVideoControls();showSeekFeedback("right",10);showVideoControls();};
+$("videoPlayPause").onclick=()=>{if(videoLocked)return;if(video.paused)video.play().catch(()=>{});else video.pause();showVideoControls();};
+$("videoSpeedBtn").onclick=()=>{if(videoLocked)return;let i=videoSpeeds.indexOf(videoSpeed);videoSpeed=videoSpeeds[(i+1)%videoSpeeds.length];video.playbackRate=videoSpeed;updateVideoControls();showVideoControls();};
+$("videoOrientationBtn").onclick=async()=>{if(videoLocked)return;try{await changeVideoOrientation(!videoOrientation);showVideoControls();}catch(e){console.warn(e);showToast("Landscape চালু করা যায়নি");}};
+$("videoRatioBtn").onclick=()=>{if(videoLocked)return;videoRatioIndex=(videoRatioIndex+1)%videoRatios.length;const c=["ratio-16-9","ratio-4-3","ratio-1-1","ratio-fill"];videoStage.classList.remove(...c);videoStage.classList.add(c[videoRatioIndex]);updateVideoControls();showVideoControls();};
+$("videoLockBtn").onclick=e=>{e.stopPropagation();setVideoLocked(!videoLocked);};
+$("videoSeekBar").addEventListener("input",e=>{if(videoLocked)return;videoSeekDragging=true;if(video.duration)$("videoCurrentTime").textContent=formatTime(video.duration*Number(e.target.value)/1000);});
+$("videoSeekBar").addEventListener("change",e=>{if(videoLocked)return;if(video.duration)video.currentTime=video.duration*Number(e.target.value)/1000;videoSeekDragging=false;updateVideoControls();showVideoControls();});
+video.addEventListener("timeupdate",updateVideoControls);video.addEventListener("loadedmetadata",updateVideoControls);
+function syncPipActionState(){if(NativeMediaScanner?.updatePictureInPictureActions)NativeMediaScanner.updatePictureInPictureActions({playing:!video.paused}).catch(e=>console.warn(e));}
+video.addEventListener("play",()=>{updateVideoControls();syncPipActionState();showVideoControls();});
+video.addEventListener("pause",()=>{syncPipActionState();clearTimeout(videoControlsTimer);if(!videoLocked)videoModal.classList.remove("controls-hidden");updateVideoControls();});
+video.addEventListener("ended",()=>{clearTimeout(videoControlsTimer);if(!videoLocked)videoModal.classList.remove("controls-hidden");updateVideoControls();if(currentVideoIndex>=0&&currentVideoIndex<videoFiles.length-1)nextVideo();});
+const pipButton=$("videoPipBtn");
+if(pipButton)pipButton.onclick=async e=>{e?.stopPropagation?.();if(videoLocked)return;try{if(NativeMediaScanner?.enterPictureInPicture)await NativeMediaScanner.enterPictureInPicture({playing:!video.paused});else if(document.pictureInPictureEnabled&&video.requestPictureInPicture)await video.requestPictureInPicture();else throw Error("PiP unavailable");}catch(err){console.error(err);showToast("Floating Window চালু করা যায়নি");showVideoControls();}};
+$("videoFullscreenBtn").onclick=async e=>{e?.stopPropagation?.();if(videoLocked)return;try{await changeVideoOrientation(!videoOrientation);showVideoControls();}catch(err){console.error(err);showToast("Fullscreen চালু করা যায়নি");}};
 
 /* =========================================
    VIDEO SEEK FEEDBACK
@@ -2534,68 +2345,17 @@ function showSeekFeedback(side, seconds) {
 /* =========================================
    VIDEO TOUCH GESTURES
 ========================================= */
-
-videoStage.addEventListener("touchend", event => {
-  if (
-    event.target.closest("button") ||
-    event.target.closest("input")
-  ) return;
-
-  const touch = event.changedTouches[0];
-  const x = touch.clientX;
-  const y = touch.clientY;
-
-  const rect = videoStage.getBoundingClientRect();
-
-  const side = x < rect.left + rect.width / 2
-    ? "left"
-    : "right";
-
-  const now = Date.now();
-
-  const doubleTap =
-    now - lastVideoTap < 300 &&
-    side === lastTapSide &&
-    Math.abs(x - lastTapX) < 65 &&
-    Math.abs(y - lastTapY) < 65;
-
-  if (doubleTap) {
-    clearTimeout(videoControlsTimer);
-
-    if (side === "left") {
-      video.currentTime = Math.max(0, video.currentTime - 10);
-      showSeekFeedback("left", 10);
-      showToast("১০ সেকেন্ড পিছনে");
-    } else {
-      video.currentTime = Math.min(
-        video.duration || Infinity,
-        video.currentTime + 10
-      );
-      showSeekFeedback("right", 10);
-      showToast("১০ সেকেন্ড সামনে");
-    }
-
-    showVideoControls();
-    lastVideoTap = 0;
-    lastTapSide = "";
-    return;
-  }
-
-  lastVideoTap = now;
-  lastTapSide = side;
-  lastTapX = x;
-  lastTapY = y;
-
-}, { passive: true });
-
-videoStage.addEventListener("click", event => {
-  if (
-    event.target.closest("button") ||
-    event.target.closest("input")
-  ) return;
-
-  showVideoControls();
-});
+function updateGestureFeedback(k,v){let p=$("videoGestureFeedback");if(!p){p=document.createElement("div");p.id="videoGestureFeedback";p.className="video-gesture-feedback";videoStage.appendChild(p);}p.textContent=(k==="seek"?"Seek":k==="brightness"?"Brightness":"Volume")+" "+(k==="seek"?Math.round(v)+"s":Math.round(v*100)+"%");p.classList.add("visible");}
+function applyVideoGesture(){
+ if(!videoGesture||!videoGestureMoved)return;const g=videoGesture,r=videoStage.getBoundingClientRect(),dx=g.lastX-g.startX,dy=g.lastY-g.startY;
+ if(g.kind==="seek"){const d=Number(video.duration||0),delta=d>0?dx/Math.max(1,r.width)*Math.min(d,180):dx/8;video.currentTime=Math.max(0,Math.min(d||Infinity,g.startTime+delta));updateVideoControls();updateGestureFeedback("seek",delta);}
+ else if(Date.now()-videoGestureLastUpdate>70){videoGestureLastUpdate=Date.now();const level=Math.max(0,Math.min(1,g.startValue-dy/Math.max(1,r.height)*1.25));g.currentValue=level;if(g.kind==="brightness"&&NativeMediaScanner?.setVideoBrightness)NativeMediaScanner.setVideoBrightness({level}).catch(()=>{});if(g.kind==="volume"&&NativeMediaScanner?.setMediaVolume)NativeMediaScanner.setMediaVolume({level}).catch(()=>{});updateGestureFeedback(g.kind,level);}
+}
+videoStage.addEventListener("touchstart",e=>{if(videoLocked||e.target.closest("button")||e.target.closest("input")||e.touches.length!==1)return;const t=e.touches[0],r=videoStage.getBoundingClientRect();videoGesture={startX:t.clientX,startY:t.clientY,lastX:t.clientX,lastY:t.clientY,startTime:Number(video.currentTime||0),startValue:.5,side:t.clientX<r.left+r.width/2?"left":"right",kind:null};videoGestureMoved=false;},{passive:true});
+videoStage.addEventListener("touchmove",e=>{if(!videoGesture||videoLocked||e.touches.length!==1)return;const t=e.touches[0],g=videoGesture;g.lastX=t.clientX;g.lastY=t.clientY;const dx=g.lastX-g.startX,dy=g.lastY-g.startY;if(!g.kind&&Math.max(Math.abs(dx),Math.abs(dy))>12){g.kind=Math.abs(dx)>Math.abs(dy)?"seek":g.side==="left"?"brightness":"volume";videoGestureMoved=true;clearTimeout(videoControlsTimer);const getter=g.kind==="brightness"?"getVideoBrightness":g.kind==="volume"?"getMediaVolume":null;if(getter&&NativeMediaScanner?.[getter])NativeMediaScanner[getter]().then(v=>{if(videoGesture===g&&typeof v.level==="number")g.startValue=v.level;}).catch(()=>{});}if(g.kind){videoGestureMoved=true;e.preventDefault();applyVideoGesture();}},{passive:false});
+videoStage.addEventListener("touchend",()=>{if(!videoGesture)return;const g=videoGesture;if(g.kind&&videoGestureMoved){videoIgnoreClickUntil=Date.now()+450;if(g.kind==="seek")showSeekFeedback(g.lastX<g.startX?"left":"right",Math.abs((video.currentTime||0)-g.startTime).toFixed(0));else showToast(g.kind==="brightness"?"স্ক্রিনের উজ্জ্বলতা পরিবর্তন হয়েছে":"ভিডিওর ভলিউম পরিবর্তন হয়েছে");const p=$("videoGestureFeedback");if(p)setTimeout(()=>p.classList.remove("visible"),650);showVideoControls();}videoGesture=null;videoGestureMoved=false;},{passive:true});
+videoStage.addEventListener("touchcancel",()=>{videoGesture=null;videoGestureMoved=false;},{passive:true});
+videoStage.addEventListener("click",e=>{if(e.target.closest("button")||e.target.closest("input"))return;if(Date.now()<videoIgnoreClickUntil||videoLocked)return;toggleVideoControls();});
 
 /* =========================================
    SEARCH
