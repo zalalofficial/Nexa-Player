@@ -96,3 +96,26 @@ Updated `js/library-features.js` on `main`.
 - Acode Preview and device runtime: NOT yet verified.
 - APK build: NOT started; manual approval is still required.
 - No launcher-icon files, video-player controls, native Android code, or build workflow were changed.
+
+
+## Home search UI update (2026-12-23)
+
+Updated on `main`.
+
+### Behavior
+- The Home header shows a compact search icon instead of a permanently visible search field.
+- Tapping the icon expands the search field and focuses it automatically.
+- Tapping the icon again or pressing Escape closes search; closing clears the query and returns from Search Results to Home.
+- Search results continue to use the existing media-search logic.
+
+### Files changed
+- `index.html` — added the accessible search toggle button and identified the collapsible search area.
+- `css/style.css` — collapsed search area by default and added a short expand animation.
+- `js/app.js` — added open/close, focus, Escape and close-state behavior.
+- `NEXA-PLAYER-HANDOFF.md` — updated project handoff.
+
+### Validation / status
+- Source-level checks: pending after GitHub updates.
+- Acode Preview/device runtime: not yet verified.
+- APK build: NOT started; manual approval is still required.
+- Existing video controls, audio themes, folder navigation and launcher icon workflow were not intentionally changed.
