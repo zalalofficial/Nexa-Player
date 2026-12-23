@@ -233,3 +233,32 @@ Updated native notification routing on `main`.
 ### Validation / status
 - CSS-only update on main; source has not yet been rendered in Acode Preview or tested on device.
 - APK build has NOT been started. User will review Preview before requesting a build.
+
+
+## Internal Storage and SD Card folder browsing (2026-12-23)
+
+Updated source on `main`.
+
+### Changes
+- `native/MediaScannerPlugin.java`
+  - Added Android's system `ACTION_OPEN_DOCUMENT_TREE` folder picker.
+  - Takes and persists read access to each selected folder, so permission should survive ordinary app restarts.
+  - Saves selected folder URI/name in native SharedPreferences.
+  - Lists saved folders and supports removing a saved folder.
+  - Recursively scans selected folders and subfolders for common audio/video formats (depth capped at 18; maximum 10,000 media files per selected folder).
+  - Returns document content URIs so the existing native media-file loader can open selected media without changing the player engine.
+- `js/library-features.js`
+  - Added an Add Folder action to the Folders page.
+  - Selected folders appear in a persistent list; users can open a folder, browse its audio/video results, return to the folder list, or remove a folder.
+  - Retained the existing Scanned Library Folders section and its grouping behavior.
+  - Acode/browser preview without the native Android bridge displays an explanatory message; the system folder picker is available in the installed Android app.
+
+### Validation / status
+- JavaScript syntax parse: PASS.
+- Native Java brace-balance/source structure check: PASS.
+- Confirmed the Android native plugin methods and recursive document scan are present.
+- Java/Gradle compilation: NOT YET RUN.
+- Acode Preview and physical-device behavior: NOT YET TESTED.
+- Internal Storage and SD Card availability depends on Android's system folder picker showing those storage roots on the device.
+- APK build: NOT STARTED. Keep the manual-only workflow and wait for the user's Preview approval before building.
+- No changes to package ID, launcher icon assets, icon-generation workflow, existing audio/video player controls, themes, or compact layout.
