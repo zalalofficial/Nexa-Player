@@ -1480,6 +1480,14 @@ private void scanMedia(PluginCall call, boolean audio) {
             request.setNotificationVisibility(
                 android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
             );
+            File downloadFolder = new File(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                "Nexa Player"
+            );
+            if (!downloadFolder.exists() && !downloadFolder.mkdirs()) {
+                call.reject("Downloads/Nexa Player ফোল্ডার তৈরি করা যায়নি");
+                return;
+            }
             request.setDestinationInExternalPublicDir(
                 Environment.DIRECTORY_DOWNLOADS, "Nexa Player/" + fileName
             );
