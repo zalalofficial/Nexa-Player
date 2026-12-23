@@ -960,6 +960,51 @@ function setCover(element, artwork, fallback = "♫") {
   }
 }
 
+/* Load metadata only when a media row approaches the viewport. */
+const mediaMetadataObserver = typeof IntersectionObserver !== "undefined"
+  ? new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const row = entry.target;
+        mediaMetadataObserver.unobserve(row);
+        loadRowMetadata(row);
+      });
+    }, { rootMargin: "180px 0px", threshold: 0.01 })
+  : null;
+
+function loadRowMetadata(row) {
+  if (!row || row.dataset.metadataLoading === "1") return;
+  const item = row._nexaItem;
+  const type = row.dataset.mediaType || "audio";
+  if (!item?.nativeUri) return;
+  row.dataset.metadataLoading = "1";
+
+  loadMediaDetails(item, type).then(details => {
+    if (!row.isConnected) return;
+    const title = row.querySelector(".media-details h4");
+    const subtitle = row.querySelector(".media-details p");
+    const cover = row.querySelector("[data-media-cover]");
+    if (title) title.textContent = details.title || fileName(item);
+
+    const parts = [];
+    if (details.artist) parts.push(details.artist);
+    if (details.album) parts.push(details.album);
+    if (details.genre) parts.push(details.genre);
+    if (details.year) parts.push(String(details.year));
+    if (!parts.length) parts.push((Number(item.file.size || 0) / 1048576).toFixed(1) + " MB");
+    if (subtitle) subtitle.textContent = parts.join(" • ");
+    if (cover && details.artwork) {
+      setCover(cover, details.artwork, type === "audio" ? "♫" : "▶");
+    }
+  });
+}
+
+function observeMediaMetadata(row) {
+  if (!row) return;
+  if (mediaMetadataObserver) mediaMetadataObserver.observe(row);
+  else loadRowMetadata(row);
+}
+
 /* =========================================
    MEDIA SESSION / NOTIFICATION
 ========================================= */
@@ -1409,6 +1454,7 @@ function drawList(list, type, container) {
     };
 
     row.append(cover, info, favoriteButton, playButton);
+    observeMediaMetadata(row);
 
     // Tapping anywhere on the row starts or pauses the song.
     row.onclick = () => playButton.click();
