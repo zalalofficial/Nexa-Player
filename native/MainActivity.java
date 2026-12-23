@@ -15,13 +15,11 @@ public class MainActivity extends BridgeActivity {
         MediaPlaybackService.markAppTaskStarted(this);
 
         // Prevent Android WebView long-press text selection/copy menus in the app UI.
-        // Normal taps and text entry in form fields remain available.
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().setLongClickable(false);
             getBridge().getWebView().setOnLongClickListener(view -> true);
         }
 
-        // Forward the Android system Back button to the web app's navigation handler.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -38,11 +36,9 @@ public class MainActivity extends BridgeActivity {
     public void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-
-        // Notification media actions are consumed by the native plugin.
-        // The JS listener then restores the saved track and executes the command.
         if (getBridge() != null) {
             getBridge().triggerWindowJSEvent("nexaMediaActionIntent");
+            getBridge().triggerWindowJSEvent("nexaSharedUrlReceived");
         }
     }
 }
