@@ -476,3 +476,30 @@ Updated `js/library-features.js` on `main`.
 - Added direct Bluetooth settings shortcut and volume slider. No BLUETOOTH_CONNECT runtime permission is requested; app does not scan or read paired-device identities.
 - Web/Acode Preview gracefully explains that hardware output controls require the installed Android app.
 - Android output device enumeration and actual route switching require device testing. Device list can show available sinks, not necessarily every Bluetooth paired device; Android owns final media routing. Native Java compilation has not yet been run. No APK build started.
+
+
+## APK signing investigation and permanent signing fix (2026-12-23)
+
+### Forensic findings from the actual Build #118 and #119 APK artifacts
+- Downloaded and inspected both GitHub Actions artifacts directly.
+- Build #118 artifact ID: `17636632351`; Build #119 artifact ID: `17687797562`.
+- Both APKs contain package `com.nexaplayer.app`; their version codes are generated from the workflow run number (#118 = 10118, #119 = 10119).
+- APK #118 signer SHA-256: `9F:CE:43:BD:E5:B3:2A:95:63:81:EF:45:B3:C2:1F:40:0C:AE:2A:9E:1C:DD:31:31:98:EC:F3:A8:74:CA:07:7A`.
+- APK #119 signer SHA-256: `FA:03:42:1F:43:4F:F8:44:3E:7D:77:BA:51:0F:49:D2:9B:2C:30:14:98:9B:CC:4F:2F:E6:F8:34:7C:1A:54:E9`.
+- The cached `~/.android/debug.keystore` verified in both job logs has SHA-256 `B1:74:2F:D2:2B:35:15:8C:7D:39:3A:CE:7A:67:A8:E2:38:78:C9:2A:CE:DA:BB:5C:2A:9E:5C:9F:2D:60:EA:36`, which matches neither APK.
+- Job logs show a new Android Debug key being generated during each run before Gradle signing. The workflow's cache step therefore did not control the key used to sign the delivered APK.
+
+### Recovery result
+- The APK files contain public certificates and signatures, not the private keystore.
+- Repository code search found no committed keystore. The available workflow artifacts contain only `app-debug.apk`; no private-key backup was found.
+- The ephemeral private keys used for #118 and #119 cannot be reconstructed from those APKs. The persistent cached keystore currently available is a different key and cannot sign updates that replace #118 or #119 in place.
+
+### Permanent workflow correction
+- Updated `.github/workflows/build-android.yml` to explicitly re-sign the final APK with the persistent cached `~/.android/debug.keystore` after Gradle builds.
+- The workflow now verifies the final APK certificate fingerprint against that keystore before upload/release. This prevents another silent mismatch between the key verified in logs and the key embedded in the delivered APK.
+- Commit: `23ea2de6f2d37ad5a0040c539b284a242cecec21`.
+- Launcher icon assets and icon-generation/verification sections were not changed.
+
+### Migration warning
+- The next stable-key APK will not update over #118 or #119 because their private signing keys are unavailable. Do not uninstall the installed app until its user data has been backed up and a migration plan is chosen.
+- A future APK built by this corrected workflow should keep the same persistent signer as subsequent builds. The first successful stable-key build must be treated as a one-time signing migration, not as an in-place update over #118/#119.
