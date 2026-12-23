@@ -32,6 +32,10 @@ import android.util.Rational;
 import android.os.Build;
 import android.content.pm.ActivityInfo;
 import android.media.AudioManager;
+import android.media.AudioDeviceInfo;
+import android.media.MediaRouter2;
+import android.media.MediaRoute2Info;
+import android.provider.Settings;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.WindowInsets;
@@ -1035,6 +1039,123 @@ private void scanMedia(PluginCall call, boolean audio) {
             call.resolve(result);
         } catch (Exception error) {
             call.reject("Could not start APK download", error);
+        }
+    }
+
+
+    // Audio output discovery and Android system route controls.
+    @PluginMethod
+    public void getAudioOutputInfo(PluginCall call) {
+        try {
+            AudioManager manager = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            JSObject result = new JSObject();
+            JSArray outputs = new JSArray();
+            String activeName = "Phone speaker";
+            if (Build.VERSION.SDK_INT >= 30) {
+                try {
+                    MediaRouter2 router = MediaRouter2.getInstance(getContext());
+                    List<MediaRoute2Info> selected = router.getSystemController().getSelectedRoutes();
+                    if (selected != null && !selected.isEmpty()) {
+                        CharSequence name = selected.get(0).getName();
+                        if (name != null && name.length() > 0) activeName = name.toString();
+                    }
+                } catch (Exception ignored) {}
+            }
+            AudioDeviceInfo[] devices = manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
+            for (AudioDeviceInfo device : devices) {
+                JSObject item = new JSObject();
+                item.put("id", device.getId());
+                item.put("name", device.getProductName() == null ? "Audio device" : device.getProductName().toString());
+                item.put("type", audioDeviceTypeName(device.getType()));
+                item.put("active", device.getProductName() != null && activeName.equalsIgnoreCase(device.getProductName().toString()));
+                outputs.put(item);
+            }
+            result.put("activeName", activeName);
+            result.put("outputs", outputs);
+            result.put("volume", manager.getStreamVolume(AudioManager.STREAM_MUSIC));
+            result.put("maxVolume", manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+            result.put("bluetoothSettingsAvailable", true);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Could not read audio output devices", error);
+        }
+    }
+
+    private String audioDeviceTypeName(int type) {
+        switch (type) {
+            case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER: return "Phone speaker";
+            case AudioDeviceInfo.TYPE_BUILTIN_EARPIECE: return "Earpiece";
+            case AudioDeviceInfo.TYPE_WIRED_HEADPHONES: return "Wired headphones";
+            case AudioDeviceInfo.TYPE_WIRED_HEADSET: return "Wired headset";
+            case AudioDeviceInfo.TYPE_USB_DEVICE:
+            case AudioDeviceInfo.TYPE_USB_HEADSET:
+            case AudioDeviceInfo.TYPE_USB_ACCESSORY: return "USB audio";
+            case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP: return "Bluetooth audio";
+            case AudioDeviceInfo.TYPE_BLUETOOTH_SCO: return "Bluetooth headset";
+            case AudioDeviceInfo.TYPE_BLE_HEADSET:
+            case AudioDeviceInfo.TYPE_BLE_SPEAKER: return "Bluetooth LE audio";
+            case AudioDeviceInfo.TYPE_HDMI:
+            case AudioDeviceInfo.TYPE_HDMI_ARC:
+            case AudioDeviceInfo.TYPE_HDMI_EARC: return "HDMI audio";
+            case AudioDeviceInfo.TYPE_LINE_ANALOG:
+            case AudioDeviceInfo.TYPE_LINE_DIGITAL: return "Line out";
+            default: return "Other audio device";
+        }
+    }
+
+    @PluginMethod
+    public void showAudioOutputSwitcher(PluginCall call) {
+        try {
+            if (Build.VERSION.SDK_INT >= 34) {
+                MediaRouter2 router = MediaRouter2.getInstance(getContext());
+                boolean shown = router.showSystemOutputSwitcher();
+                JSObject result = new JSObject();
+                result.put("shown", shown);
+                result.put("systemSwitcher", true);
+                call.resolve(result);
+            } else {
+                Intent intent = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(intent);
+                JSObject result = new JSObject();
+                result.put("shown", true);
+                result.put("systemSwitcher", false);
+                call.resolve(result);
+            }
+        } catch (Exception error) {
+            call.reject("Could not open Android audio output selector", error);
+        }
+    }
+
+    @PluginMethod
+    public void openBluetoothSettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Could not open Bluetooth settings", error);
+        }
+    }
+
+    @PluginMethod
+    public void setMusicStreamVolume(PluginCall call) {
+        try {
+            int value = call.getInt("value", -1);
+            AudioManager manager = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            int max = manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            if (value < 0 || value > max) {
+                call.reject("Volume value is outside the allowed range");
+                return;
+            }
+            manager.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0);
+            JSObject result = new JSObject();
+            result.put("volume", manager.getStreamVolume(AudioManager.STREAM_MUSIC));
+            result.put("maxVolume", max);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Could not change media volume", error);
         }
     }
 
