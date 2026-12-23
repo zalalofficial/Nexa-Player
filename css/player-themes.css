@@ -500,3 +500,31 @@ button:active, .nav-item:active, .library-item:active, .action-card:active {
 :root[data-theme="light"] .nexa-eq-heading small{color:#16834e}:root[data-theme="light"] .nexa-eq-close{background:#e4eee7;color:#254b35;border-color:#cbded0}:root[data-theme="light"] .nexa-eq-toolbar select{background:#fff;color:#234431;border-color:#d0e0d5}
 :root[data-theme="light"] .nexa-eq-bands,:root[data-theme="light"] .nexa-eq-preamp{background:#fff;border-color:#d7e5db}:root[data-theme="light"] .nexa-eq-band-value,:root[data-theme="light"] .nexa-eq-preamp>div span{color:#14834e}:root[data-theme="light"] .nexa-eq-frequency{color:#3c5947}
 :root[data-theme="light"] .nexa-eq-footer span,:root[data-theme="light"] .nexa-eq-note{color:#617969}:root[data-theme="light"] .nexa-eq-footer button{background:#e5f6eb;color:#087b48;border-color:#b7e2c7}
+
+/* =========================================================
+   IMMERSIVE MUSIC EXPERIENCE — ARTWORK AMBIENCE
+   ========================================================= */
+.player-screen{isolation:isolate}
+.player-screen .nexa-immersive-layer{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .55s ease;background:radial-gradient(ellipse at 50% 32%,var(--immersive-accent-soft,rgba(25,212,123,.2)),transparent 58%)}
+.player-screen.immersive-active .nexa-immersive-layer{opacity:1}
+.nexa-immersive-art{position:absolute;width:125%;height:125%;left:-12.5%;top:-12.5%;object-fit:cover;opacity:.25;filter:blur(48px) saturate(1.45);transform:scale(1.08);transition:opacity .5s,filter .5s}
+.nexa-immersive-art[src=""]{opacity:0}
+.nexa-immersive-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,12,8,.52),rgba(5,12,8,.24) 38%,rgba(5,12,8,.68))}
+.nexa-immersive-orb{position:absolute;width:min(76vw,360px);aspect-ratio:1;left:50%;top:38%;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,var(--immersive-accent-soft,rgba(25,212,123,.2)),transparent 68%);filter:blur(22px);opacity:calc(.35 + var(--immersive-energy,.22)*.55);transition:opacity .18s}
+.nexa-immersive-bars{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);width:min(84%,390px);height:44px;display:flex;align-items:center;justify-content:center;gap:4px;opacity:.42}
+.nexa-immersive-bars i{display:block;flex:1;max-width:7px;height:12%;min-height:3px;border-radius:8px;background:var(--immersive-accent,rgb(25,212,123));box-shadow:0 0 12px var(--immersive-accent-soft,rgba(25,212,123,.25));transform-origin:center;transition:height .16s ease}
+.player-screen.is-playing.immersive-active .nexa-immersive-bars i{animation:immersiveWave .72s ease-in-out infinite alternate}
+.player-screen.is-playing.immersive-active .nexa-immersive-bars i:nth-child(3n){animation-duration:.48s}
+.player-screen.is-playing.immersive-active .nexa-immersive-bars i:nth-child(4n){animation-duration:.9s}
+.player-screen.is-playing.immersive-active .nexa-immersive-bars i:nth-child(5n){animation-delay:-.35s}
+@keyframes immersiveWave{0%{height:8%}100%{height:calc(18% + var(--immersive-energy,.5)*72%)}}
+.player-screen.immersive-active.beat-hit .nexa-immersive-orb{animation:immersiveBeat .42s ease-out}
+@keyframes immersiveBeat{0%{transform:translate(-50%,-50%) scale(.94);opacity:.3}45%{transform:translate(-50%,-50%) scale(1.1);opacity:.9}100%{transform:translate(-50%,-50%) scale(1);opacity:.55}}
+.player-screen .player-top,.player-screen .player-art,.player-screen .player-track,.player-screen .player-visualizer,.player-screen .seek-wrap,.player-screen .player-controls,.player-screen .player-extra{position:relative;z-index:1}
+.player-screen .player-art{box-shadow:0 18px 55px rgba(0,0,0,.28)}
+.player-screen .nexa-immersive-trigger{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:48px;height:48px;border:1px solid var(--player-panel-border);border-radius:50%;background:var(--player-panel);color:var(--player-accent);font-size:17px;font-weight:900}
+.player-screen .nexa-immersive-trigger small{font-size:7px;letter-spacing:-.2px}
+.player-screen .nexa-immersive-trigger.on{background:var(--immersive-accent-soft,rgba(25,212,123,.18));border-color:var(--immersive-accent,rgb(25,212,123));color:var(--immersive-accent,rgb(25,212,123))}
+:root[data-theme="light"] .player-screen .nexa-immersive-shade{background:linear-gradient(180deg,rgba(247,251,248,.58),rgba(247,251,248,.3) 40%,rgba(247,251,248,.72))}
+:root[data-theme="light"] .player-screen .nexa-immersive-art{opacity:.2;filter:blur(48px) saturate(1.3)}
+@media(prefers-reduced-motion:reduce){.nexa-immersive-layer *{animation:none!important;transition:none!important}}
