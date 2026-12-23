@@ -578,6 +578,12 @@ function getCurrentItem() {
   return currentList[currentIndex] || null;
 }
 
+window.NexaRingtoneBridge = {
+  getCurrentItem: () => getCurrentItem(),
+  getNativePlugin: () => NativeMediaScanner,
+  getAudioElement: () => audio
+};
+
 function sameMedia(a, b) {
   if (!a || !b) return false;
   if (a.nativeUri && b.nativeUri) return a.nativeUri === b.nativeUri;
