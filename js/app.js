@@ -1414,6 +1414,7 @@ function renderSettings(root) {
       <span class="nexa-dev-kicker">DESIGNED & DEVELOPED BY</span>
       <strong>Zalal Khan Rony</strong>
       <small>Independent Developer • Nexa Player</small>
+      <a class="nexa-dev-facebook" href="https://www.facebook.com/its.jkrrony" target="_blank" rel="noopener noreferrer" aria-label="Facebook profile of Zalal Khan Rony">f&nbsp; Facebook Profile ↗</a>
     </div>
     <span class="nexa-dev-spark" aria-hidden="true">✦</span>
   `;
