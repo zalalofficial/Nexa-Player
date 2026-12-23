@@ -1409,7 +1409,7 @@ async function setupAppUpdateCard() {
       if (!response.ok) throw new Error(response.status === 404 ? "No release published yet" : "Update check failed");
       const release = await response.json();
       const asset = (release.assets || []).find(item =>
-        item.name === "Nexa-Player.apk" && item.browser_download_url
+        item.name === "app-debug.apk" && item.browser_download_url
       );
       if (!asset) throw new Error("APK asset not found in latest release");
 
@@ -1448,7 +1448,21 @@ async function setupAppUpdateCard() {
 
   card.addEventListener("click", async () => {
     if (updateAvailable && latestApkUrl) {
-      window.open(latestApkUrl, "_system");
+      try {
+        const native = window.Capacitor?.Plugins?.MediaScanner;
+        if (native?.downloadAppUpdate) {
+          const result = await native.downloadAppUpdate({ url: latestApkUrl });
+          if (result?.downloadId) {
+            setState("ডাউনলোড শুরু হয়েছে • Notification থেকে অগ্রগতি দেখুন", "Downloading", true);
+            return;
+          }
+        }
+        window.location.href = latestApkUrl;
+      } catch (error) {
+        console.warn("APK download could not start:", error);
+        setState("ডাউনলোড শুরু হয়নি • আবার চেষ্টা করুন", "Retry", false);
+        updateAvailable = true;
+      }
       return;
     }
     await checkUpdate();
