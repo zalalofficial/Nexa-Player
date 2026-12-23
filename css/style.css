@@ -2448,3 +2448,17 @@ input:focus-visible {
 :root[data-theme="light"] .player-screen { background: radial-gradient(ellipse at 50% 20%, #d8eee0, transparent 60%), #f4f8f5; color: #17241c; }
 :root[data-theme="light"] .player-track h2 { color: #17241c; }
 :root[data-theme="light"] .player-controls button { color: #17241c; }
+
+
+/* Disable long-press text selection and Android text callouts across the app.
+   Keep form controls editable and selectable where text editing is required. */
+html, body, body * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+input, textarea, [contenteditable="true"], [contenteditable=""] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
