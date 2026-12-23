@@ -23,6 +23,11 @@ import android.app.RemoteAction;
 import android.util.Rational;
 import android.os.Build;
 import android.content.pm.ActivityInfo;
+import android.media.AudioManager;
+import android.view.View;
+import android.view.WindowManager;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -66,6 +71,7 @@ import java.util.concurrent.Executors;
 public class MediaScannerPlugin extends Plugin {
 
     private static MediaScannerPlugin activePlugin;
+    private Float previousWindowBrightness = null;
 
     @Override
     public void load() {
@@ -654,6 +660,20 @@ private void scanMedia(PluginCall call, boolean audio) {
             }
         });
     }
+
+    @PluginMethod
+    public void setVideoImmersive(PluginCall call){
+        final boolean enabled=call.getData().optBoolean("enabled",false);Activity a=getActivity();if(a==null){call.reject("Activity is not available");return;}
+        a.runOnUiThread(()->{try{View d=a.getWindow().getDecorView();if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.R){WindowInsetsController c=d.getWindowInsetsController();if(c!=null){if(enabled){c.hide(WindowInsets.Type.statusBars()|WindowInsets.Type.navigationBars());c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);}else c.show(WindowInsets.Type.statusBars()|WindowInsets.Type.navigationBars());}}else{int f=View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;if(enabled)f|=View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;d.setSystemUiVisibility(f);}call.resolve();}catch(Exception e){call.reject("Could not change immersive mode",e);}});
+    }
+    @PluginMethod
+    public void getVideoBrightness(PluginCall call){Activity a=getActivity();if(a==null){call.reject("Activity is not available");return;}float l=a.getWindow().getAttributes().screenBrightness;JSObject r=new JSObject();r.put("level",l<0?0.5:l);call.resolve(r);}
+    @PluginMethod
+    public void setVideoBrightness(PluginCall call){double requested=call.getData().optDouble("level",-1);Activity a=getActivity();if(a==null){call.reject("Activity is not available");return;}a.runOnUiThread(()->{try{WindowManager.LayoutParams p=a.getWindow().getAttributes();if(previousWindowBrightness==null)previousWindowBrightness=p.screenBrightness;if(requested<0){p.screenBrightness=previousWindowBrightness;previousWindowBrightness=null;}else p.screenBrightness=(float)Math.max(.02,Math.min(1,requested));a.getWindow().setAttributes(p);call.resolve();}catch(Exception e){call.reject("Could not change brightness",e);}});}
+    @PluginMethod
+    public void getMediaVolume(PluginCall call){AudioManager m=(AudioManager)getContext().getSystemService(Context.AUDIO_SERVICE);if(m==null){call.reject("Audio service unavailable");return;}int max=Math.max(1,m.getStreamMaxVolume(AudioManager.STREAM_MUSIC));JSObject r=new JSObject();r.put("level",(double)m.getStreamVolume(AudioManager.STREAM_MUSIC)/max);call.resolve(r);}
+    @PluginMethod
+    public void setMediaVolume(PluginCall call){double v=call.getData().optDouble("level",.5);AudioManager m=(AudioManager)getContext().getSystemService(Context.AUDIO_SERVICE);if(m==null){call.reject("Audio service unavailable");return;}int max=Math.max(1,m.getStreamMaxVolume(AudioManager.STREAM_MUSIC));m.setStreamVolume(AudioManager.STREAM_MUSIC,(int)Math.round(Math.max(0,Math.min(1,v))*max),0);call.resolve();}
 
     @PluginMethod
     public void getMediaFile(PluginCall call) {
