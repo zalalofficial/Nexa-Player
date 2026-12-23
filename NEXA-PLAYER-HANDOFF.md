@@ -171,3 +171,25 @@ Updated source on `main`.
 - Acode Preview / device runtime not yet tested.
 - No launcher icon assets or workflow sections changed.
 - No APK build started for this update; review Preview before requesting another build.
+
+
+## Notification Play after dismissing the app task (2026-12-23)
+
+Updated native notification routing on `main`.
+
+### Changes
+- When Android removes Nexa Player from Recents, the native playback service marks the WebView task as unavailable and keeps the media notification in a paused state.
+- Media-session actions no longer get reported as handled by a stale/detached Capacitor plugin. The notification Play action falls back to launching MainActivity with the saved media command.
+- MainActivity clears the task-removed flag on a fresh launch; the existing startup scan/restore flow then consumes the pending Play command and resumes the previously selected track.
+
+### Files changed
+- `native/MediaPlaybackService.java`
+- `native/MediaScannerPlugin.java`
+- `native/MainActivity.java`
+- `NEXA-PLAYER-HANDOFF.md`
+
+### Expected behavior / limitations
+- Intended for dismissing the app from Recents or leaving it in the background. Android Settings > Force stop prevents app/service notification actions until the user manually launches the app again.
+- The app still uses its WebView audio engine; this update routes notification Play through a fresh activity and playback restore. It is not a fully independent native audio engine.
+- Runtime validation on a physical device and a new APK build are still required.
+- Launcher icon assets and workflow icon-generation/verification steps were not changed.
