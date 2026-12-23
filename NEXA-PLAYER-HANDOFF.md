@@ -456,3 +456,14 @@ Updated `js/library-features.js` on `main`.
 - Does not create another Web Audio media source, so it does not conflict with the Advanced Equalizer graph.
 - Static syntax/structure checks required; verify artwork extraction, player open/close, track changes, play/pause, light/dark appearance and reduced-motion behavior in Acode Preview / installed app.
 - No APK build started. Preserve the manual-only build workflow, package ID, launcher icon workflow and existing confirmed player features.
+
+
+## Crossfade & Gapless Playback — 2026-12-23
+- Added a second hidden HTML audio deck for preloading and overlap transitions.
+- Added Crossfade enable/disable, adjustable fade duration (0–12 seconds), and Gapless Playback toggle.
+- The next queue item is preloaded; crossfade begins near the end and fades between two audio decks.
+- After the transition, the primary audio element is handed over at the standby deck's current playback position so existing controls, Media Session, playback restore and native notification continue using the primary audio element.
+- Exposed a narrow playback bridge from app.js for next-track selection, URL preparation and current-item metadata/queue activation.
+- Advanced Equalizer connects the standby deck into the same EQ filter chain when its graph is initialized.
+- Manual Next/Previous remain immediate switches; crossfade is for automatic transitions. If standby preloading fails, the original ended/next handling remains available.
+- Verify crossfade timing, zero-second gapless, shuffle/repeat, pause near track end, manual skip, EQ on/off and notification metadata in Acode Preview / Android. No APK build started.
