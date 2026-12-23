@@ -12,7 +12,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(MediaScannerPlugin.class);
         super.onCreate(savedInstanceState);
-        MediaPlaybackService.markAppTaskStarted();
+        MediaPlaybackService.markAppTaskStarted(this);
 
         // Prevent Android WebView long-press text selection/copy menus in the app UI.
         // Normal taps and text entry in form fields remain available.
