@@ -1780,6 +1780,27 @@ document.querySelectorAll(".nav-item").forEach(button => {
    AUDIO PLAYBACK
 ========================================= */
 
+function syncNativePlaybackQueue() {
+  if (!NativeMediaScanner?.setNativePlaybackQueue || !Array.isArray(currentList)) return;
+  const tracks = [];
+  let selectedIndex = -1;
+  currentList.forEach((entry, index) => {
+    if (!entry?.nativeUri) return;
+    if (index === currentIndex) selectedIndex = tracks.length;
+    tracks.push({
+      uri: entry.nativeUri,
+      title: entry.details?.title || fileName(entry),
+      artist: entry.details?.artist || "Nexa Player",
+      album: entry.details?.album || "Nexa Player"
+    });
+  });
+  if (!tracks.length || selectedIndex < 0) return;
+  NativeMediaScanner.setNativePlaybackQueue({
+    queue: JSON.stringify(tracks),
+    index: selectedIndex
+  }).catch(error => console.warn("Native playback queue update failed:", error));
+}
+
 async function playAudio(list, index) {
   if (!list?.length || index < 0 || index >= list.length) return;
 
