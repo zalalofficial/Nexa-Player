@@ -467,3 +467,12 @@ Updated `js/library-features.js` on `main`.
 - Advanced Equalizer connects the standby deck into the same EQ filter chain when its graph is initialized.
 - Manual Next/Previous remain immediate switches; crossfade is for automatic transitions. If standby preloading fails, the original ended/next handling remains available.
 - Verify crossfade timing, zero-second gapless, shuffle/repeat, pause near track end, manual skip, EQ on/off and notification metadata in Acode Preview / Android. No APK build started.
+
+
+## Bluetooth & Audio Device Control — 2026-12-23
+- Added a player Extra Controls entry (headphones icon) opening a Bluetooth & Audio panel.
+- Native plugin methods enumerate Android output devices through AudioManager, report current system-selected route when MediaRouter2 is available, expose system media-stream volume, and set the media-stream volume.
+- Android 14+ (API 34+) opens the official system output switcher through MediaRouter2.showSystemOutputSwitcher(); older Android versions open Bluetooth settings as a safe fallback for pairing/connection and system routing.
+- Added direct Bluetooth settings shortcut and volume slider. No BLUETOOTH_CONNECT runtime permission is requested; app does not scan or read paired-device identities.
+- Web/Acode Preview gracefully explains that hardware output controls require the installed Android app.
+- Android output device enumeration and actual route switching require device testing. Device list can show available sinks, not necessarily every Bluetooth paired device; Android owns final media routing. Native Java compilation has not yet been run. No APK build started.
