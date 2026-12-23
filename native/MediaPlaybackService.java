@@ -34,6 +34,10 @@ public class MediaPlaybackService extends Service {
     private static final String KEY_URI = "source_uri";
     private static final String KEY_QUEUE = "playback_queue";
     private static final String KEY_QUEUE_INDEX = "playback_queue_index";
+    public static final String ACTION_WIDGET_REFRESH = "com.nexaplayer.app.WIDGET_REFRESH";
+    public static final String KEY_TITLE = "source_title";
+    public static final String KEY_ARTIST = "source_artist";
+    public static final String KEY_PLAYING = "source_playing";
     private JSONArray playbackQueue = new JSONArray();
     private int queueIndex = -1;
     private MediaSession session;
@@ -94,6 +98,8 @@ public class MediaPlaybackService extends Service {
         session.setActive(true);
         SharedPreferences saved = getSharedPreferences(PREFS, MODE_PRIVATE);
         sourceUri = saved.getString(KEY_URI, "");
+        title = saved.getString(KEY_TITLE, "Nexa Player");
+        artist = saved.getString(KEY_ARTIST, "Your music");
         queueIndex = saved.getInt(KEY_QUEUE_INDEX, -1);
         try { playbackQueue = new JSONArray(saved.getString(KEY_QUEUE, "[]")); }
         catch (Exception ignored) { playbackQueue = new JSONArray(); }
@@ -110,7 +116,10 @@ public class MediaPlaybackService extends Service {
                 title = value(intent.getStringExtra("title"), "Nexa Player");
                 artist = value(intent.getStringExtra("artist"), "Your music");
                 album = value(intent.getStringExtra("album"), "Nexa Player");
-                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_URI, sourceUri).apply();
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                    .putString(KEY_URI, sourceUri)
+                    .putString(KEY_TITLE, title)
+                    .putString(KEY_ARTIST, artist).apply();
                 prepareNativePlayer(sourceUri);
                 updateMetadata();
             } else if (ACTION_QUEUE.equals(action)) {
@@ -136,6 +145,9 @@ public class MediaPlaybackService extends Service {
                         artwork = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
                     } catch (Exception ignored) { artwork = null; }
                 }
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                    .putString(KEY_TITLE, title)
+                    .putString(KEY_ARTIST, artist).apply();
                 updateMetadata();
                 updateNotification();
             } else if (ACTION_STATE.equals(action)) {
@@ -277,6 +289,7 @@ public class MediaPlaybackService extends Service {
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
         builder.setSmallIcon(R.drawable.ic_stat_nexa)
+            .setCategory(Notification.CATEGORY_TRANSPORT)
             .setContentTitle(title).setContentText(artist).setSubText(album)
             .setVisibility(Notification.VISIBILITY_PUBLIC).setOngoing(playing)
             .setOnlyAlertOnce(true).setShowWhen(false).setContentIntent(launchPendingIntent());
@@ -332,6 +345,13 @@ public class MediaPlaybackService extends Service {
         updatePlaybackState();
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification());
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putString(KEY_TITLE, title)
+            .putString(KEY_ARTIST, artist)
+            .putBoolean(KEY_PLAYING, playing).apply();
+        Intent refresh = new Intent(this, NexaPlayerWidgetProvider.class);
+        refresh.setAction(ACTION_WIDGET_REFRESH);
+        sendBroadcast(refresh);
     }
 
     private void emit(String action) {
