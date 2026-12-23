@@ -237,3 +237,35 @@ button:active, .nav-item:active, .library-item:active, .action-card:active {
   transform: scale(.965);
 }
 .player-screen .player-art { will-change: transform, filter; }
+
+
+/* Seven distinct physical-style audio artworks */
+.player-screen .player-art:not(.has-artwork){isolation:isolate;display:grid;place-items:center}
+.player-screen[data-player-theme="default"] .player-art:not(.has-artwork),.player-screen[data-player-theme="vinyl"] .player-art:not(.has-artwork){border-radius:50%!important;border:7px solid #393939;background:radial-gradient(circle,#c9a96e 0 7%,#171717 7.5% 10%,transparent 10.5%),repeating-radial-gradient(circle,#090909 0 2px,#292929 3px 5px,#101010 6px 8px)!important;box-shadow:0 0 0 2px #9b8a68,0 20px 45px #000b!important}
+.player-screen[data-player-theme="default"].is-playing .player-art{animation:nexaDisc 10s linear infinite!important}
+.player-screen[data-player-theme="vinyl"].is-playing .player-art{animation:nexaDisc 3s linear infinite!important}
+@keyframes nexaDisc{to{transform:rotate(360deg)}}
+.player-screen[data-player-theme="cassette"] .player-art:not(.has-artwork){width:100%!important;height:70%!important;border:7px solid #8da4b8;border-radius:18px!important;background:linear-gradient(#526779 0 18%,#d1dce5 19% 23%,#273b50 24% 68%,#101a25 69%)!important;box-shadow:inset 0 0 0 3px #182634,0 20px 45px #000b!important}
+.player-screen[data-player-theme="cassette"] .player-art:not(.has-artwork)::before{content:"";position:absolute;left:12%;right:12%;bottom:12%;height:36%;border:4px solid #aebdca;border-radius:9px;background:radial-gradient(circle at 25% 50%,#070d14 0 18%,#b8c6d1 19% 22%,#182634 23% 31%,transparent 32%),radial-gradient(circle at 75% 50%,#070d14 0 18%,#b8c6d1 19% 22%,#182634 23% 31%,transparent 32%),linear-gradient(90deg,#111d29,#455a6b,#111d29);z-index:1}
+.player-screen[data-player-theme="cassette"] .player-art:not(.has-artwork)::after{content:"NEXA • MIXTAPE";position:absolute;top:12%;left:5%;right:5%;text-align:center;color:#eaf4ff;font-weight:900;letter-spacing:2px}
+.player-screen[data-player-theme="cassette"].is-playing .player-art::before{animation:nexaTape 1.8s linear infinite alternate}
+@keyframes nexaTape{to{filter:brightness(1.5)}}
+.player-screen[data-player-theme="bubble"] .player-art:not(.has-artwork){border-radius:50%!important;background:radial-gradient(circle at 25% 28%,#fff9 0 2%,#8ffaff88 3% 6%,transparent 7%),radial-gradient(circle at 70% 25%,#fff8 0 3%,#55d9ff77 4% 8%,transparent 9%),radial-gradient(circle at 72% 72%,#fff8 0 2%,#68bfff88 3% 7%,transparent 8%),radial-gradient(circle at 28% 75%,#fff8 0 2%,#7fffe588 3% 8%,transparent 9%),radial-gradient(circle at 50% 50%,#9dfaff88,#1a7b9d 65%,#0b2638)!important;box-shadow:inset -15px -18px 35px #041a2a99,inset 12px 12px 30px #eaffff55,0 18px 45px #0009!important}
+.player-screen[data-player-theme="bubble"].is-playing .player-art{animation:nexaBubble 2.7s ease-in-out infinite!important}
+@keyframes nexaBubble{0%,100%{transform:translateY(0) scale(.96)}50%{transform:translateY(-14px) scale(1.04)}}
+.player-screen[data-player-theme="cd"] .player-art:not(.has-artwork){border-radius:50%!important;border:1px solid #e8e5ff;background:radial-gradient(circle,#171329 0 8%,#d8d4ed 8.5% 10%,#5c5377 10.5% 12%,transparent 12.5%),conic-gradient(#b7e8ff,#f7c4e7,#fff0b8,#9dddc9,#d4c2ff,#b7e8ff)!important;box-shadow:0 0 0 7px #ffffff18,0 22px 50px #000b!important}
+.player-screen[data-player-theme="cd"].is-playing .player-art{animation:nexaCd 4s linear infinite!important}
+@keyframes nexaCd{to{transform:rotate(360deg)}}
+.player-screen[data-player-theme="spectrum"] .player-art:not(.has-artwork){border-radius:20px!important;background:repeating-linear-gradient(90deg,#58e9b0 0 6px,transparent 6px 13px,#4c9cff 13px 19px,transparent 19px 26px,#d97aff 26px 32px,transparent 32px 39px)!important;box-shadow:inset 0 0 35px #1e9c7b55,0 18px 45px #0009!important}
+.player-screen[data-player-theme="spectrum"] .player-art:not(.has-artwork)::before{content:"";position:absolute;inset:12% 7%;background:repeating-linear-gradient(90deg,#55e6a7 0 5px,transparent 5px 11px,#4c9cff 11px 16px,transparent 16px 22px);mask-image:linear-gradient(0deg,transparent,#000 20% 80%,transparent)}
+.player-screen[data-player-theme="spectrum"].is-playing .player-art::before{animation:nexaSpectrum .6s ease-in-out infinite alternate}
+@keyframes nexaSpectrum{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+.player-screen[data-player-theme="spectrum"] .player-visualizer{width:100%;height:34px;gap:5px}
+.player-screen[data-player-theme="spectrum"] .player-visualizer i{width:5px;height:100%;background:linear-gradient(0deg,#36a7ff,#56edab,#d97aff)}
+.player-screen[data-player-theme="heartbeat"] .player-art:not(.has-artwork){border-radius:50%!important;background:radial-gradient(circle,#ff8ca5 0 8%,#b52d58 9% 28%,#4c142a 62%,#1d0a14)!important;box-shadow:0 0 0 10px #ff66841c,0 0 45px #ff668455,inset 0 0 25px #ffb1c344!important}
+.player-screen[data-player-theme="heartbeat"].is-playing .player-art{animation:nexaHeart 1.15s ease-in-out infinite!important}
+@keyframes nexaHeart{0%,100%{transform:scale(1)}12%{transform:scale(1.12)}24%{transform:scale(1)}38%{transform:scale(1.07)}52%{transform:scale(1)}}
+.player-screen:not(.is-playing) .player-art,.player-screen:not(.is-playing) .player-art::before{animation:none!important}
+@media(prefers-reduced-motion:reduce){.player-screen.is-playing .player-art,.player-screen.is-playing .player-art::before{animation:none!important}}
+/* Mini-player remains available when paused; swipe down to dismiss. */
+.mini-player{touch-action:pan-y;user-select:none}
