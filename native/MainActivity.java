@@ -14,6 +14,13 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         MediaPlaybackService.markAppTaskStarted();
 
+        // Prevent Android WebView long-press text selection/copy menus in the app UI.
+        // Normal taps and text entry in form fields remain available.
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().setLongClickable(false);
+            getBridge().getWebView().setOnLongClickListener(view -> true);
+        }
+
         // Forward the Android system Back button to the web app's navigation handler.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
