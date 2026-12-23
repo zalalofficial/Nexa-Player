@@ -208,8 +208,11 @@
   }
 
   function installButton() {
+    // The More Controls module moves this button out of .player-extra.
+    // Check the whole document to avoid recreating it on every mutation.
+    if (document.getElementById("nexaRingtoneBtn")) return;
     const extra = document.querySelector("#playerScreen .player-extra");
-    if (!extra || extra.querySelector("#nexaRingtoneBtn")) return;
+    if (!extra) return;
     const button = document.createElement("button");
     button.id = "nexaRingtoneBtn";
     button.type = "button";
