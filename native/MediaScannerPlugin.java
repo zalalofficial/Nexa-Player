@@ -693,6 +693,25 @@ private void scanMedia(PluginCall call, boolean audio) {
     }
 
     @PluginMethod
+    public void getNativePlaybackSnapshot(PluginCall call) {
+        try {
+            JSONObject snapshot = MediaPlaybackService.getPlaybackSnapshot();
+            JSObject result = new JSObject();
+            result.put("uri", snapshot.optString("uri", ""));
+            result.put("title", snapshot.optString("title", "Nexa Player"));
+            result.put("artist", snapshot.optString("artist", "Your music"));
+            result.put("album", snapshot.optString("album", "Nexa Player"));
+            result.put("position", snapshot.optLong("position", 0L));
+            result.put("duration", snapshot.optLong("duration", 0L));
+            result.put("playing", snapshot.optBoolean("playing", false));
+            result.put("taskRemoved", snapshot.optBoolean("taskRemoved", false));
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Could not read native playback state", error);
+        }
+    }
+
+    @PluginMethod
     public void setNativePlaybackSource(PluginCall call) {
         String uri = call.getString("uri");
         if (uri == null || uri.trim().isEmpty()) {
