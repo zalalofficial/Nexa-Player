@@ -14,6 +14,7 @@ const videoStage = $("videoStage");
 
 const NativeMediaScanner =
   window.Capacitor?.registerPlugin?.("MediaScanner") || null;
+window.NexaNativeMediaScanner = NativeMediaScanner;
 
 let musicFiles = [];
 let videoFiles = [];
