@@ -269,3 +269,28 @@ button:active, .nav-item:active, .library-item:active, .action-card:active {
 @media(prefers-reduced-motion:reduce){.player-screen.is-playing .player-art,.player-screen.is-playing .player-art::before{animation:none!important}}
 /* Mini-player remains available when paused; swipe down to dismiss. */
 .mini-player{touch-action:pan-y;user-select:none}
+
+
+/* Keep each selected visual identity visible over real album artwork too. */
+.player-screen[data-player-theme="default"]{--player-bg:#080d0b;--player-glow:#195238;--player-accent:#19d47b}
+.player-screen[data-player-theme="vinyl"]{--player-bg:#101010;--player-glow:#393124;--player-accent:#d7b77b}
+.player-screen[data-player-theme="cassette"]{--player-bg:#101b27;--player-glow:#28445b;--player-accent:#8ed3ff}
+.player-screen[data-player-theme="bubble"]{--player-bg:#082330;--player-glow:#176b83;--player-accent:#68e4e8}
+.player-screen[data-player-theme="cd"]{--player-bg:#171329;--player-glow:#554078;--player-accent:#d6c7ff}
+.player-screen[data-player-theme="spectrum"]{--player-bg:#10151c;--player-glow:#194b46;--player-accent:#67f0b0}
+.player-screen[data-player-theme="heartbeat"]{--player-bg:#260f18;--player-glow:#72233e;--player-accent:#ff6684}
+.player-screen[data-player-theme="default"] .player-art.has-artwork,
+.player-screen[data-player-theme="vinyl"] .player-art.has-artwork,
+.player-screen[data-player-theme="cd"] .player-art.has-artwork{border-radius:50%!important;border:7px solid #a99a78;box-shadow:0 0 0 2px #ffffff44,0 20px 45px #000b!important}
+.player-screen[data-player-theme="default"].is-playing .player-art.has-artwork,
+.player-screen[data-player-theme="vinyl"].is-playing .player-art.has-artwork,
+.player-screen[data-player-theme="cd"].is-playing .player-art.has-artwork{animation:nexaDisc 5s linear infinite!important}
+.player-screen[data-player-theme="cassette"] .player-art.has-artwork{border-radius:16px!important;border:8px solid #91a8bb;box-shadow:inset 0 0 0 4px #172636,0 20px 45px #000b!important}
+.player-screen[data-player-theme="cassette"] .player-art.has-artwork::after{display:block!important;content:"";position:absolute;z-index:3;left:12%;right:12%;bottom:12%;height:34%;border:4px solid #d4e0e9;border-radius:9px;background:radial-gradient(circle at 25% 50%,#07101a 0 18%,#bdcbd6 19% 23%,#1b2a39 24% 33%,transparent 34%),radial-gradient(circle at 75% 50%,#07101a 0 18%,#bdcbd6 19% 23%,#1b2a39 24% 33%,transparent 34%);pointer-events:none}
+.player-screen[data-player-theme="bubble"] .player-art.has-artwork{border-radius:50%!important;box-shadow:inset 0 0 30px #bfffff77,0 20px 45px #000b!important}
+.player-screen[data-player-theme="bubble"] .player-art.has-artwork::after{display:block!important;content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;background:radial-gradient(circle at 22% 25%,#ffffff99 0 2%,transparent 5%),radial-gradient(circle at 72% 35%,#ffffff88 0 3%,transparent 7%),radial-gradient(circle at 62% 78%,#ffffff88 0 2%,transparent 6%);pointer-events:none}
+.player-screen[data-player-theme="spectrum"] .player-art.has-artwork{border-radius:18px!important}
+.player-screen[data-player-theme="spectrum"] .player-art.has-artwork::after{display:block!important;content:"";position:absolute;z-index:3;inset:12% 7%;background:repeating-linear-gradient(90deg,#55e6a7 0 5px,transparent 5px 11px,#4c9cff 11px 16px,transparent 16px 22px);mask-image:linear-gradient(0deg,transparent,#000 20% 80%,transparent);pointer-events:none}
+.player-screen[data-player-theme="spectrum"].is-playing .player-art.has-artwork::after{animation:nexaSpectrum .6s ease-in-out infinite alternate}
+.player-screen[data-player-theme="heartbeat"] .player-art.has-artwork{border-radius:50%!important;box-shadow:0 0 0 9px #ff668422,0 0 40px #ff668455!important}
+.player-screen[data-player-theme="heartbeat"].is-playing .player-art.has-artwork{animation:nexaHeart 1.15s ease-in-out infinite!important}
