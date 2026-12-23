@@ -2266,3 +2266,116 @@ input:focus-visible {
 }
 
 .search-close-btn:active { background: var(--surface); color: var(--text); }
+
+
+/* =========================================================
+   NEXA PLAYER — COMPACT DENSITY / MORE HOME CONTENT
+   Keeps player controls comfortable while tightening app UI.
+========================================================= */
+:root { --radius: 16px; }
+.app {
+  padding: calc(env(safe-area-inset-top) + 10px) 14px 150px;
+}
+.header { gap: 8px; margin-bottom: 14px; }
+.brand { gap: 9px; }
+.brand-icon {
+  width: 48px; height: 48px; border-radius: 14px;
+  font-size: 28px;
+}
+.brand h1 { font-size: clamp(19px,5vw,24px); letter-spacing: -.7px; }
+.brand p { margin-top: 2px; font-size: 10px; }
+.icon-btn { width: 40px; height: 40px; border-radius: 12px; font-size: 21px; }
+.search-area { margin-bottom: 13px; }
+.search-box { height: 46px; gap: 8px; padding: 0 12px; border-radius: 13px; }
+.search-box::before { font-size: 25px; }
+.search-box input { font-size: 13px; }
+.search-close-btn { width: 30px; height: 30px; flex-basis: 30px; font-size: 22px; }
+
+.welcome {
+  min-height: 132px; padding: 15px 16px; margin-bottom: 13px;
+  border-radius: 19px;
+}
+.welcome-label { margin-bottom: 7px; font-size: 9px; letter-spacing: 1px; }
+.welcome h2 { font-size: clamp(21px,5.5vw,27px); line-height: 1.12; letter-spacing: -.8px; }
+.welcome p { margin-top: 7px; font-size: 11px; line-height: 1.35; }
+.welcome-art { right: 12px; font-size: 82px; }
+
+.quick-actions { gap: 9px; margin-bottom: 19px; }
+.action-card {
+  min-height: 76px; gap: 9px; padding: 10px;
+  border-radius: 16px;
+}
+.action-icon { width: 39px; height: 39px; border-radius: 12px; font-size: 21px; }
+.action-card h3 { font-size: 13px; }
+.action-card p { margin-top: 3px; font-size: 9px; }
+.action-card::after { top: 7px; right: 9px; font-size: 20px; }
+
+.section { margin-bottom: 18px; }
+.section-heading { gap: 8px; margin-bottom: 10px; }
+.section-subtitle { margin-bottom: 3px; font-size: 9px; letter-spacing: 1px; }
+.section-heading h2 { font-size: 19px; letter-spacing: -.4px; }
+.section-heading button { padding: 6px 0 6px 6px; font-size: 11px; }
+.library-grid { gap: 8px; }
+.library-item {
+  min-height: 66px; gap: 9px; padding: 9px;
+  border-radius: 14px;
+}
+.library-item h3 { font-size: 12px; }
+.library-item p { margin-top: 3px; font-size: 9px; }
+.library-item .music-icon,
+.library-item .video-icon,
+.library-item .favorite-icon,
+.library-item .recent-icon {
+  width: 38px; height: 38px; border-radius: 11px; font-size: 19px;
+}
+.empty-state { min-height: 112px; padding: 14px; border-radius: 15px; }
+.empty-icon { margin-bottom: 5px; font-size: 27px; }
+.empty-state h3 { font-size: 13px; }
+.empty-state p { margin-top: 4px; font-size: 10px; line-height: 1.4; }
+.primary-btn { min-height: 36px; padding: 0 13px; margin-top: 9px; border-radius: 11px; font-size: 11px; }
+
+.media-list { gap: 7px; }
+.media-item { gap: 9px; padding: 9px; border-radius: 13px; }
+.media-cover { width: 40px; height: 40px; border-radius: 11px; font-size: 19px; }
+.media-details h4 { font-size: 12px; }
+.media-details p { margin-top: 3px; font-size: 9px; }
+.media-play { width: 34px; height: 34px; }
+
+.page-view { padding: 5px 0 22px; min-height: 40vh; }
+.page-title { font-size: 21px; margin: 4px 0; }
+.page-subtitle { font-size: 11px; margin-bottom: 13px; line-height: 1.45; }
+.page-actions { gap: 7px; margin: 10px 0 14px; }
+.page-actions button { min-height: 36px; padding: 8px 11px; border-radius: 10px; font-size: 11px; }
+.page-empty { padding: 22px 12px; border-radius: 14px; font-size: 12px; }
+.page-empty strong { font-size: 14px; }
+.settings-list { border-radius: 14px; }
+.setting-row { min-height: 54px; padding: 11px 12px; gap: 9px; }
+.setting-row strong { font-size: 12px; }
+.setting-row small { margin-top: 3px; font-size: 10px; }
+.setting-row input { width: 20px; height: 20px; }
+
+.mini-player {
+  left: 10px; right: 10px; bottom: calc(66px + env(safe-area-inset-bottom));
+  min-height: 64px; gap: 7px; padding: 8px; border-radius: 16px;
+}
+.mini-cover { width: 42px; height: 42px; border-radius: 12px; font-size: 21px; }
+.mini-info h4, #nowPlayingTitle { font-size: 11px; }
+.mini-info p, #nowPlayingArtist { margin-top: 3px; font-size: 9px; }
+.mini-player > button.player-control { width: 31px; height: 36px; flex-basis: 31px; font-size: 14px; }
+.mini-player > button#playPauseBtn { width: 40px; height: 40px; flex-basis: 40px; font-size: 16px; }
+.bottom-nav {
+  min-height: calc(60px + env(safe-area-inset-bottom));
+  gap: 1px; padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
+}
+.nav-item { min-height: 48px; gap: 3px; border-radius: 10px; font-size: 9px; }
+.nav-item span { font-size: 19px; }
+
+@media (max-width: 360px) {
+  .app { padding-left: 11px; padding-right: 11px; }
+  .welcome { min-height: 122px; padding: 13px; }
+  .action-card { min-height: 70px; padding: 8px; gap: 7px; }
+  .action-icon { width: 34px; height: 34px; }
+  .library-item { min-height: 61px; padding: 7px; gap: 7px; }
+  .library-item .music-icon, .library-item .video-icon,
+  .library-item .favorite-icon, .library-item .recent-icon { width: 34px; height: 34px; }
+}
