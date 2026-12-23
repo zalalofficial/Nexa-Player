@@ -606,3 +606,162 @@
   border-color: rgba(255,255,255,.1) !important;
   color: #e9f3ed !important;
 }
+
+
+
+/* =========================================================
+   NEXA PREMIUM CONTRAST PASS — HOME + PLAYLISTS (DARK/LIGHT)
+   ========================================================= */
+.action-card {
+  min-height: 82px;
+  border-width: 1px;
+  box-shadow: 0 7px 20px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.07);
+}
+.music-card {
+  background: linear-gradient(135deg,#123d29 0%,#10291e 65%,#0c1d15 100%);
+  border-color: rgba(45,225,143,.28);
+}
+.video-card {
+  background: linear-gradient(135deg,#292347 0%,#1d1b35 65%,#151528 100%);
+  border-color: rgba(177,151,255,.28);
+}
+.music-card .action-icon {
+  background: linear-gradient(145deg,rgba(41,231,145,.22),rgba(16,119,72,.22));
+  border: 1px solid rgba(77,239,164,.22);
+  color: #70f0b0;
+}
+.video-card .action-icon {
+  background: linear-gradient(145deg,rgba(184,155,255,.23),rgba(94,75,160,.2));
+  border: 1px solid rgba(190,166,255,.25);
+  color: #c8b4ff;
+}
+.action-card h3 { color:#f6fff9; font-weight:850; }
+.action-card p { color:#b7c9be; }
+.action-card::after { color:rgba(255,255,255,.7); }
+.action-card:focus-visible { outline:2px solid var(--green); outline-offset:3px; }
+
+:root[data-theme="light"] .action-card {
+  box-shadow:0 8px 22px rgba(25,48,34,.10),inset 0 1px 0 rgba(255,255,255,.8);
+}
+:root[data-theme="light"] .music-card {
+  background:linear-gradient(135deg,#e2f8eb 0%,#d2f0df 100%);
+  border-color:#9bd8b4;
+}
+:root[data-theme="light"] .video-card {
+  background:linear-gradient(135deg,#f0eaff 0%,#e5ddfb 100%);
+  border-color:#c2b2ef;
+}
+:root[data-theme="light"] .music-card .action-icon {
+  background:linear-gradient(145deg,#c4f1d5,#e7faee);
+  border-color:#a7dfbd;
+  color:#087a46;
+}
+:root[data-theme="light"] .video-card .action-icon {
+  background:linear-gradient(145deg,#dcd0ff,#f0ebff);
+  border-color:#c6b6f2;
+  color:#6242a8;
+}
+:root[data-theme="light"] .action-card h3 { color:#173b29; }
+:root[data-theme="light"] .action-card p { color:#496b57; }
+:root[data-theme="light"] .action-card::after { color:#496b57; }
+:root[data-theme="light"] .action-card:active { border-color:#239b60; }
+
+/* Playlist page: stronger contrast over the injected legacy component styles. */
+.nexa-playlist-card {
+  border:1px solid rgba(105,190,143,.22) !important;
+  border-radius:19px !important;
+  background:linear-gradient(145deg,#172b20,#101a15 75%) !important;
+  box-shadow:0 10px 25px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.045) !important;
+}
+.nexa-playlist-info h3 { color:#f5fff8 !important; }
+.nexa-playlist-info p { color:#b4c8bb !important; opacity:1 !important; }
+.nexa-playlist-summary .nexa-playlist-stat {
+  border-color:rgba(69,220,139,.2) !important;
+  background:linear-gradient(135deg,rgba(25,212,123,.16),rgba(255,255,255,.035)) !important;
+}
+.nexa-playlist-stat strong { color:#72edaf !important; }
+.nexa-playlist-stat small { color:#b3c3b9 !important; }
+.nexa-playlist-search,.nexa-playlist-sort {
+  border:1px solid rgba(160,190,172,.22) !important;
+  background:#17251d !important;
+  color:#f2fff7 !important;
+}
+.nexa-playlist-search::placeholder { color:#a4b6aa !important; }
+.nexa-playlist-more,.nexa-track-more {
+  border-color:rgba(190,215,199,.22) !important;
+  background:rgba(255,255,255,.09) !important;
+  color:#f0fff6 !important;
+}
+.nexa-playlist-track {
+  border-color:rgba(180,210,190,.12) !important;
+  background:rgba(4,12,8,.35) !important;
+}
+.nexa-playlist-track-name { color:#eaf6ee !important; }
+.nexa-playlist-track-number { color:#91c5a5 !important; }
+.nexa-playlist-actions button {
+  border-color:rgba(160,205,177,.18) !important;
+  background:rgba(255,255,255,.07) !important;
+  color:#e3f5e9 !important;
+}
+.nexa-playlist-actions button:first-child {
+  background:rgba(25,212,123,.18) !important;
+  color:#79efb4 !important;
+}
+.nexa-playlist-empty,.nexa-playlist-empty-page {
+  color:#b8c9bf !important;
+  border-color:rgba(130,190,151,.25) !important;
+}
+.nexa-playlist-create {
+  background:linear-gradient(110deg,#39e89a,#12ad68) !important;
+  color:#062315 !important;
+  box-shadow:0 8px 22px rgba(12,180,102,.22) !important;
+}
+
+:root[data-theme="light"] .nexa-playlist-card {
+  border-color:#c9dfd0 !important;
+  background:linear-gradient(145deg,#ffffff,#f2f8f4) !important;
+  box-shadow:0 9px 22px rgba(33,67,45,.09) !important;
+}
+:root[data-theme="light"] .nexa-playlist-info h3 { color:#183b28 !important; }
+:root[data-theme="light"] .nexa-playlist-info p { color:#5b7163 !important; }
+:root[data-theme="light"] .nexa-playlist-summary .nexa-playlist-stat {
+  border-color:#c8e5d2 !important;
+  background:linear-gradient(135deg,#e5f7ec,#f6fbf7) !important;
+}
+:root[data-theme="light"] .nexa-playlist-stat strong { color:#087c49 !important; }
+:root[data-theme="light"] .nexa-playlist-stat small { color:#587363 !important; }
+:root[data-theme="light"] .nexa-playlist-search,
+:root[data-theme="light"] .nexa-playlist-sort {
+  border-color:#c8d9cd !important;
+  background:#fff !important;
+  color:#203b2b !important;
+}
+:root[data-theme="light"] .nexa-playlist-search::placeholder { color:#829187 !important; }
+:root[data-theme="light"] .nexa-playlist-more,
+:root[data-theme="light"] .nexa-track-more {
+  border-color:#cbdccf !important;
+  background:#edf5ef !important;
+  color:#31533e !important;
+}
+:root[data-theme="light"] .nexa-playlist-track {
+  border-color:#dce9df !important;
+  background:#f3f8f4 !important;
+}
+:root[data-theme="light"] .nexa-playlist-track-name { color:#263d2e !important; }
+:root[data-theme="light"] .nexa-playlist-track-number { color:#688574 !important; }
+:root[data-theme="light"] .nexa-playlist-actions button {
+  border-color:#d2e2d6 !important;
+  background:#edf5ef !important;
+  color:#31513d !important;
+}
+:root[data-theme="light"] .nexa-playlist-actions button:first-child {
+  border-color:#b8e0c7 !important;
+  background:#dff5e7 !important;
+  color:#087b48 !important;
+}
+:root[data-theme="light"] .nexa-playlist-empty,
+:root[data-theme="light"] .nexa-playlist-empty-page {
+  border-color:#c8dfd0 !important;
+  background:#f5faf6 !important;
+  color:#5d7465 !important;
+}
