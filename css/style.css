@@ -2462,3 +2462,13 @@ input, textarea, [contenteditable="true"], [contenteditable=""] {
   user-select: text !important;
   -webkit-touch-callout: default !important;
 }
+
+
+/* Mini-player must sit fully above the bottom navigation and accept vertical gestures. */
+.mini-player {
+  z-index: 95;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+.bottom-nav { z-index: 90; }
