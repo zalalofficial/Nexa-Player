@@ -976,6 +976,31 @@ private void scanMedia(PluginCall call, boolean audio) {
     public void setMediaVolume(PluginCall call){double v=call.getData().optDouble("level",.5);AudioManager m=(AudioManager)getContext().getSystemService(Context.AUDIO_SERVICE);if(m==null){call.reject("Audio service unavailable");return;}int max=Math.max(1,m.getStreamMaxVolume(AudioManager.STREAM_MUSIC));m.setStreamVolume(AudioManager.STREAM_MUSIC,(int)Math.round(Math.max(0,Math.min(1,v))*max),0);call.resolve();}
 
     @PluginMethod
+    public void getAppVersion(PluginCall call) {
+        try {
+            android.content.pm.PackageInfo info;
+            if (Build.VERSION.SDK_INT >= 33) {
+                info = getContext().getPackageManager().getPackageInfo(
+                    getContext().getPackageName(),
+                    android.content.pm.PackageManager.PackageInfoFlags.of(0)
+                );
+            } else {
+                info = getContext().getPackageManager().getPackageInfo(
+                    getContext().getPackageName(), 0
+                );
+            }
+            JSObject result = new JSObject();
+            result.put("versionName", info.versionName == null ? "" : info.versionName);
+            result.put("versionCode", Build.VERSION.SDK_INT >= 28
+                ? info.getLongVersionCode()
+                : info.versionCode);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Could not read installed app version", error);
+        }
+    }
+
+    @PluginMethod
     public void getMediaFile(PluginCall call) {
         String uriString = call.getString("uri");
 
