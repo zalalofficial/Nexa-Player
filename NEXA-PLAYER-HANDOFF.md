@@ -302,7 +302,11 @@ Updated on `main`.
 - Added native notification queue synchronization for tracks with Android content URIs. The queue and current index are saved in native preferences; when the app task has been dismissed, notification Next / Previous switches the native MediaPlayer track and keeps playback running.
 
 ### Validation / status
-- JavaScript syntax, CSS brace balance and Java source structure checks to be run after the update.
+- JavaScript syntax parse: PASS.
+- CSS brace balance: PASS.
+- Native Java source brace balance: PASS for both service and plugin.
+- Static presence checks: PASS for theme toggle, mini-player pointer capture and native notification queue bridge.
+- Android Gradle compilation and device runtime: NOT YET TESTED.
 - Device runtime tests are still required, especially Light Mode appearance, mini-player swipe on Android WebView, and notification Next / Previous after swiping the app from Recents.
 - Notification queue switching requires tracks in the queue to have valid native content URIs and readable Android media permissions.
 - APK build has NOT been started. The workflow remains manual-only; wait for Acode Preview review and explicit build approval.
