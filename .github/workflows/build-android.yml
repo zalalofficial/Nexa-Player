@@ -446,6 +446,33 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
 
+      # Gradle's generated debug signing key was not the cached key.
+      # Re-sign the final APK explicitly with the persistent cached keystore,
+      # then verify that the APK certificate exactly matches that keystore.
+      - name: Sign APK with Persistent Nexa Signing Key
+        working-directory: android
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" sign \
+            --ks "$HOME/.android/debug.keystore" \
+            --ks-key-alias androiddebugkey \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out "$APK.stable" \
+            "$APK"
+          mv "$APK.stable" "$APK"
+          EXPECTED="$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | sha256sum | awk '{print toupper($1)}')"
+          ACTUAL="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {gsub(":", "", $2); print toupper($2)}')"
+          echo "Expected signing certificate: $EXPECTED"
+          echo "Actual APK signing certificate: $ACTUAL"
+          test -n "$ACTUAL"
+          test "$EXPECTED" = "$ACTUAL"
+          echo "APK signature verified against the persistent Nexa signing key."
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
