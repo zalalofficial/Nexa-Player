@@ -125,7 +125,8 @@ public class MediaPlaybackService extends Service {
                 getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                     .putString(KEY_URI, sourceUri)
                     .putString(KEY_TITLE, title)
-                    .putString(KEY_ARTIST, artist).apply();
+                    .putString(KEY_ARTIST, artist)
+                    .putBoolean(KEY_PLAYING, false).apply();
                 prepareNativePlayer(sourceUri);
                 updateMetadata();
             } else if (ACTION_QUEUE.equals(action)) {
@@ -174,6 +175,9 @@ public class MediaPlaybackService extends Service {
             }
         }
         startForeground(NOTIFICATION_ID, buildNotification());
+        Intent widgetRefresh = new Intent(this, NexaPlayerWidgetProvider.class);
+        widgetRefresh.setAction(ACTION_WIDGET_REFRESH);
+        sendBroadcast(widgetRefresh);
         return START_STICKY;
     }
 
