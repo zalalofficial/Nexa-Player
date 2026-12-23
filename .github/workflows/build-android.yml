@@ -74,11 +74,34 @@ jobs:
           path: ~/.android/debug.keystore
           key: nexa-player-debug-keystore-v1
 
+      # Optional long-term repository secret takes priority over the cache.
+      # Configure NEXA_KEYSTORE_BASE64, NEXA_KEYSTORE_PASSWORD,
+      # NEXA_KEY_ALIAS and NEXA_KEY_PASSWORD in GitHub Actions Secrets.
+      - name: Import Permanent Nexa Signing Key
+        env:
+          NEXA_KEYSTORE_BASE64: ${{ secrets.NEXA_KEYSTORE_BASE64 }}
+          NEXA_KEYSTORE_PASSWORD: ${{ secrets.NEXA_KEYSTORE_PASSWORD }}
+          NEXA_KEY_ALIAS: ${{ secrets.NEXA_KEY_ALIAS }}
+          NEXA_KEY_PASSWORD: ${{ secrets.NEXA_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          if [ -n "${NEXA_KEYSTORE_BASE64:-}" ]; then
+            printf '%s' "$NEXA_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+            test -s "$HOME/.android/debug.keystore"
+            echo "Permanent repository signing key imported."
+          else
+            echo "No permanent keystore secret configured; using the persistent Actions cache key."
+          fi
+          echo "NEXA_KEYSTORE_PASSWORD=${NEXA_KEYSTORE_PASSWORD:-android}" >> "$GITHUB_ENV"
+          echo "NEXA_KEY_ALIAS=${NEXA_KEY_ALIAS:-androiddebugkey}" >> "$GITHUB_ENV"
+          echo "NEXA_KEY_PASSWORD=${NEXA_KEY_PASSWORD:-android}" >> "$GITHUB_ENV"
+
       - name: Verify Stable Android Debug Signing Key
         run: |
           test -s "$HOME/.android/debug.keystore"
           keytool -list -keystore "$HOME/.android/debug.keystore" \
-            -storepass android -alias androiddebugkey
+            -storepass "$NEXA_KEYSTORE_PASSWORD" -alias "$NEXA_KEY_ALIAS"
 
       - name: Set Android Version Code
         env:
@@ -459,13 +482,13 @@ jobs:
           test -x "$APKSIGNER"
           "$APKSIGNER" sign \
             --ks "$HOME/.android/debug.keystore" \
-            --ks-key-alias androiddebugkey \
-            --ks-pass pass:android \
-            --key-pass pass:android \
+            --ks-key-alias "$NEXA_KEY_ALIAS" \
+            --ks-pass "pass:$NEXA_KEYSTORE_PASSWORD" \
+            --key-pass "pass:$NEXA_KEY_PASSWORD" \
             --out "$APK.stable" \
             "$APK"
           mv "$APK.stable" "$APK"
-          EXPECTED="$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | sha256sum | awk '{print toupper($1)}')"
+          EXPECTED="$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -storepass "$NEXA_KEYSTORE_PASSWORD" -alias "$NEXA_KEY_ALIAS" | sha256sum | awk '{print toupper($1)}')"
           ACTUAL="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {gsub(":", "", $2); print toupper($2)}')"
           echo "Expected signing certificate: $EXPECTED"
           echo "Actual APK signing certificate: $ACTUAL"
