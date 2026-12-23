@@ -294,3 +294,188 @@ button:active, .nav-item:active, .library-item:active, .action-card:active {
 .player-screen[data-player-theme="spectrum"].is-playing .player-art.has-artwork::after{animation:nexaSpectrum .6s ease-in-out infinite alternate}
 .player-screen[data-player-theme="heartbeat"] .player-art.has-artwork{border-radius:50%!important;box-shadow:0 0 0 9px #ff668422,0 0 40px #ff668455!important}
 .player-screen[data-player-theme="heartbeat"].is-playing .player-art.has-artwork{animation:nexaHeart 1.15s ease-in-out infinite!important}
+
+
+
+/* =========================================================
+   NEXA PLAYER — PREMIUM PLAYER SURFACE + LIGHT APPEARANCE
+   ========================================================= */
+.player-screen {
+  --player-panel:rgba(255,255,255,.075);
+  --player-panel-border:rgba(255,255,255,.13);
+  --player-copy:#f7fff9;
+  --player-secondary:#b7c8bd;
+}
+.player-screen .player-top span {
+  color:var(--player-secondary);
+  letter-spacing:2px;
+  font-size:10px;
+}
+.player-screen .player-top button {
+  border:1px solid var(--player-panel-border);
+  background:var(--player-panel);
+  color:var(--player-copy);
+  box-shadow:0 5px 16px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.08);
+  backdrop-filter:blur(12px);
+}
+.player-screen .player-art {
+  border:1px solid rgba(255,255,255,.22);
+  box-shadow:0 25px 60px rgba(0,0,0,.32),0 0 38px var(--player-accent-soft),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.player-screen .player-art.has-artwork {
+  overflow:hidden;
+  background:#101713;
+}
+.player-screen .player-art.has-artwork img {
+  width:100%;
+  height:100%;
+  display:block;
+  object-fit:cover;
+  border-radius:inherit;
+}
+.player-screen .player-track h2 {
+  color:var(--player-copy);
+  letter-spacing:-.45px;
+  text-shadow:0 2px 12px rgba(0,0,0,.16);
+}
+.player-screen .player-track p { color:var(--player-secondary); }
+.player-screen .seek-wrap input {
+  height:7px;
+  border:0;
+  border-radius:99px;
+  background:rgba(255,255,255,.19);
+  accent-color:var(--player-accent);
+  filter:drop-shadow(0 2px 5px rgba(0,0,0,.15));
+}
+.player-screen .time-row { color:var(--player-secondary); }
+.player-screen .player-controls {
+  max-width:390px;
+  gap:clamp(9px,3vw,20px);
+  margin-top:24px;
+}
+.player-screen .player-controls button {
+  width:58px;
+  height:58px;
+  border:1px solid var(--player-panel-border);
+  background:var(--player-panel);
+  color:var(--player-copy);
+  box-shadow:0 7px 18px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.08);
+  backdrop-filter:blur(10px);
+}
+.player-screen .player-controls button:first-child,
+.player-screen .player-controls button:last-child {
+  background:var(--player-panel);
+  font-size:23px;
+}
+.player-screen .player-controls .big-play {
+  width:76px;
+  height:76px;
+  border:1px solid color-mix(in srgb,var(--player-accent) 55%,white);
+  background:linear-gradient(145deg,color-mix(in srgb,var(--player-accent) 80%,white),var(--player-accent));
+  color:#08150e;
+  box-shadow:0 10px 28px var(--player-accent-soft),inset 0 2px 2px rgba(255,255,255,.5);
+}
+.player-screen .player-extra {
+  max-width:360px;
+  gap:clamp(10px,4vw,22px);
+  padding-top:16px;
+}
+.player-screen .player-extra button {
+  width:48px;
+  height:48px;
+  border:1px solid var(--player-panel-border);
+  background:var(--player-panel);
+  color:var(--player-secondary);
+  box-shadow:0 5px 15px rgba(0,0,0,.1);
+}
+.player-screen .player-extra button.on {
+  border-color:var(--player-accent);
+  background:var(--player-accent-soft);
+  color:var(--player-accent);
+}
+.player-screen .player-extra #fullFav.on {
+  border-color:rgba(255,110,145,.38);
+  background:rgba(255,110,145,.16);
+  color:#ff86a6;
+}
+.player-screen button { -webkit-tap-highlight-color:transparent; }
+.player-screen button:active { transform:scale(.93); }
+
+/* In Light Mode the app's audio player follows the chosen appearance,
+   while retaining each selected theme's accent color and animation. */
+:root[data-theme="light"] .player-screen {
+  --player-copy:#172b20;
+  --player-secondary:#5c7164;
+  --player-panel:rgba(255,255,255,.78);
+  --player-panel-border:rgba(43,91,60,.16);
+  background:
+    radial-gradient(ellipse at 50% 12%,color-mix(in srgb,var(--player-glow) 15%,transparent) 0%,transparent 48%),
+    radial-gradient(ellipse at 50% 88%,color-mix(in srgb,var(--player-accent) 9%,transparent) 0%,transparent 45%),
+    #f3f7f4 !important;
+  color:#172b20;
+}
+:root[data-theme="light"] .player-screen .player-top span { color:#5e7566; }
+:root[data-theme="light"] .player-screen .player-top button {
+  color:#274333;
+  background:rgba(255,255,255,.82);
+  border-color:#d4e2d8;
+  box-shadow:0 5px 15px rgba(34,73,47,.08);
+}
+:root[data-theme="light"] .player-screen .player-art {
+  border-color:rgba(44,91,60,.18);
+  box-shadow:0 20px 45px rgba(36,70,47,.17),0 0 28px var(--player-accent-soft);
+}
+:root[data-theme="light"] .player-screen .player-art:not(.has-artwork) {
+  color:color-mix(in srgb,var(--player-accent) 78%,#183c29);
+}
+:root[data-theme="light"] .player-screen .player-track h2 {
+  color:#172b20;
+  text-shadow:none;
+}
+:root[data-theme="light"] .player-screen .player-track p,
+:root[data-theme="light"] .player-screen .time-row { color:#63786a; }
+:root[data-theme="light"] .player-screen .seek-wrap input { background:#d9e5dc; }
+:root[data-theme="light"] .player-screen .player-controls button {
+  color:#294534;
+  border-color:#d4e2d8;
+  background:rgba(255,255,255,.82);
+  box-shadow:0 6px 16px rgba(34,73,47,.09);
+}
+:root[data-theme="light"] .player-screen .player-controls .big-play {
+  color:#082416;
+  border-color:color-mix(in srgb,var(--player-accent) 35%,white);
+  box-shadow:0 9px 24px var(--player-accent-soft),inset 0 2px 2px rgba(255,255,255,.55);
+}
+:root[data-theme="light"] .player-screen .player-extra button {
+  color:#5d7465;
+  border-color:#d4e2d8;
+  background:rgba(255,255,255,.82);
+  box-shadow:0 5px 14px rgba(34,73,47,.07);
+}
+:root[data-theme="light"] .player-screen .player-extra button.on {
+  color:var(--player-accent);
+  border-color:color-mix(in srgb,var(--player-accent) 38%,white);
+  background:var(--player-accent-soft);
+}
+:root[data-theme="light"] .player-screen .player-extra #fullFav.on { color:#d9436d; }
+:root[data-theme="light"] .player-theme-panel {
+  background:#ffffff;
+  color:#1c3526;
+  border-color:#d5e3d9;
+  box-shadow:0 20px 60px rgba(30,60,40,.22);
+}
+:root[data-theme="light"] .player-theme-heading small { color:#65796b; }
+:root[data-theme="light"] .player-theme-close {
+  background:#edf4ef;
+  color:#294534;
+}
+:root[data-theme="light"] .player-theme-option {
+  border-color:#d7e4db;
+  background:#f5f9f6;
+  color:#294534;
+}
+:root[data-theme="light"] .player-theme-option.active {
+  border-color:#75c997;
+  background:#e4f6ea;
+  color:#087b48;
+}
