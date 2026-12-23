@@ -397,3 +397,10 @@ Updated on `main`.
 - Row subtitles display available artist, album, genre, and year values; missing metadata falls back to file size. Artwork remains the embedded artwork from the media file; no external network lookup or fabricated metadata.
 - Existing selected-track metadata loading, mini-player artwork, player artwork, Media Session and native notification metadata paths remain in place.
 - Static syntax/structure checks required; Android compile and device preview still pending.
+
+## Premium Dark/Light visual contrast update — 2026-12-23
+- `css/player-themes.css`: refined the audio player into a consistent premium surface: glass-style top controls, clearer track typography, refined seek bar, balanced transport buttons, emphasized primary Play button, and distinct extra-control states. In Light Mode the player now uses a bright neutral surface while retaining the selected theme's accent colors and artwork animations; the theme picker also receives a light palette.
+- `css/premium.css`: improved Music and Video home quick-action cards with stronger dark-mode separation and dedicated high-contrast pastel surfaces in Light Mode.
+- Playlist cards, statistics, search/sort fields, three-dot menus, track rows, and action buttons now have explicit high-contrast Dark and Light palettes. Overrides use high specificity/important declarations to supersede the playlist component's injected fixed-color styles.
+- No JavaScript behavior, playlist storage format, playback controls, themes, video gestures, compact layout, package ID, native code, launcher icon assets, or build workflow changed.
+- Static CSS brace-balance and selector-presence checks completed; Acode Preview, Android device runtime, and APK build remain pending. Do not start a build until the user reviews Preview and explicitly asks.
