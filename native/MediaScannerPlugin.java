@@ -976,6 +976,44 @@ private void scanMedia(PluginCall call, boolean audio) {
     public void setMediaVolume(PluginCall call){double v=call.getData().optDouble("level",.5);AudioManager m=(AudioManager)getContext().getSystemService(Context.AUDIO_SERVICE);if(m==null){call.reject("Audio service unavailable");return;}int max=Math.max(1,m.getStreamMaxVolume(AudioManager.STREAM_MUSIC));m.setStreamVolume(AudioManager.STREAM_MUSIC,(int)Math.round(Math.max(0,Math.min(1,v))*max),0);call.resolve();}
 
     @PluginMethod
+    public void downloadAppUpdate(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null || !(url.startsWith("https://github.com/") ||
+            url.startsWith("https://objects.githubusercontent.com/") ||
+            url.startsWith("https://release-assets.githubusercontent.com/"))) {
+            call.reject("Invalid APK download URL");
+            return;
+        }
+        try {
+            android.app.DownloadManager manager =
+                (android.app.DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+            if (manager == null) {
+                call.reject("Android Download Manager is unavailable");
+                return;
+            }
+            android.app.DownloadManager.Request request =
+                new android.app.DownloadManager.Request(Uri.parse(url));
+            request.setTitle("Nexa Player Update");
+            request.setDescription("নতুন Nexa Player APK ডাউনলোড হচ্ছে");
+            request.setMimeType("application/vnd.android.package-archive");
+            request.setNotificationVisibility(
+                android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+            );
+            request.setDestinationInExternalPublicDir(
+                android.os.Environment.DIRECTORY_DOWNLOADS, "Nexa-Player.apk"
+            );
+            request.setAllowedOverMetered(true);
+            request.setAllowedOverRoaming(false);
+            long downloadId = manager.enqueue(request);
+            JSObject result = new JSObject();
+            result.put("downloadId", downloadId);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Could not start APK download", error);
+        }
+    }
+
+    @PluginMethod
     public void getAppVersion(PluginCall call) {
         try {
             android.content.pm.PackageInfo info;
