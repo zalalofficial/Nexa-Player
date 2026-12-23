@@ -511,3 +511,59 @@
   background: #19d47b; color: #04170c; font-size: 10px; font-weight: 900;
 }
 .nexa-update-card.is-current .nexa-update-action { background: rgba(255,255,255,.1); color: var(--text,#f5f8f6); }
+
+
+/* Complete Light Mode coverage for Settings and Folder shortcut controls. */
+:root[data-theme="light"] .nexa-settings-section,
+:root[data-theme="light"] .nexa-setting-card,
+:root[data-theme="light"] .nexa-settings-note,
+:root[data-theme="light"] .nexa-settings-stats > div {
+  background: #ffffff !important;
+  border-color: #d7e4db !important;
+  color: #17241c !important;
+  box-shadow: 0 5px 18px rgba(25,55,35,.07);
+}
+:root[data-theme="light"] .nexa-settings-section-title strong,
+:root[data-theme="light"] .nexa-setting-card strong,
+:root[data-theme="light"] .nexa-settings-note strong,
+:root[data-theme="light"] .nexa-settings-stats strong,
+:root[data-theme="light"] .nexa-setting-row strong {
+  color: #17241c !important;
+}
+:root[data-theme="light"] .nexa-settings-section-title small,
+:root[data-theme="light"] .nexa-setting-card small,
+:root[data-theme="light"] .nexa-settings-note small,
+:root[data-theme="light"] .nexa-settings-stats small,
+:root[data-theme="light"] .nexa-setting-row small {
+  color: #68776d !important;
+}
+:root[data-theme="light"] .nexa-setting-row {
+  color: #17241c !important;
+  border-bottom-color: #e2ebe5 !important;
+  background: transparent !important;
+}
+:root[data-theme="light"] .nexa-folder-nav {
+  background: rgba(248,252,249,.97) !important;
+  border-bottom: 1px solid #d7e4db;
+}
+:root[data-theme="light"] .nexa-folder-nav button,
+:root[data-theme="light"] .nexa-folder-back {
+  color: #263b2e !important;
+  background: #ffffff !important;
+  border-color: #cbdccf !important;
+}
+:root[data-theme="light"] .nexa-folder-nav button.active {
+  color: #062013 !important;
+  background: #19d47b !important;
+  border-color: #19d47b !important;
+}
+:root[data-theme="light"] .nexa-folder-heading {
+  color: #1b3b29 !important;
+  background: #e7f5ec !important;
+}
+:root[data-theme="light"] .nexa-storage-folder {
+  color: #263b2e !important;
+  background: #ffffff !important;
+  border-color: #d7e4db !important;
+}
+:root[data-theme="light"] .nexa-storage-open { color: #263b2e !important; }
