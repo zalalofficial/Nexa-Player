@@ -641,6 +641,14 @@ async function restorePlaybackState() {
     audio.src = url;
     audio.load();
     syncMiniPlayerVisibility();
+    if (item.nativeUri && NativeMediaScanner?.setNativePlaybackSource) {
+      NativeMediaScanner.setNativePlaybackSource({
+        uri: item.nativeUri,
+        title: fileName(item),
+        artist: item.details?.artist || "Nexa Player",
+        album: item.details?.album || "Nexa Player"
+      }).catch(error => console.warn("Native audio preparation failed:", error));
+    }
 
     const restorePosition = () => {
       const duration = Number(audio.duration || 0);
