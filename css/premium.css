@@ -765,3 +765,192 @@
   background:#f5faf6 !important;
   color:#5d7465 !important;
 }
+
+
+/* =========================================================
+   PLAYING QUEUE — EXPLICIT DARK / LIGHT CONTRAST
+========================================================= */
+:root[data-theme="dark"] .player-screen .queue-panel {
+  color: #f4faf6 !important;
+  background: linear-gradient(155deg, #1a3024 0%, #101b15 100%) !important;
+  border: 1px solid rgba(119,235,171,.22) !important;
+  box-shadow: 0 18px 55px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.045) !important;
+}
+:root[data-theme="dark"] .player-screen .queue-panel h3 {
+  color: #f6fff9 !important;
+}
+:root[data-theme="dark"] .player-screen .queue-panel .queue-item,
+:root[data-theme="dark"] .player-screen .queue-panel .queue-item span,
+:root[data-theme="dark"] .player-screen .queue-panel .queue-item b {
+  color: #eaf5ee !important;
+  opacity: 1 !important;
+}
+:root[data-theme="dark"] .player-screen .queue-panel .queue-item {
+  border-bottom-color: rgba(255,255,255,.10) !important;
+}
+:root[data-theme="dark"] .player-screen .queue-panel .queue-item.current,
+:root[data-theme="dark"] .player-screen .queue-panel .queue-item.current span,
+:root[data-theme="dark"] .player-screen .queue-panel .queue-item.current b {
+  color: #55efa0 !important;
+}
+:root[data-theme="dark"] .player-screen .queue-panel .queue-close {
+  color: #f4fff8 !important;
+  background: rgba(255,255,255,.12) !important;
+}
+
+:root[data-theme="light"] .player-screen .queue-panel {
+  color: #17291e !important;
+  background: linear-gradient(155deg, #ffffff 0%, #edf6f0 100%) !important;
+  border: 1px solid #cfe2d5 !important;
+  box-shadow: 0 18px 45px rgba(28,65,42,.20) !important;
+}
+:root[data-theme="light"] .player-screen .queue-panel h3 {
+  color: #14291c !important;
+}
+:root[data-theme="light"] .player-screen .queue-panel .queue-item,
+:root[data-theme="light"] .player-screen .queue-panel .queue-item span,
+:root[data-theme="light"] .player-screen .queue-panel .queue-item b {
+  color: #263b2e !important;
+  opacity: 1 !important;
+}
+:root[data-theme="light"] .player-screen .queue-panel .queue-item {
+  border-bottom-color: #dce9df !important;
+}
+:root[data-theme="light"] .player-screen .queue-panel .queue-item.current,
+:root[data-theme="light"] .player-screen .queue-panel .queue-item.current span,
+:root[data-theme="light"] .player-screen .queue-panel .queue-item.current b {
+  color: #087b49 !important;
+}
+:root[data-theme="light"] .player-screen .queue-panel .queue-close {
+  color: #23412f !important;
+  background: #e4f1e8 !important;
+}
+
+/* =========================================================
+   VIDEO PLAYER — PREMIUM GLASS CONTROLS / COMPACT BUTTONS
+   CSS-only: playback and gesture logic remain untouched.
+========================================================= */
+.video-modal {
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(25,212,123,.09), transparent 52%),
+    #020403 !important;
+}
+.video-top-bar.nexa-video-top {
+  min-height: 54px !important;
+  padding: max(8px, env(safe-area-inset-top)) 13px 8px !important;
+  background: linear-gradient(180deg, rgba(3,9,6,.88), rgba(3,9,6,.30) 72%, transparent) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.video-top-bar .close-video,
+.video-top-bar .video-window-btn {
+  width: 37px !important;
+  height: 37px !important;
+  border: 1px solid rgba(255,255,255,.20) !important;
+  background: rgba(20,31,25,.78) !important;
+  color: #f5fff8 !important;
+  font-size: 16px !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.08) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+/* Keep the Lock control precisely centered in the top toolbar. */
+.video-top-bar.nexa-video-top .video-lock-btn {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  z-index: 35 !important;
+  transform: translate(-50%, -50%) !important;
+}
+.video-top-bar.nexa-video-top .video-lock-btn:active {
+  transform: translate(-50%, -50%) scale(.92) !important;
+}
+.video-window-actions {
+  gap: 7px !important;
+}
+.video-controls.nexa-video-bottom {
+  padding: 14px 13px max(13px, env(safe-area-inset-bottom)) !important;
+  border: 1px solid rgba(255,255,255,.10);
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0 !important;
+  background: linear-gradient(180deg, rgba(4,10,7,.16), rgba(4,10,7,.88) 20%, rgba(3,8,5,.97)) !important;
+  box-shadow: 0 -12px 35px rgba(0,0,0,.18);
+  backdrop-filter: blur(13px);
+  -webkit-backdrop-filter: blur(13px);
+}
+.video-controls.nexa-video-bottom .video-title {
+  margin-bottom: 9px !important;
+  color: #f5fff8 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  letter-spacing: .15px;
+}
+.video-control-buttons {
+  gap: 7px !important;
+  margin: 7px 0 9px !important;
+}
+.video-control-buttons button {
+  flex: 1 1 0;
+  min-width: 0 !important;
+  min-height: 39px !important;
+  height: 39px !important;
+  padding: 0 5px !important;
+  border: 1px solid rgba(255,255,255,.15) !important;
+  border-radius: 12px !important;
+  background: linear-gradient(145deg, rgba(49,64,55,.92), rgba(23,34,27,.96)) !important;
+  color: #effaf3 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,.20), inset 0 1px 0 rgba(255,255,255,.07) !important;
+}
+.video-control-buttons #videoPlayPause {
+  flex: 0 0 46px;
+  min-width: 46px !important;
+  min-height: 43px !important;
+  height: 43px !important;
+  border: 1px solid rgba(119,255,183,.65) !important;
+  border-radius: 14px !important;
+  background: linear-gradient(145deg, #42e99a, #12b96b) !important;
+  color: #062415 !important;
+  font-size: 18px !important;
+  box-shadow: 0 6px 18px rgba(25,212,123,.26), inset 0 1px 0 rgba(255,255,255,.35) !important;
+}
+.video-control-buttons button:active {
+  transform: scale(.94) !important;
+}
+.video-controls.nexa-video-bottom input[type="range"] {
+  min-height: 20px !important;
+  height: 20px;
+  margin: 7px 0 5px;
+  accent-color: #35e895;
+}
+.video-controls.nexa-video-bottom .video-time-row {
+  color: rgba(239,250,243,.78) !important;
+  font-size: 10px !important;
+}
+@media (max-width: 380px) {
+  .video-control-buttons { gap: 5px !important; }
+  .video-control-buttons button {
+    min-height: 36px !important;
+    height: 36px !important;
+    padding: 0 3px !important;
+    font-size: 11px !important;
+    border-radius: 10px !important;
+  }
+  .video-control-buttons #videoPlayPause {
+    flex-basis: 42px;
+    min-width: 42px !important;
+    min-height: 40px !important;
+    height: 40px !important;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .video-top-bar.nexa-video-top { min-height: 40px !important; }
+  .video-top-bar .close-video,
+  .video-top-bar .video-window-btn { width: 32px !important; height: 32px !important; }
+  .video-controls.nexa-video-bottom { padding: 5px 12px calc(5px + env(safe-area-inset-bottom)) !important; }
+  .video-controls.nexa-video-bottom .video-title { margin: 0 0 3px !important; font-size: 10px !important; }
+  .video-control-buttons { margin: 3px 0 !important; gap: 5px !important; }
+  .video-control-buttons button { min-height: 30px !important; height: 30px !important; }
+  .video-control-buttons #videoPlayPause { min-height: 34px !important; height: 34px !important; }
+}
