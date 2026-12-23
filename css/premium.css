@@ -567,3 +567,42 @@
   border-color: #d7e4db !important;
 }
 :root[data-theme="light"] .nexa-storage-open { color: #263b2e !important; }
+
+
+/* Explicit Dark Mode palette for generated Settings cards and folder shortcuts. */
+:root[data-theme="dark"] .nexa-settings-section,
+:root[data-theme="dark"] .nexa-setting-card {
+  background: linear-gradient(150deg, #16251c, #0b130e) !important;
+  border-color: rgba(255,255,255,.09) !important;
+  color: #f3f8f4 !important;
+}
+:root[data-theme="dark"] .nexa-settings-section-title strong,
+:root[data-theme="dark"] .nexa-setting-card strong,
+:root[data-theme="dark"] .nexa-setting-row strong { color: #f3f8f4 !important; }
+:root[data-theme="dark"] .nexa-settings-section-title small,
+:root[data-theme="dark"] .nexa-setting-card small,
+:root[data-theme="dark"] .nexa-setting-row small { color: #8fa095 !important; }
+:root[data-theme="dark"] .nexa-folder-nav {
+  background: rgba(8,13,11,.96) !important;
+  border-bottom-color: rgba(255,255,255,.08) !important;
+}
+:root[data-theme="dark"] .nexa-folder-nav button,
+:root[data-theme="dark"] .nexa-folder-back {
+  background: #1b2922 !important;
+  color: #e9f3ed !important;
+  border-color: rgba(255,255,255,.12) !important;
+}
+:root[data-theme="dark"] .nexa-folder-nav button.active {
+  background: #19d47b !important;
+  color: #062013 !important;
+  border-color: #19d47b !important;
+}
+:root[data-theme="dark"] .nexa-folder-heading {
+  background: rgba(25,212,123,.09) !important;
+  color: #e9f3ed !important;
+}
+:root[data-theme="dark"] .nexa-storage-folder {
+  background: rgba(255,255,255,.035) !important;
+  border-color: rgba(255,255,255,.1) !important;
+  color: #e9f3ed !important;
+}
