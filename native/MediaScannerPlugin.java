@@ -715,6 +715,23 @@ private void scanMedia(PluginCall call, boolean audio) {
     }
 
     @PluginMethod
+    public void setNativePlaybackQueue(PluginCall call) {
+        String queue = call.getString("queue", "[]");
+        int index = call.getInt("index", -1);
+        Intent intent = new Intent(getContext(), MediaPlaybackService.class);
+        intent.setAction(MediaPlaybackService.ACTION_QUEUE);
+        intent.putExtra("queue", queue);
+        intent.putExtra("index", index);
+        try {
+            if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(intent);
+            else getContext().startService(intent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Could not update native playback queue", error);
+        }
+    }
+
+    @PluginMethod
     public void updateMediaPlaybackState(PluginCall call) {
         Intent intent = new Intent(getContext(), MediaPlaybackService.class);
         intent.setAction(MediaPlaybackService.ACTION_STATE);
