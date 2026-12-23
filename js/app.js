@@ -2022,6 +2022,7 @@ function syncNativePlaybackQueue() {
 async function playAudio(list, index) {
   if (!list?.length || index < 0 || index >= list.length) return;
 
+  window.NexaCrossfade?.cancel?.();
   currentList = list;
   currentIndex = index;
 
