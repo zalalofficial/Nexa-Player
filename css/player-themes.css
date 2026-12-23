@@ -517,7 +517,7 @@ button:active, .nav-item:active, .library-item:active, .action-card:active {
 .player-screen.is-playing.immersive-active .nexa-immersive-bars i:nth-child(3n){animation-duration:.48s}
 .player-screen.is-playing.immersive-active .nexa-immersive-bars i:nth-child(4n){animation-duration:.9s}
 .player-screen.is-playing.immersive-active .nexa-immersive-bars i:nth-child(5n){animation-delay:-.35s}
-@keyframes immersiveWave{0%{height:8%}100%{height:calc(18% + var(--immersive-energy,.5)*72%)}}
+@keyframes immersiveWave{0%{height:8%}100%{height:80%}}
 .player-screen.immersive-active.beat-hit .nexa-immersive-orb{animation:immersiveBeat .42s ease-out}
 @keyframes immersiveBeat{0%{transform:translate(-50%,-50%) scale(.94);opacity:.3}45%{transform:translate(-50%,-50%) scale(1.1);opacity:.9}100%{transform:translate(-50%,-50%) scale(1);opacity:.55}}
 .player-screen .player-top,.player-screen .player-art,.player-screen .player-track,.player-screen .player-visualizer,.player-screen .seek-wrap,.player-screen .player-controls,.player-screen .player-extra{position:relative;z-index:1}
