@@ -560,8 +560,17 @@ function saveData() {
   }
 }
 
+function favoriteKey(item) {
+  if (!item?.file?.name) return "";
+  const type = videoFiles.includes(item) ? "video" : "audio";
+  return type + "::" + item.file.name;
+}
+
 function isFavorite(item) {
-  return !!item && favorites.includes(item.file.name);
+  if (!item?.file?.name) return false;
+  const key = favoriteKey(item);
+  return favorites.includes(key) ||
+    (videoFiles.includes(item) === false && favorites.includes(item.file.name));
 }
 
 function getCurrentItem() {
@@ -619,7 +628,23 @@ async function restorePlaybackState() {
     return;
   }
 
-  const state = readPlaybackState();
+  let state = readPlaybackState();
+  let nativeSnapshot = null;
+  if (NativeMediaScanner?.getNativePlaybackSnapshot) {
+    try {
+      nativeSnapshot = await NativeMediaScanner.getNativePlaybackSnapshot();
+    } catch (error) {
+      console.warn("Native playback snapshot unavailable:", error);
+    }
+  }
+  if (nativeSnapshot?.uri && nativeSnapshot?.playing) {
+    state = {
+      ...(state || {}),
+      nativeUri: nativeSnapshot.uri,
+      position: Math.max(0, Number(nativeSnapshot.position || 0)) / 1000,
+      wasPlaying: true
+    };
+  }
   if (!state) {
     playbackRestoreDone = true;
     return;
@@ -673,6 +698,9 @@ async function restorePlaybackState() {
 
       syncPlayer();
       syncMediaRows();
+      if (state.wasPlaying) {
+        audio.play().catch(error => console.warn("Native-to-WebView playback handoff failed:", error));
+      }
     };
 
     if (audio.readyState >= 1) {
@@ -1116,11 +1144,13 @@ window.addEventListener("nexaMediaActionIntent", () => {
 function toggleFavorite(item) {
   if (!item) return;
 
+  const key = favoriteKey(item);
+  const legacyAudioKey = videoFiles.includes(item) ? "" : item.file.name;
   if (isFavorite(item)) {
-    favorites = favorites.filter(name => name !== item.file.name);
+    favorites = favorites.filter(name => name !== key && (!legacyAudioKey || name !== legacyAudioKey));
     showToast("Favorites থেকে সরানো হয়েছে");
   } else {
-    favorites.push(item.file.name);
+    favorites.push(key);
     showToast("Favorites-এ যোগ হয়েছে ♥");
   }
 
@@ -1259,7 +1289,33 @@ function renderPage(page) {
 
   if (page === "music") drawList(musicFiles, "audio", box);
   if (page === "video") drawList(videoFiles, "video", box);
-  if (page === "favorites") drawList(musicFiles.filter(isFavorite), "audio", box);
+  if (page === "favorites") {
+    const favoriteAudio = musicFiles.filter(isFavorite);
+    const favoriteVideo = videoFiles.filter(isFavorite);
+    if (favoriteAudio.length) {
+      const audioHeading = document.createElement("h3");
+      audioHeading.className = "page-section-title";
+      audioHeading.textContent = "♫ Favorite Audio";
+      box.appendChild(audioHeading);
+      const audioList = document.createElement("div");
+      audioList.className = "media-list";
+      box.appendChild(audioList);
+      drawList(favoriteAudio, "audio", audioList);
+    }
+    if (favoriteVideo.length) {
+      const videoHeading = document.createElement("h3");
+      videoHeading.className = "page-section-title";
+      videoHeading.textContent = "▶ Favorite Videos";
+      box.appendChild(videoHeading);
+      const videoList = document.createElement("div");
+      videoList.className = "media-list";
+      box.appendChild(videoList);
+      drawList(favoriteVideo, "video", videoList);
+    }
+    if (!favoriteAudio.length && !favoriteVideo.length) {
+      drawList([], "audio", box);
+    }
+  }
 
   if (page === "recent") {
     const recentFiles = recent.map(name =>
@@ -1926,6 +1982,14 @@ async function playAudio(list, index) {
   syncNativePlaybackQueue();
 
   const item = getCurrentItem();
+  if (item?.nativeUri && NativeMediaScanner?.setNativePlaybackSource) {
+    NativeMediaScanner.setNativePlaybackSource({
+      uri: item.nativeUri,
+      title: item.details?.title || fileName(item),
+      artist: item.details?.artist || "Nexa Player",
+      album: item.details?.album || "Nexa Player"
+    }).catch(error => console.warn("Native playback source update failed:", error));
+  }
   const token = ++audioLoadToken;
 
   try {
@@ -2386,6 +2450,45 @@ $("miniPlayer").onclick = openPlayer;
     pointerId = null;
     mini.style.transform = "";
   });
+  // Android WebView touch fallback: do not depend solely on Pointer Events.
+  mini.addEventListener("touchstart", event => {
+    const touch = event.touches?.[0];
+    if (!touch) return;
+    startX = touch.clientX;
+    startY = touch.clientY;
+    tracking = true;
+    moved = false;
+  }, { passive: true });
+  mini.addEventListener("touchmove", event => {
+    if (!tracking) return;
+    const touch = event.touches?.[0];
+    if (!touch) return;
+    const dy = touch.clientY - startY;
+    const dx = touch.clientX - startX;
+    if (dy > 12 && dy > Math.abs(dx)) {
+      moved = true;
+      mini.style.transform = `translateY(${Math.min(110, dy)}px)`;
+    }
+  }, { passive: true });
+  mini.addEventListener("touchend", event => {
+    if (!tracking) return;
+    const touch = event.changedTouches?.[0];
+    tracking = false;
+    if (touch) {
+      const dy = touch.clientY - startY;
+      const dx = touch.clientX - startX;
+      if (dy > 42 && dy > Math.abs(dx) * 1.15) {
+        moved = true;
+        mini.dataset.dismissed = "true";
+        mini.classList.remove("is-visible");
+        mini.setAttribute("aria-hidden", "true");
+        mini.style.transform = "translateY(130%)";
+        setTimeout(() => { mini.style.transform = ""; }, 260);
+      } else {
+        mini.style.transform = "";
+      }
+    }
+  }, { passive: true });
   mini.addEventListener("click", event => {
     if (moved || mini.dataset.dismissed === "true") {
       event.preventDefault();
