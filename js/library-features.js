@@ -434,15 +434,36 @@
       font-size:10px;
       line-height:1.45;
     }
-    .nexa-playlist-primary {
-      min-height:34px;
+    .nexa-playlist-more {
+      width:34px;
+      height:34px;
+      flex:0 0 34px;
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:11px;
+      background:rgba(255,255,255,.07);
+      color:#e8f5ed;
+      font-size:23px;
+      line-height:1;
+    }
+    .nexa-playlist-track .nexa-playlist-track-play {
+      width:30px;
+      height:30px;
+      flex:0 0 30px;
       border:0;
-      border-radius:10px;
-      padding:0 12px;
+      border-radius:50%;
       background:#19d47b;
       color:#062013;
-      font-size:11px;
-      font-weight:850;
+      font-size:12px;
+    }
+    .nexa-playlist-track .nexa-track-more {
+      width:30px;
+      height:30px;
+      flex:0 0 30px;
+      border:1px solid rgba(255,255,255,.1);
+      border-radius:9px;
+      background:rgba(255,255,255,.06);
+      color:#dce9e1;
+      font-size:19px;
     }
     .nexa-playlist-actions {
       display:flex;
@@ -1219,6 +1240,34 @@
     playAudio(songs, 0);
   }
 
+  function openOptionsMenu(title, options) {
+    closeMenu();
+    const backdrop = document.createElement("div");
+    backdrop.className = "nexa-menu-backdrop";
+    const menu = document.createElement("div");
+    menu.className = "nexa-song-menu";
+    const handle = document.createElement("div");
+    handle.className = "nexa-menu-handle";
+    const heading = document.createElement("h3");
+    heading.className = "nexa-menu-heading";
+    heading.textContent = title;
+    menu.append(handle, heading);
+    options.forEach(option => {
+      const button = makeButton(option.label, () => {
+        closeMenu();
+        option.action();
+      }, "nexa-menu-option" + (option.danger ? " danger" : ""));
+      menu.appendChild(button);
+    });
+    backdrop.appendChild(menu);
+    document.body.appendChild(backdrop);
+    activeMenu = backdrop;
+    backdrop.addEventListener("click", event => {
+      if (event.target === backdrop) closeMenu();
+    });
+    requestAnimationFrame(() => backdrop.classList.add("show"));
+  }
+
   function renderPlaylists() {
     const root = pageRoot();
     root.innerHTML = "";
@@ -1329,17 +1378,12 @@
 
         info.append(title, meta);
 
-        const play = makeButton("▶ Play", () => playPlaylist(playlist), "nexa-playlist-primary");
-        top.append(art, info, play);
-
-        const actions = document.createElement("div");
-        actions.className = "nexa-playlist-actions";
-
-        actions.append(
-          makeButton("＋ গান যোগ", () => openSongPicker(playlist)),
-          makeButton("⤨ Shuffle", () => playPlaylist(playlist, true)),
-          makeButton("✎ Rename", () => renamePlaylist(playlist)),
-          makeButton("↕ Sort A–Z", () => {
+        const more = makeButton("⋮", () => openOptionsMenu(playlist.name || "Playlist", [
+          { label: "▶  Play All", action: () => playPlaylist(playlist) },
+          { label: "⤨  Shuffle Play", action: () => playPlaylist(playlist, true) },
+          { label: "＋  গান যোগ", action: () => openSongPicker(playlist) },
+          { label: "✎  Rename", action: () => renamePlaylist(playlist) },
+          { label: "↕  Sort A–Z", action: () => {
             const sorted = playlistSongs.slice().sort((a, b) =>
               (a.file?.name || "").localeCompare(b.file?.name || "")
             );
@@ -1348,27 +1392,27 @@
             savePlaylists();
             renderPlaylists();
             toast("গানগুলো নাম অনুযায়ী সাজানো হয়েছে");
-          }),
-          makeButton("⌫ Clear", () => {
-            if (!playlist.songs.length) {
-              toast("Playlist আগে থেকেই খালি");
-              return;
-            }
+          }},
+          { label: "⌫  Clear Playlist", action: () => {
+            if (!playlist.songs.length) { toast("Playlist আগে থেকেই খালি"); return; }
             if (!confirm("এই Playlist-এর সব গান সরিয়ে ফেলবেন?")) return;
             playlist.songs = [];
             playlist.updatedAt = Date.now();
             savePlaylists();
             renderPlaylists();
             toast("Playlist খালি করা হয়েছে");
-          }),
-          makeButton("🗑 Delete", () => {
+          }},
+          { label: "🗑  Delete Playlist", danger: true, action: () => {
             if (!confirm('"' + playlist.name + '" Playlist মুছে ফেলবেন?')) return;
             playlists = playlists.filter(item => item.id !== playlist.id);
             savePlaylists();
             renderPlaylists();
             toast("Playlist মুছে ফেলা হয়েছে");
-          })
-        );
+          }}
+        ]), "nexa-playlist-more");
+        more.setAttribute("aria-label", "Playlist options");
+        more.title = "আরও অপশন";
+        top.append(art, info, more);
 
         const tracklist = document.createElement("div");
         tracklist.className = "nexa-playlist-tracklist";
@@ -1401,38 +1445,35 @@
               if (target >= 0) playAudio(songs, target);
             });
 
-            const up = makeButton("↑", () => {
-              if (index <= 0) return;
-              [playlist.songs[index - 1], playlist.songs[index]] =
-                [playlist.songs[index], playlist.songs[index - 1]];
-              playlist.updatedAt = Date.now();
-              savePlaylists();
-              renderPlaylists();
-            });
-            up.disabled = index === 0;
-            up.title = "উপরে নিন";
-
-            const down = makeButton("↓", () => {
-              if (index >= playlist.songs.length - 1) return;
-              [playlist.songs[index + 1], playlist.songs[index]] =
-                [playlist.songs[index], playlist.songs[index + 1]];
-              playlist.updatedAt = Date.now();
-              savePlaylists();
-              renderPlaylists();
-            });
-            down.disabled = index === playlist.songs.length - 1;
-            down.title = "নিচে নিন";
-
-            const remove = makeButton("✕", () => {
-              playlist.songs = playlist.songs.filter((item, i) => i !== index);
-              playlist.updatedAt = Date.now();
-              savePlaylists();
-              renderPlaylists();
-              toast("গানটি Playlist থেকে সরানো হয়েছে");
-            }, "nexa-track-remove");
-            remove.title = "Playlist থেকে সরান";
-
-            row.append(number, name, playTrack, up, down, remove);
+            playTrack.className = "nexa-playlist-track-play";
+            const trackMore = makeButton("⋮", () => openOptionsMenu(song.file?.name || "গান", [
+              { label: "↑  উপরে নিন", action: () => {
+                if (index <= 0) return;
+                [playlist.songs[index - 1], playlist.songs[index]] =
+                  [playlist.songs[index], playlist.songs[index - 1]];
+                playlist.updatedAt = Date.now();
+                savePlaylists();
+                renderPlaylists();
+              }},
+              { label: "↓  নিচে নিন", action: () => {
+                if (index >= playlist.songs.length - 1) return;
+                [playlist.songs[index + 1], playlist.songs[index]] =
+                  [playlist.songs[index], playlist.songs[index + 1]];
+                playlist.updatedAt = Date.now();
+                savePlaylists();
+                renderPlaylists();
+              }},
+              { label: "✕  Playlist থেকে সরান", danger: true, action: () => {
+                playlist.songs = playlist.songs.filter((item, i) => i !== index);
+                playlist.updatedAt = Date.now();
+                savePlaylists();
+                renderPlaylists();
+                toast("গানটি Playlist থেকে সরানো হয়েছে");
+              }}
+            ]));
+            trackMore.className = "nexa-track-more";
+            trackMore.setAttribute("aria-label", "গানের অপশন");
+            row.append(number, name, playTrack, trackMore);
             tracklist.appendChild(row);
           });
         }
