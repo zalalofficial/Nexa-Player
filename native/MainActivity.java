@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(MediaScannerPlugin.class);
         super.onCreate(savedInstanceState);
+        MediaPlaybackService.markAppTaskStarted();
 
         // Forward the Android system Back button to the web app's navigation handler.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
