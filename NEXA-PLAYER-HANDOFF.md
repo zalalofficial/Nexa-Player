@@ -534,3 +534,22 @@ Updated `js/library-features.js` on `main`.
 - Includes a separate Set as Default Ringtone action. Android WRITE_SETTINGS special access is requested through the system settings screen when needed; user can return and tap Set again.
 - Native save/export is currently Android 10+ only. Browser/Acode preview shows a native-app requirement message. The original source audio is not modified.
 - Static source changes only; WebAudio decoding, MediaStore export and ringtone permission flow need actual Android build/device testing. No APK build was run.
+
+
+## Direct Media Downloader and Android Share Sheet (2026-12-24)
+
+### Added
+- Added a Media Downloader card at the bottom of the Home page with a URL field and a review/confirmation popup.
+- Registered Nexa Player as an Android Share Sheet target for shared `text/plain` URLs. The native activity forwards a shared URL to the web UI on both cold launch and `onNewIntent`.
+- Added native `getSharedUrl` and `downloadDirectMedia` methods to `MediaScannerPlugin`.
+- Direct ordinary media-file URLs with supported audio/video extensions (MP3, M4A, AAC, WAV, OGG, Opus, FLAC, AMR, WMA, MP4, WebM, MKV, MOV, M4V, MPEG/MPG, 3GP, AVI) are sent to Android DownloadManager.
+- Android DownloadManager supplies the system notification and saves files under `Downloads/Nexa Player`.
+- YouTube domains are explicitly rejected. Web pages, HLS/DASH manifests, protected streams, DRM, and URL/stream extraction are not supported. The app does not bypass YouTube restrictions.
+- The popup presents the original source file only; alternate sizes/resolutions are not fabricated when a direct URL exposes only one file.
+
+### Source status and test requirements
+- Source files updated on `main`: `index.html`, `js/media-downloader.js`, `css/media-downloader.css`, `native/MainActivity.java`, `native/MediaScannerPlugin.java`, and `.github/workflows/build-android.yml`.
+- Android manifest configuration adds an `ACTION_SEND` + `text/plain` filter to MainActivity. Existing package ID and launcher-icon generation/verification blocks are preserved.
+- No APK has been built and no Android runtime test has been performed yet.
+- Verify: app appears in YouTube Share Sheet; shared YouTube URL shows the supported-options notice; a permitted direct MP3/MP4 URL opens the original-file confirmation and downloads with Android notification; file appears in Downloads/Nexa Player.
+- Build remains manual-only via GitHub Actions. Package ID remains `com.nexaplayer.app`; signing secrets and launcher icon files remain untouched.
