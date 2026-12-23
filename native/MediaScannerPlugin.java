@@ -9,6 +9,14 @@ import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.MediaStore;
+import android.provider.DocumentsContract;
+import android.content.SharedPreferences;
+import com.getcapacitor.ActivityResult;
+import com.getcapacitor.annotation.ActivityCallback;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.HashSet;
+import java.util.Set;
 import android.webkit.MimeTypeMap;
 import android.media.MediaMetadataRetriever;
 import android.graphics.Bitmap;
@@ -156,6 +164,256 @@ public void shareMedia(PluginCall call) {
 
     private final ExecutorService executor =
         Executors.newSingleThreadExecutor();
+
+
+    private static final String STORAGE_FOLDERS_PREF = "nexa_storage_folders";
+
+    @PluginMethod
+    public void pickStorageFolder(PluginCall call) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(
+            Intent.FLAG_GRANT_READ_URI_PERMISSION |
+            Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+        );
+        startActivityForResult(call, intent, "handleStorageFolderResult");
+    }
+
+    @ActivityCallback
+    private void handleStorageFolderResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result == null || result.getResultCode() != Activity.RESULT_OK ||
+            result.getData() == null || result.getData().getData() == null) {
+            call.resolve(new JSObject());
+            return;
+        }
+
+        Intent data = result.getData();
+        Uri treeUri = data.getData();
+        try {
+            int flags = data.getFlags() &
+                (Intent.FLAG_GRANT_READ_URI_PERMISSION |
+                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            getContext().getContentResolver().takePersistableUriPermission(treeUri, flags);
+
+            String folderName = getTreeRootName(treeUri);
+            JSONArray saved = readSavedStorageFolders();
+            boolean exists = false;
+            for (int i = 0; i < saved.length(); i++) {
+                JSONObject entry = saved.optJSONObject(i);
+                if (entry != null && treeUri.toString().equals(entry.optString("uri"))) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (!exists) {
+                JSONObject entry = new JSONObject();
+                entry.put("uri", treeUri.toString());
+                entry.put("name", folderName);
+                saved.put(entry);
+                getContext().getSharedPreferences("NexaPlayer", Context.MODE_PRIVATE)
+                    .edit().putString(STORAGE_FOLDERS_PREF, saved.toString()).apply();
+            }
+
+            JSObject response = new JSObject();
+            response.put("uri", treeUri.toString());
+            response.put("name", folderName);
+            response.put("alreadyAdded", exists);
+            call.resolve(response);
+        } catch (Exception error) {
+            call.reject("Storage folder permission could not be saved", error);
+        }
+    }
+
+    private JSONArray readSavedStorageFolders() {
+        String raw = getContext().getSharedPreferences(
+            "NexaPlayer", Context.MODE_PRIVATE
+        ).getString(STORAGE_FOLDERS_PREF, "[]");
+        try {
+            return new JSONArray(raw);
+        } catch (Exception error) {
+            return new JSONArray();
+        }
+    }
+
+    private String getTreeRootName(Uri treeUri) {
+        try {
+            String documentId = DocumentsContract.getTreeDocumentId(treeUri);
+            Uri documentUri = DocumentsContract.buildDocumentUriUsingTree(
+                treeUri, documentId
+            );
+            try (Cursor cursor = getContext().getContentResolver().query(
+                documentUri,
+                new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},
+                null, null, null
+            )) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    String name = cursor.getString(0);
+                    if (name != null && !name.trim().isEmpty()) return name;
+                }
+            }
+            int colon = documentId.indexOf(':');
+            String name = colon >= 0 ? documentId.substring(colon + 1) : documentId;
+            return name.isEmpty() ? "Storage Folder" : name;
+        } catch (Exception error) {
+            return "Storage Folder";
+        }
+    }
+
+    @PluginMethod
+    public void getSavedStorageFolders(PluginCall call) {
+        JSArray folders = new JSArray();
+        JSONArray saved = readSavedStorageFolders();
+        for (int i = 0; i < saved.length(); i++) {
+            JSONObject entry = saved.optJSONObject(i);
+            if (entry == null) continue;
+            JSObject folder = new JSObject();
+            folder.put("uri", entry.optString("uri"));
+            folder.put("name", entry.optString("name", "Storage Folder"));
+            folders.put(folder);
+        }
+        JSObject response = new JSObject();
+        response.put("folders", folders);
+        call.resolve(response);
+    }
+
+    @PluginMethod
+    public void removeStorageFolder(PluginCall call) {
+        String targetUri = call.getString("uri");
+        if (targetUri == null || targetUri.trim().isEmpty()) {
+            call.reject("Storage folder URI is missing");
+            return;
+        }
+        JSONArray saved = readSavedStorageFolders();
+        JSONArray updated = new JSONArray();
+        try {
+            for (int i = 0; i < saved.length(); i++) {
+                JSONObject entry = saved.optJSONObject(i);
+                if (entry == null) continue;
+                if (!targetUri.equals(entry.optString("uri"))) updated.put(entry);
+            }
+            getContext().getSharedPreferences("NexaPlayer", Context.MODE_PRIVATE)
+                .edit().putString(STORAGE_FOLDERS_PREF, updated.toString()).apply();
+            try {
+                getContext().getContentResolver().releasePersistableUriPermission(
+                    Uri.parse(targetUri), Intent.FLAG_GRANT_READ_URI_PERMISSION
+                );
+            } catch (Exception ignored) {}
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Could not remove storage folder", error);
+        }
+    }
+
+    @PluginMethod
+    public void listStorageFolder(PluginCall call) {
+        String uriString = call.getString("uri");
+        if (uriString == null || uriString.trim().isEmpty()) {
+            call.reject("Storage folder URI is missing");
+            return;
+        }
+        executor.execute(() -> {
+            try {
+                Uri treeUri = Uri.parse(uriString);
+                JSArray items = new JSArray();
+                Set<String> visited = new HashSet<>();
+                String rootId = DocumentsContract.getTreeDocumentId(treeUri);
+                scanTreeDocuments(treeUri, rootId, "", items, visited, 0);
+                JSObject response = new JSObject();
+                response.put("items", items);
+                call.resolve(response);
+            } catch (Exception error) {
+                call.reject("Could not read this storage folder. Please grant access again.", error);
+            }
+        });
+    }
+
+    private void scanTreeDocuments(
+        Uri treeUri,
+        String parentDocumentId,
+        String relativePath,
+        JSArray results,
+        Set<String> visited,
+        int depth
+    ) throws Exception {
+        if (depth > 18 || results.length() >= 10000) return;
+
+        Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
+            treeUri, parentDocumentId
+        );
+        String[] projection = {
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_SIZE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED
+        };
+
+        try (Cursor cursor = getContext().getContentResolver().query(
+            childrenUri, projection, null, null,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME + " COLLATE NOCASE ASC"
+        )) {
+            if (cursor == null) return;
+
+            int idIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID);
+            int nameIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME);
+            int mimeIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE);
+            int sizeIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE);
+            int modifiedIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+
+            while (cursor.moveToNext() && results.length() < 10000) {
+                String documentId = cursor.getString(idIndex);
+                String name = cursor.getString(nameIndex);
+                String mime = mimeIndex >= 0 ? cursor.getString(mimeIndex) : null;
+                if (documentId == null || name == null) continue;
+
+                String childPath = relativePath.isEmpty()
+                    ? name : relativePath + "/" + name;
+
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+                    if (visited.add(documentId)) {
+                        scanTreeDocuments(
+                            treeUri, documentId, childPath, results, visited, depth + 1
+                        );
+                    }
+                    continue;
+                }
+
+                String resolvedMime = mime;
+                if (resolvedMime == null || resolvedMime.isEmpty() ||
+                    "application/octet-stream".equals(resolvedMime)) {
+                    int dot = name.lastIndexOf('.');
+                    if (dot >= 0 && dot < name.length() - 1) {
+                        String guessed = MimeTypeMap.getSingleton()
+                            .getMimeTypeFromExtension(name.substring(dot + 1).toLowerCase());
+                        if (guessed != null) resolvedMime = guessed;
+                    }
+                }
+
+                String lowerName = name.toLowerCase();
+                boolean audioFile = resolvedMime != null && resolvedMime.startsWith("audio/");
+                boolean videoFile = resolvedMime != null && resolvedMime.startsWith("video/");
+                if (!audioFile) audioFile = lowerName.matches(".*\\.(mp3|m4a|aac|wav|ogg|opus|flac|amr|3gp|wma|aiff)$");
+                if (!videoFile) videoFile = lowerName.matches(".*\\.(mp4|mkv|webm|avi|mov|3gp|m4v|mpeg|mpg|ts|wmv|flv)$");
+                if (!audioFile && !videoFile) continue;
+
+                Uri fileUri = DocumentsContract.buildDocumentUriUsingTree(
+                    treeUri, documentId
+                );
+                JSObject item = new JSObject();
+                item.put("uri", fileUri.toString());
+                item.put("name", name);
+                item.put("size", sizeIndex >= 0 && !cursor.isNull(sizeIndex)
+                    ? cursor.getLong(sizeIndex) : 0L);
+                item.put("dateAdded", modifiedIndex >= 0 && !cursor.isNull(modifiedIndex)
+                    ? cursor.getLong(modifiedIndex) / 1000L : 0L);
+                item.put("mimeType", resolvedMime == null
+                    ? (audioFile ? "audio/*" : "video/*") : resolvedMime);
+                item.put("folderPath", relativePath.isEmpty() ? "Storage" : relativePath);
+                item.put("mediaType", audioFile ? "audio" : "video");
+                results.put(item);
+            }
+        }
+    }
 
     @PluginMethod
     public void scanAudio(PluginCall call) {
