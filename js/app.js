@@ -2259,6 +2259,7 @@ audio.addEventListener("pause", () => {
 audio.addEventListener("ended", () => {
   savePlaybackState(true);
   syncMiniPlayerVisibility();
+  if (window.NexaCrossfade?.handleEnded?.()) return;
   if (repeatMode !== "one") nextSong();
 });
 
