@@ -5,11 +5,11 @@
     window.Capacitor?.registerPlugin?.("MediaScanner") || null;
 
   const byId = id => document.getElementById(id);
-  const supportedExtensions = /\\.(mp3|m4a|aac|wav|ogg|opus|flac|amr|wma|mp4|webm|mkv|mov|m4v|mpeg|mpg|3gp|avi)$/i;
+  const supportedExtensions = /\.(mp3|m4a|aac|wav|ogg|opus|flac|amr|wma|mp4|webm|mkv|mov|m4v|mpeg|mpg|3gp|avi)$/i;
 
   function isYoutube(url) {
     try {
-      const host = new URL(url).hostname.toLowerCase().replace(/^www\\./, "");
+      const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
       return host === "youtube.com" || host.endsWith(".youtube.com") ||
         host === "youtu.be" || host === "youtube-nocookie.com" ||
         host.endsWith(".youtube-nocookie.com");
