@@ -2209,3 +2209,23 @@ input:focus-visible {
   #videoSeekBar { margin: 3px 0 !important; }
   .video-time-row { font-size: 10px !important; }
 }
+
+
+/* NEXA VIDEO PLAYER FIXES */
+#videoStage{touch-action:none!important}
+#videoStage.ratio-16-9 video,#videoStage.ratio-4-3 video,#videoStage.ratio-1-1 video{position:absolute!important;inset:0!important;margin:auto!important;object-fit:contain!important}
+#videoStage.ratio-16-9 video{width:min(100vw,177.78dvh)!important;height:min(100dvh,56.25vw)!important}
+#videoStage.ratio-4-3 video{width:min(100vw,133.33dvh)!important;height:min(100dvh,75vw)!important}
+#videoStage.ratio-1-1 video{width:min(100vw,100dvh)!important;height:min(100vw,100dvh)!important}
+#videoStage.ratio-fill video{width:100%!important;height:100%!important;object-fit:cover!important}
+.video-window-actions{display:flex;align-items:center;gap:7px}
+.video-modal .video-lock-btn{display:inline-flex!important}
+.video-gesture-feedback{position:absolute;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%) scale(.94);padding:13px 20px;min-width:130px;text-align:center;border:1px solid #ffffff30;border-radius:16px;color:#fff;background:#101010bb;backdrop-filter:blur(12px);font-size:14px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s ease}
+.video-gesture-feedback.visible{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.video-modal.video-locked .video-controls{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+.video-modal.video-locked .video-top-bar>:not(.video-window-actions){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+.video-modal.video-locked .video-window-actions>:not(.video-lock-btn){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+.video-modal.video-locked .video-lock-btn{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+.video-modal.controls-hidden:not(.video-locked) .video-lock-btn{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+.video-modal.controls-hidden.video-locked .video-top-bar{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+@media(max-height:560px) and (orientation:landscape){.video-modal .video-top-bar{height:42px!important}.video-modal .video-controls{padding:5px 12px calc(5px + env(safe-area-inset-bottom))!important}.video-title{margin:0 0 3px!important;font-size:11px!important}.video-transport-controls,.video-options-controls{margin:3px 0!important;gap:5px!important}.video-transport-controls button{height:32px!important}.video-transport-controls #videoPlayPause{height:36px!important}.video-options-controls button{height:29px!important}}
