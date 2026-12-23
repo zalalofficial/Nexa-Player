@@ -218,3 +218,18 @@ Updated native notification routing on `main`.
 - The theme MutationObserver now initializes only when the full player screen is inserted; it ignores internal player DOM updates to reduce unnecessary work during playback.
 - The mini-player swipe gesture suppresses the synthetic click that can follow a swipe, so dismissing the widget does not accidentally open the full player.
 - Build workflow remains unchanged and manual-only. Launcher icon asset and icon-generation steps remain protected.
+
+
+## Compact app layout update (2026-12-23)
+
+### Changes
+- Reduced global app padding, header/logo size, section spacing, heading sizes and card dimensions.
+- Compressed the welcome panel and Music/Video quick actions so more home content fits above the fold.
+- Reduced Library tile height and icon sizes while keeping readable labels and practical touch targets.
+- Tightened page titles, subtitles, action buttons, settings rows, media list items, mini-player and bottom navigation.
+- Added extra compact sizing for narrow screens and premium-generated Settings cards/developer panel.
+- Kept full audio-player controls, video controls, theme visuals, native code, package ID, launcher icon and build workflow unchanged.
+
+### Validation / status
+- CSS-only update on main; source has not yet been rendered in Acode Preview or tested on device.
+- APK build has NOT been started. User will review Preview before requesting a build.
