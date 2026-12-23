@@ -288,3 +288,22 @@ Updated source on `main`.
 - Static feature-presence checks: PASS.
 - Acode Preview and physical-device runtime tests: NOT YET DONE.
 - APK build: NOT STARTED; wait for user Preview review and explicit build approval.
+
+
+## Navigation, app theme, mini-player swipe and notification queue update (2026-12-23)
+
+Updated on `main`.
+
+### Changes
+- Removed Settings from the bottom navigation; Settings remains accessible from the header gear button.
+- Enlarged the remaining five navigation buttons and icons.
+- Added a persistent Dark / Light Mode toggle in Settings. Light theme uses a light app background, cards, mini-player and bottom navigation. Reset preferences returns the theme to Dark.
+- Reworked mini-player swipe-down handling with pointer capture, vertical movement detection, dismissal animation and click suppression. Audio continues playing when the widget is dismissed.
+- Added native notification queue synchronization for tracks with Android content URIs. The queue and current index are saved in native preferences; when the app task has been dismissed, notification Next / Previous switches the native MediaPlayer track and keeps playback running.
+
+### Validation / status
+- JavaScript syntax, CSS brace balance and Java source structure checks to be run after the update.
+- Device runtime tests are still required, especially Light Mode appearance, mini-player swipe on Android WebView, and notification Next / Previous after swiping the app from Recents.
+- Notification queue switching requires tracks in the queue to have valid native content URIs and readable Android media permissions.
+- APK build has NOT been started. The workflow remains manual-only; wait for Acode Preview review and explicit build approval.
+- Package ID, launcher icon assets, icon-generation workflow, confirmed video controls and compact layout are preserved.
