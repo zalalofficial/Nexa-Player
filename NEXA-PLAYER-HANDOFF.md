@@ -79,3 +79,20 @@ Added a theme picker to the full audio player screen on `main`.
 - Source added to GitHub `main`; not yet tested in Acode Preview or on device.
 - APK build has NOT been started. The user wants to review Preview and approve a build later.
 - Existing video player controls and launcher icon workflow remain untouched.
+
+
+## Folder navigation and display fix (2026-12-23)
+
+Updated `js/library-features.js` on `main`.
+
+### Changes
+- Folder grouping now displays only the final directory name (for example, `download audio`) instead of the full storage path or filename.
+- Handles both directory-only paths and older Android full file paths by detecting and removing a filename segment.
+- Added a sticky quick-navigation strip on the Folders page with Home, Music, Video, Playlists and Settings shortcuts, so users can switch pages without relying on the Android Back button.
+- Existing bottom navigation remains in place.
+
+### Validation / status
+- Source updated directly from the latest `main` version.
+- Acode Preview and device runtime: NOT yet verified.
+- APK build: NOT started; manual approval is still required.
+- No launcher-icon files, video-player controls, native Android code, or build workflow were changed.
