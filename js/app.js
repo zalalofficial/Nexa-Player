@@ -2466,6 +2466,14 @@ if (searchToggleBtn) {
   });
 }
 
+const searchCloseBtn = $("searchCloseBtn");
+if (searchCloseBtn) {
+  searchCloseBtn.addEventListener("click", () => {
+    setSearchOpen(false);
+    searchToggleBtn?.focus();
+  });
+}
+
 if (searchInput) {
   searchInput.addEventListener("input", event => {
     performMediaSearch(event.target.value);
