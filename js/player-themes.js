@@ -91,7 +91,17 @@
     }
   }
 
-  const observer = new MutationObserver(scan);
+  const observer = new MutationObserver(records => {
+    // Only initialize when the player screen itself is inserted.
+    // Ignore its internal UI updates to keep animation/playback smooth.
+    const addedPlayer = records.some(record =>
+      Array.from(record.addedNodes).some(node =>
+        node.nodeType === 1 &&
+        (node.id === "playerScreen" || node.querySelector?.("#playerScreen"))
+      )
+    );
+    if (addedPlayer) scan();
+  });
   observer.observe(document.body, { childList: true, subtree: true });
   scan();
 })();
