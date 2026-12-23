@@ -2415,11 +2415,18 @@ function openPlayer() {
   const item = getCurrentItem();
 
   if (item) {
-    loadMediaDetails(item, "audio").then(details => {
-      const art = playerScreen?.querySelector(".player-art");
-      if (art) setCover(art, details.artwork, "♫");
-      syncPlayer();
-    });
+    // loadMediaDetails may return either a Promise or an already-cached
+    // plain object. Normalize both paths so opening the player never throws.
+    Promise.resolve(loadMediaDetails(item, "audio"))
+      .then(details => {
+        if (!playerScreen || !playerScreen.isConnected) return;
+        const art = playerScreen.querySelector(".player-art");
+        if (art) setCover(art, details?.artwork, "♫");
+        syncPlayer();
+      })
+      .catch(error => {
+        console.warn("Player artwork metadata unavailable:", error);
+      });
   }
 }
 
