@@ -442,3 +442,42 @@
   object-fit: cover;
   object-position: center 35%;
 }
+
+
+/* Compact premium-generated pages and cards */
+.nexa-settings-page { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.nexa-settings-page .page-title { font-size: clamp(22px, 6vw, 28px); margin-bottom: 4px; }
+.nexa-settings-page .page-subtitle { margin-bottom: 13px; line-height: 1.45; font-size: 11px; }
+.nexa-settings-page .settings-list, .nexa-settings-list { gap: 8px; }
+.nexa-settings-page .nexa-setting-card {
+  min-height: 60px; gap: 9px; padding: 11px 12px; border-radius: 15px;
+}
+.nexa-settings-page .nexa-setting-card > div:first-child { gap: 3px; }
+.nexa-settings-page .nexa-setting-card strong { font-size: 12px; }
+.nexa-settings-page .nexa-setting-card small { font-size: 10px; line-height: 1.35; }
+.nexa-settings-page .nexa-setting-card input[type="checkbox"] { width: 42px; height: 24px; }
+.nexa-settings-page .nexa-setting-card input[type="checkbox"]::after { width: 16px; height: 16px; }
+.nexa-settings-page .nexa-setting-card input[type="checkbox"]:checked::after { transform: translateX(18px); }
+.nexa-settings-section { border-radius: 15px; }
+.nexa-settings-section-title { gap: 8px; padding: 10px 12px 9px; }
+.nexa-settings-section-title > span { width: 29px; height: 29px; border-radius: 9px; font-size: 15px; }
+.nexa-settings-section-title strong { font-size: 12px; }
+.nexa-settings-section-title small { font-size: 9px; }
+.nexa-settings-section .nexa-setting-row { min-height: 54px; padding: 9px 12px; }
+.nexa-settings-section .nexa-setting-row > div:first-child { gap: 3px; }
+.nexa-settings-section .nexa-setting-row strong { font-size: 11px; }
+.nexa-settings-section .nexa-setting-row small { font-size: 9px; line-height: 1.35; }
+.nexa-settings-stats { gap: 7px; padding: 9px 9px 0; }
+.nexa-settings-stats > div { padding: 9px; border-radius: 11px; }
+.nexa-settings-stats strong { font-size: 18px; }
+.nexa-settings-stats small { font-size: 9px; }
+.nexa-settings-note, .nexa-setting-info { gap: 8px; margin: 8px; padding: 9px; border-radius: 11px; }
+.nexa-settings-note strong, .nexa-setting-info strong { font-size: 10px; }
+.nexa-settings-note small, .nexa-setting-info small { font-size: 9px; line-height: 1.35; }
+.nexa-developer-card { gap: 9px; margin: 14px 0 8px; padding: 11px; border-radius: 15px; }
+.nexa-dev-avatar { width: 43px; height: 43px; flex-basis: 43px; border-radius: 13px; font-size: 21px; }
+.nexa-dev-copy { gap: 2px; }
+.nexa-dev-copy strong { font-size: 12px; }
+.nexa-dev-copy small { font-size: 9px; }
+.nexa-dev-facebook { margin-top: 3px; padding: 5px 8px; font-size: 9px; }
+.nexa-settings-actions { margin-top: 10px; }
