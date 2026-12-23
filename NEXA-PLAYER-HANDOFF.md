@@ -433,3 +433,5 @@ Updated `js/library-features.js` on `main`.
 - Source commit: `a2004ffdcbf69bcc394464d7cb1acd9ac47964ec`.
 - Static CSS brace and selector checks: PASS.
 - Acode Preview, Android runtime and APK build have not yet been tested for this update. Wait for the user's Preview review and explicit APK build request.
+
+- Selector follow-up: premium video overrides were aligned with the actual markup classes (`.video-top-bar` and `.video-controls`); final CSS commit: `ac5c35ccddd6fc0dde8dcbccabd64bda4a47214b`.
