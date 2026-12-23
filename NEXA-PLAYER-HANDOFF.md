@@ -505,3 +505,12 @@ Updated `js/library-features.js` on `main`.
 - A future APK built by this corrected workflow should keep the same persistent signer as subsequent builds. The first successful stable-key build must be treated as a one-time signing migration, not as an in-place update over #118/#119.
 
 - Follow-up commit `a1f94893085af9a3a65ad3c876dab5f956574d02`: the workflow now also supports a long-term private repository keystore through GitHub Actions Secrets (`NEXA_KEYSTORE_BASE64`, `NEXA_KEYSTORE_PASSWORD`, `NEXA_KEY_ALIAS`, `NEXA_KEY_PASSWORD`). When configured, this secret keystore takes priority over the Actions cache. The APK is re-signed with that key and its certificate is verified before artifact/release upload.
+
+
+## Audio player controls layout and theme motion refinement
+- Added a More Controls (⋮) menu beside Playing Queue in the full audio player header.
+- Dynamic controls (Advanced EQ, Theme, Immersive, Mix/Crossfade and Audio/Bluetooth) are moved into the popup menu without rebuilding them, preserving their existing event handlers and state. Favorite, Shuffle and Repeat remain visible in the compact bottom row.
+- Rebalanced player spacing and control sizing to prevent the lower buttons from colliding with the visualizer on short/tall Android screens.
+- Fixed Cassette Tape artwork to use a landscape 1.55:1 cassette body with bounded width and gentle float rather than disc rotation.
+- Assigned theme-specific movement: only Default/Vinyl/CD rotate; Bubble pulses; Spectrum pulses; Heartbeat beats; Cassette floats.
+- Source-only update; run Acode Preview and device checks before APK build. Package ID, launcher icon workflow, playback functions and persistent signing configuration are unchanged.
