@@ -1393,7 +1393,7 @@ async function setupAppUpdateCard() {
     checking = true;
     setState("সর্বশেষ ভার্সন খোঁজা হচ্ছে...", "Checking", true);
     try {
-      const native = window.Capacitor?.Plugins?.MediaScanner;
+      const native = NativeMediaScanner;
       let installed = "";
       if (native?.getAppVersion) {
         const info = await native.getAppVersion();
@@ -1449,7 +1449,7 @@ async function setupAppUpdateCard() {
   card.addEventListener("click", async () => {
     if (updateAvailable && latestApkUrl) {
       try {
-        const native = window.Capacitor?.Plugins?.MediaScanner;
+        const native = NativeMediaScanner;
         if (native?.downloadAppUpdate) {
           const result = await native.downloadAppUpdate({ url: latestApkUrl });
           if (result?.downloadId) {
