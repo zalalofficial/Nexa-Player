@@ -431,13 +431,6 @@ jobs:
                       ET.SubElement(share_filter, "category").set(android + "name", "android.intent.category.DEFAULT")
                       ET.SubElement(share_filter, "data").set(android + "mimeType", "text/plain")
 
-                  if not has_action("android.intent.action.VIEW"):
-                      view_filter = ET.SubElement(activity, "intent-filter")
-                      ET.SubElement(view_filter, "action").set(android + "name", "android.intent.action.VIEW")
-                      ET.SubElement(view_filter, "category").set(android + "name", "android.intent.category.DEFAULT")
-                      ET.SubElement(view_filter, "category").set(android + "name", "android.intent.category.BROWSABLE")
-                      for scheme in ("http", "https"):
-                          ET.SubElement(view_filter, "data").set(android + "scheme", scheme)
 
           if not launcher_found:
               raise SystemExit("MainActivity launcher activity was not found; refusing to build with a fallback icon")
