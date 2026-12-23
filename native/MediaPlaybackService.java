@@ -199,12 +199,12 @@ public class MediaPlaybackService extends Service {
         album = value(track.optString("album", ""), "Nexa Player");
         position = 0;
         duration = 0;
-        pendingNativePlay = true;
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
             .putString(KEY_URI, sourceUri)
             .putInt(KEY_QUEUE_INDEX, queueIndex).apply();
         updateMetadata();
         prepareNativePlayer(sourceUri);
+        pendingNativePlay = true;
         updateNotification();
     }
 
