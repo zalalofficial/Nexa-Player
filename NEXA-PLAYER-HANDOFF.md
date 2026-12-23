@@ -262,3 +262,29 @@ Updated source on `main`.
 - Internal Storage and SD Card availability depends on Android's system folder picker showing those storage roots on the device.
 - APK build: NOT STARTED. Keep the manual-only workflow and wait for the user's Preview approval before building.
 - No changes to package ID, launcher icon assets, icon-generation workflow, existing audio/video player controls, themes, or compact layout.
+
+
+## Playlist redesign and management update (2026-12-23)
+
+Updated source on `main`.
+
+### Changes
+- `js/library-features.js`
+  - Redesigned Playlist cards with compact album-style artwork, title, track count and total duration.
+  - Added total Playlist / saved-song summary.
+  - Added Playlist search.
+  - Added sorting by most recent, name, or song count.
+  - Added Play All and Shuffle Play.
+  - Added multi-select song picker with select-visible-songs action and duplicate protection.
+  - Added per-track Play, move up/down, and remove controls.
+  - Added Sort A–Z, Rename, Clear Playlist, and Delete Playlist actions.
+  - Added creation/update timestamps for recent sorting.
+  - Existing Playlist storage key and song-key format remain unchanged, preserving existing saved Playlists.
+- No changes to player engine, native code, folder browsing, package ID, launcher icon, build workflow, compact global layout, or video controls.
+
+### Validation / status
+- JavaScript syntax parse: PASS.
+- Injected Playlist CSS brace balance: PASS (depth 0, no negative depth).
+- Static feature-presence checks: PASS.
+- Acode Preview and physical-device runtime tests: NOT YET DONE.
+- APK build: NOT STARTED; wait for user Preview review and explicit build approval.
