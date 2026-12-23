@@ -119,3 +119,22 @@ Updated on `main`.
 - Acode Preview/device runtime: not yet verified.
 - APK build: NOT started; manual approval is still required.
 - Existing video controls, audio themes, folder navigation and launcher icon workflow were not intentionally changed.
+
+
+## Settings page refresh (2026-12-23)
+
+Updated on `main`.
+
+### Changes
+- Reorganized Settings into Playback, Appearance, Library & Storage, and App sections.
+- Kept Autoplay next song and Accent color preferences.
+- Added media library counts, local-media information, clear Recently Played, and reset app preferences (only Autoplay and Accent color).
+- Retained device scan and Import Music/Video actions.
+- Added a redesigned Developer card for Zalal Khan Rony. Facebook profile link is pending the exact URL from the user.
+- Sleep Timer remains available through the existing injected Settings action; the new Settings row opens it.
+
+### Validation / status
+- JavaScript syntax and CSS brace balance: to be checked after commit.
+- Acode Preview/device runtime: not yet verified.
+- APK build: NOT started; manual approval remains required.
+- No native Android code, launcher icon, video controls, or build workflow changes.
