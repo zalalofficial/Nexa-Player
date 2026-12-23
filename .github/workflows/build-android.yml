@@ -411,9 +411,33 @@ jobs:
                   activity.set(android + "icon", "@mipmap/ic_launcher")
                   activity.set(android + "supportsPictureInPicture", "true")
                   activity.set(android + "resizeableActivity", "true")
+                  activity.set(android + "exported", "true")
                   changes = set(filter(None, activity.get(android + "configChanges", "").split("|")))
                   changes.update({"orientation", "screenSize", "smallestScreenSize", "screenLayout"})
                   activity.set(android + "configChanges", "|".join(sorted(changes)))
+
+                  # Accept ordinary URLs shared from other apps, including YouTube
+                  # URLs (which the app will explain are not downloadable here).
+                  def has_action(action_name):
+                      return any(
+                          node.get(android + "name") == action_name
+                          for filt in activity.findall("intent-filter")
+                          for node in filt.findall("action")
+                      )
+
+                  if not has_action("android.intent.action.SEND"):
+                      share_filter = ET.SubElement(activity, "intent-filter")
+                      ET.SubElement(share_filter, "action").set(android + "name", "android.intent.action.SEND")
+                      ET.SubElement(share_filter, "category").set(android + "name", "android.intent.category.DEFAULT")
+                      ET.SubElement(share_filter, "data").set(android + "mimeType", "text/plain")
+
+                  if not has_action("android.intent.action.VIEW"):
+                      view_filter = ET.SubElement(activity, "intent-filter")
+                      ET.SubElement(view_filter, "action").set(android + "name", "android.intent.action.VIEW")
+                      ET.SubElement(view_filter, "category").set(android + "name", "android.intent.category.DEFAULT")
+                      ET.SubElement(view_filter, "category").set(android + "name", "android.intent.category.BROWSABLE")
+                      for scheme in ("http", "https"):
+                          ET.SubElement(view_filter, "data").set(android + "scheme", scheme)
 
           if not launcher_found:
               raise SystemExit("MainActivity launcher activity was not found; refusing to build with a fallback icon")
