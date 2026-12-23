@@ -2379,3 +2379,59 @@ input:focus-visible {
   .library-item .music-icon, .library-item .video-icon,
   .library-item .favorite-icon, .library-item .recent-icon { width: 34px; height: 34px; }
 }
+
+
+/* Navigation sizing after removing the Settings tab */
+.bottom-nav { min-height: calc(76px + env(safe-area-inset-bottom)); padding-top: 7px; }
+.nav-item { min-height: 62px; gap: 6px; font-size: 12px; }
+.nav-item span { font-size: 27px; }
+
+/* Reliable vertical swipe handling on the floating mini-player */
+.mini-player { touch-action: none; user-select: none; -webkit-user-select: none; }
+
+/* App-wide Light Theme */
+:root[data-theme="light"] {
+  --bg: #f2f6f3;
+  --surface: #ffffff;
+  --surface-2: #e7efe9;
+  --text: #17241c;
+  --muted: #68776d;
+  --border: rgba(24, 55, 35, .14);
+}
+:root[data-theme="light"] body {
+  background: radial-gradient(ellipse at 50% -15%, #d9eee1 0%, transparent 48%), var(--bg);
+  color: var(--text);
+}
+:root[data-theme="light"] .bottom-nav {
+  background: rgba(248, 252, 249, .97);
+  border-top-color: var(--border);
+}
+:root[data-theme="light"] .mini-player {
+  background: rgba(255,255,255,.97);
+  border-color: #c9dfd0;
+  box-shadow: 0 12px 35px rgba(30,60,40,.18);
+}
+:root[data-theme="light"] .mini-player > button.player-control { color: #25372c; }
+:root[data-theme="light"] .mini-player > button#playPauseBtn { color: #04150c; }
+:root[data-theme="light"] .search-box,
+:root[data-theme="light"] .library-item,
+:root[data-theme="light"] .media-item,
+:root[data-theme="light"] .settings-list {
+  background: var(--surface);
+  border-color: var(--border);
+}
+:root[data-theme="light"] .welcome {
+  background: radial-gradient(circle at 85% 30%, #c5ead4 0%, transparent 48%), linear-gradient(135deg,#e3f2e8,#f4faf6);
+  border-color: #d5e8dc;
+}
+:root[data-theme="light"] .welcome p { color: #607367; }
+:root[data-theme="light"] .welcome-art { color: #087b4a20; }
+:root[data-theme="light"] .nav-item { color: #66766c; }
+:root[data-theme="light"] .nav-item.active { color: var(--green); background: #19d47b18; }
+:root[data-theme="light"] .empty-state { border-color: #cbd9cf; }
+:root[data-theme="light"] .setting-row { border-bottom-color: var(--border); }
+:root[data-theme="light"] .nexa-settings-section,
+:root[data-theme="light"] .nexa-settings-list { color: var(--text); }
+:root[data-theme="light"] .nexa-setting-info,
+:root[data-theme="light"] .nexa-settings-note { background: #edf5ef; color: var(--text); }
+:root[data-theme="light"] .page-empty { background: var(--surface); }
