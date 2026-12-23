@@ -375,3 +375,8 @@ Updated on `main`.
 - Home Screen widget becomes available only after installing the next APK; add it from Android launcher Widgets list. Android launchers may display it under Nexa Player.
 - Lock-screen media controls depend on Android/phone lock-screen media controls settings and notification permission. No app can force a device to show controls if the OS disables them.
 - APK build has NOT been started; workflow remains manual-only.
+
+
+### Widget task lifecycle follow-up
+- Persisted the app-task-removed state so widget/lock-screen transport commands can still select the native playback path after Android recreates the media service process. MainActivity clears that flag on a real app launch.
+- Fixed playlist card rendering after the controls row was removed.
