@@ -6,38 +6,45 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.media.AudioAttributes;
 import android.media.MediaMetadata;
+import android.media.MediaPlayer;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
+import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
 import android.util.Base64;
+import android.util.Log;
 
 public class MediaPlaybackService extends Service {
     public static final String ACTION_UPDATE = "com.nexaplayer.app.MEDIA_UPDATE";
     public static final String ACTION_STATE = "com.nexaplayer.app.MEDIA_STATE";
     public static final String ACTION_STOP = "com.nexaplayer.app.MEDIA_STOP";
+    public static final String ACTION_SOURCE = "com.nexaplayer.app.MEDIA_SOURCE";
     private static final String CHANNEL_ID = "nexa_media_playback";
     private static final int NOTIFICATION_ID = 7401;
+    private static final String PREFS = "nexa_native_playback";
+    private static final String KEY_URI = "source_uri";
     private MediaSession session;
+    private MediaPlayer nativePlayer;
+    private String sourceUri = "";
     private String title = "Nexa Player";
     private String artist = "Your music";
     private String album = "Nexa Player";
     private Bitmap artwork;
     private boolean playing = false;
+    private boolean nativePrepared = false;
+    private boolean pendingNativePlay = false;
     private long position = 0;
     private long duration = 0;
     private static volatile boolean appTaskRemoved = false;
 
-    public static boolean isAppTaskRemoved() {
-        return appTaskRemoved;
-    }
-
-    public static void markAppTaskStarted() {
-        appTaskRemoved = false;
-    }
+    public static boolean isAppTaskRemoved() { return appTaskRemoved; }
+    public static void markAppTaskStarted() { appTaskRemoved = false; }
 
     @Override public void onCreate() {
         super.onCreate();
@@ -54,14 +61,23 @@ public class MediaPlaybackService extends Service {
             @Override public void onRewind() { emit("rewind"); }
         });
         session.setActive(true);
+        sourceUri = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_URI, "");
+        if (!sourceUri.isEmpty()) prepareNativePlayer(sourceUri);
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null) {
             String action = intent.getAction();
             if (action != null && action.startsWith("com.nexaplayer.app.MEDIA_BUTTON_")) {
-                String command = action.substring("com.nexaplayer.app.MEDIA_BUTTON_".length()).toLowerCase();
-                emit(command);
+                emit(action.substring("com.nexaplayer.app.MEDIA_BUTTON_".length()).toLowerCase());
+            } else if (ACTION_SOURCE.equals(action)) {
+                sourceUri = value(intent.getStringExtra("uri"), "");
+                title = value(intent.getStringExtra("title"), "Nexa Player");
+                artist = value(intent.getStringExtra("artist"), "Your music");
+                album = value(intent.getStringExtra("album"), "Nexa Player");
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_URI, sourceUri).apply();
+                prepareNativePlayer(sourceUri);
+                updateMetadata();
             } else if (ACTION_UPDATE.equals(action)) {
                 title = value(intent.getStringExtra("title"), "Nexa Player");
                 artist = value(intent.getStringExtra("artist"), "Your music");
@@ -77,21 +93,103 @@ public class MediaPlaybackService extends Service {
                 updateMetadata();
                 updateNotification();
             } else if (ACTION_STATE.equals(action)) {
-                playing = intent.getBooleanExtra("playing", false);
-                position = intent.getLongExtra("position", position);
-                duration = intent.getLongExtra("duration", duration);
+                if (!appTaskRemoved) {
+                    playing = intent.getBooleanExtra("playing", false);
+                    position = intent.getLongExtra("position", position);
+                    duration = intent.getLongExtra("duration", duration);
+                }
                 updatePlaybackState();
                 updateNotification();
             } else if (ACTION_STOP.equals(action)) {
                 stopForeground(true);
                 if (session != null) session.setActive(false);
+                releaseNativePlayer();
                 stopSelf();
                 return START_NOT_STICKY;
             }
         }
-        if (Build.VERSION.SDK_INT >= 26) startForeground(NOTIFICATION_ID, buildNotification());
-        else startForeground(NOTIFICATION_ID, buildNotification());
-        return START_NOT_STICKY;
+        startForeground(NOTIFICATION_ID, buildNotification());
+        return START_STICKY;
+    }
+
+    private void prepareNativePlayer(String uri) {
+        releaseNativePlayer();
+        if (uri == null || uri.isEmpty()) return;
+        try {
+            nativePlayer = new MediaPlayer();
+            nativePlayer.setAudioAttributes(new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build());
+            nativePlayer.setWakeMode(getApplicationContext(), android.os.PowerManager.PARTIAL_WAKE_LOCK);
+            nativePlayer.setOnPreparedListener(player -> {
+                nativePrepared = true;
+                duration = player.getDuration();
+                if (pendingNativePlay && appTaskRemoved) {
+                    pendingNativePlay = false;
+                    startNativePlayback();
+                }
+            });
+            nativePlayer.setOnCompletionListener(player -> {
+                playing = false;
+                position = 0;
+                updatePlaybackState();
+                updateNotification();
+            });
+            nativePlayer.setOnErrorListener((player, what, extra) -> {
+                Log.e("NexaPlayback", "Native MediaPlayer error: " + what + "/" + extra);
+                nativePrepared = false;
+                playing = false;
+                updateNotification();
+                return true;
+            });
+            nativePlayer.setDataSource(this, Uri.parse(uri));
+            nativePlayer.prepareAsync();
+        } catch (Exception error) {
+            Log.e("NexaPlayback", "Could not prepare native track", error);
+            releaseNativePlayer();
+        }
+    }
+
+    private void releaseNativePlayer() {
+        nativePrepared = false;
+        pendingNativePlay = false;
+        if (nativePlayer != null) {
+            try { nativePlayer.reset(); } catch (Exception ignored) {}
+            try { nativePlayer.release(); } catch (Exception ignored) {}
+            nativePlayer = null;
+        }
+    }
+
+    private void startNativePlayback() {
+        if (!nativePrepared || nativePlayer == null) {
+            pendingNativePlay = true;
+            if (nativePlayer == null && !sourceUri.isEmpty()) prepareNativePlayer(sourceUri);
+            return;
+        }
+        try {
+            nativePlayer.start();
+            playing = true;
+            position = nativePlayer.getCurrentPosition();
+            duration = nativePlayer.getDuration();
+            updatePlaybackState();
+            updateNotification();
+        } catch (Exception error) {
+            Log.e("NexaPlayback", "Native playback could not start", error);
+        }
+    }
+
+    private void pauseNativePlayback() {
+        pendingNativePlay = false;
+        try {
+            if (nativePlayer != null && nativePlayer.isPlaying()) {
+                nativePlayer.pause();
+                position = nativePlayer.getCurrentPosition();
+            }
+        } catch (Exception ignored) {}
+        playing = false;
+        updatePlaybackState();
+        updateNotification();
     }
 
     private void createChannel() {
@@ -106,17 +204,11 @@ public class MediaPlaybackService extends Service {
 
     private Notification buildNotification() {
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
-            ? new Notification.Builder(this, CHANNEL_ID)
-            : new Notification.Builder(this);
+            ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
         builder.setSmallIcon(R.drawable.ic_stat_nexa)
-            .setContentTitle(title)
-            .setContentText(artist)
-            .setSubText(album)
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setOngoing(playing)
-            .setOnlyAlertOnce(true)
-            .setShowWhen(false)
-            .setContentIntent(launchPendingIntent());
+            .setContentTitle(title).setContentText(artist).setSubText(album)
+            .setVisibility(Notification.VISIBILITY_PUBLIC).setOngoing(playing)
+            .setOnlyAlertOnce(true).setShowWhen(false).setContentIntent(launchPendingIntent());
         if (artwork != null) builder.setLargeIcon(artwork);
         builder.addAction(action(android.R.drawable.ic_media_previous, "Previous", "PREVIOUS"));
         builder.addAction(action(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, playing ? "Pause" : "Play", playing ? "PAUSE" : "PLAY"));
@@ -126,35 +218,21 @@ public class MediaPlaybackService extends Service {
     }
 
     private Notification.Action action(int icon, String label, String action) {
-        PendingIntent pending = playerActionPendingIntent(action.toLowerCase(), -1);
-        return new Notification.Action.Builder(icon, label, pending).build();
+        return new Notification.Action.Builder(icon, label, playerActionPendingIntent(action.toLowerCase())).build();
     }
 
-    private PendingIntent playerActionPendingIntent(String action, long position) {
-        Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
-        if (launch == null) return null;
-
-        launch.setAction("com.nexaplayer.app.NOTIFICATION_MEDIA_ACTION");
-        launch.putExtra("nexaMediaAction", action);
-        if (position >= 0) launch.putExtra("nexaMediaPosition", position);
-        launch.addFlags(
-            Intent.FLAG_ACTIVITY_NEW_TASK |
-            Intent.FLAG_ACTIVITY_CLEAR_TOP |
-            Intent.FLAG_ACTIVITY_SINGLE_TOP
-        );
-
-        return PendingIntent.getActivity(
-            this,
-            ("nexa_" + action).hashCode(),
-            launch,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
+    private PendingIntent playerActionPendingIntent(String action) {
+        Intent command = new Intent(this, MediaPlaybackService.class);
+        command.setAction("com.nexaplayer.app.MEDIA_BUTTON_" + action.toUpperCase());
+        return PendingIntent.getService(this, ("nexa_" + action).hashCode(), command,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private PendingIntent launchPendingIntent() {
         Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (launch == null) return null;
-        return PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return PendingIntent.getActivity(this, 0, launch,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private void updateMetadata() {
@@ -186,35 +264,43 @@ public class MediaPlaybackService extends Service {
     }
 
     private void emit(String action) {
-        if (!MediaScannerPlugin.emitMediaAction(action, -1)) {
-            launchPlayerForAction(action, -1);
+        if (appTaskRemoved) {
+            if ("play".equals(action)) startNativePlayback();
+            else if ("pause".equals(action)) pauseNativePlayback();
+            else if ("seek".equals(action) && nativePrepared && nativePlayer != null) {
+                try { nativePlayer.seekTo((int) position); } catch (Exception ignored) {}
+            } else if ("stop".equals(action)) pauseNativePlayback();
+            return;
         }
+        if (!MediaScannerPlugin.emitMediaAction(action, -1)) launchPlayerForAction(action);
     }
 
     private void emitSeek(long pos) {
-        if (!MediaScannerPlugin.emitMediaAction("seek", pos)) {
-            launchPlayerForAction("seek", pos);
+        if (appTaskRemoved && nativePrepared && nativePlayer != null) {
+            try { nativePlayer.seekTo((int) pos); } catch (Exception ignored) {}
+            return;
         }
+        if (!MediaScannerPlugin.emitMediaAction("seek", pos)) launchPlayerForAction("play");
     }
 
-    private void launchPlayerForAction(String action, long position) {
+    private void launchPlayerForAction(String action) {
         try {
-            PendingIntent pending = playerActionPendingIntent(action, position);
-            if (pending == null) return;
-
-            // Sending an activity PendingIntent is user initiated by the
-            // notification/media control and safely brings the player forward.
-            pending.send();
-        } catch (PendingIntent.CanceledException error) {
-            android.util.Log.w("NexaPlayback", "Could not launch player for media action", error);
+            Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+            if (launch == null) return;
+            launch.setAction("com.nexaplayer.app.NOTIFICATION_MEDIA_ACTION");
+            launch.putExtra("nexaMediaAction", action);
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(launch);
+        } catch (Exception error) {
+            Log.w("NexaPlayback", "Could not route media action", error);
         }
     }
-    private String value(String text, String fallback) { return text == null || text.trim().isEmpty() ? fallback : text; }
+
+    private String value(String text, String fallback) {
+        return text == null || text.trim().isEmpty() ? fallback : text;
+    }
 
     @Override public void onTaskRemoved(Intent rootIntent) {
-        // The WebView audio engine stops when the app task is dismissed.
-        // Mark the WebView as unavailable so notification Play launches a fresh
-        // activity instead of sending a command to a detached WebView.
         appTaskRemoved = true;
         playing = false;
         updatePlaybackState();
@@ -223,9 +309,11 @@ public class MediaPlaybackService extends Service {
     }
 
     @Override public void onDestroy() {
+        releaseNativePlayer();
         if (session != null) { session.setActive(false); session.release(); session = null; }
         if (artwork != null && !artwork.isRecycled()) artwork.recycle();
         super.onDestroy();
     }
+
     @Override public IBinder onBind(Intent intent) { return null; }
 }
