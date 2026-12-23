@@ -158,6 +158,117 @@
       margin-top:2px;
     }
 
+    /* Premium long-press action sheet */
+    .nexa-menu-backdrop {
+      align-items:flex-end;
+      padding-top:12px;
+      background:rgba(2,8,5,.58);
+      backdrop-filter:blur(9px) saturate(1.15);
+      -webkit-backdrop-filter:blur(9px) saturate(1.15);
+    }
+    .nexa-song-menu {
+      width:min(100%,560px);
+      max-height:min(84dvh,720px);
+      overflow-y:auto;
+      overscroll-behavior:contain;
+      padding:11px 17px calc(20px + env(safe-area-inset-bottom));
+      border:1px solid rgba(255,255,255,.12);
+      border-bottom:0;
+      border-radius:27px 27px 0 0;
+      background:linear-gradient(155deg,#1b2a22 0%,#101713 72%);
+      box-shadow:0 -20px 65px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.08);
+    }
+    .nexa-menu-handle {
+      width:42px;height:5px;margin:2px auto 17px;
+      background:rgba(220,239,226,.35);
+    }
+    .nexa-menu-media-head {
+      display:flex;align-items:center;gap:13px;
+      padding:2px 2px 17px;margin-bottom:9px;
+      border-bottom:1px solid rgba(255,255,255,.09);
+    }
+    .nexa-menu-media-art {
+      width:58px;height:58px;flex:0 0 58px;
+      display:grid;place-items:center;
+      border-radius:17px;
+      color:#eafff3;font-size:27px;
+      background:linear-gradient(145deg,#20c77b,#105638);
+      box-shadow:0 8px 22px rgba(20,205,120,.2),inset 0 1px 0 #ffffff45;
+    }
+    .nexa-menu-media-art.video {
+      background:linear-gradient(145deg,#9b7bff,#49328d);
+      box-shadow:0 8px 22px rgba(140,110,255,.2),inset 0 1px 0 #ffffff45;
+    }
+    .nexa-menu-media-copy {flex:1;min-width:0}
+    .nexa-menu-kicker {
+      display:block;margin:0 0 5px;
+      color:#72e8ae;font-size:9px;font-weight:900;
+      letter-spacing:1.5px;text-transform:uppercase;
+    }
+    .nexa-menu-heading {
+      margin:0;color:#f4fff8;font-size:14px;font-weight:800;
+      line-height:1.4;overflow-wrap:anywhere;
+      display:-webkit-box;-webkit-box-orient:vertical;
+      -webkit-line-clamp:2;overflow:hidden;
+    }
+    .nexa-menu-meta {
+      margin-top:5px;color:#a7b8ad;font-size:10px;
+    }
+    .nexa-menu-option {
+      min-height:49px;margin:5px 0 0;padding:8px 11px;
+      gap:12px;border:1px solid rgba(255,255,255,.055);
+      border-radius:14px;
+      background:rgba(255,255,255,.045);
+      color:#edf7f0;font-size:13px;font-weight:650;
+      transition:transform .16s ease,background .16s ease,border-color .16s ease;
+    }
+    .nexa-menu-option-icon {
+      width:33px;height:33px;flex:0 0 33px;
+      display:grid;place-items:center;
+      border-radius:10px;
+      background:rgba(255,255,255,.075);
+      color:#8cebbb;font-size:16px;
+    }
+    .nexa-menu-option-label {flex:1;min-width:0}
+    .nexa-menu-option:active {
+      transform:scale(.985);
+      border-color:rgba(36,218,135,.35);
+      background:rgba(25,212,123,.14);
+    }
+    .nexa-menu-option.danger {color:#ff9999}
+    .nexa-menu-option.danger .nexa-menu-option-icon {
+      color:#ff9999;background:rgba(255,90,90,.12);
+    }
+    html[data-theme="light"] .nexa-song-menu {
+      color:#17251c;background:linear-gradient(155deg,#ffffff,#f0f7f2 80%);
+      border-color:rgba(24,70,43,.12);
+      box-shadow:0 -18px 55px rgba(24,48,32,.2),inset 0 1px 0 #fff;
+    }
+    html[data-theme="light"] .nexa-menu-handle {background:#b6c8bc}
+    html[data-theme="light"] .nexa-menu-media-head {border-color:rgba(25,75,45,.12)}
+    html[data-theme="light"] .nexa-menu-kicker {color:#07864e}
+    html[data-theme="light"] .nexa-menu-heading {color:#17251c}
+    html[data-theme="light"] .nexa-menu-meta {color:#65766b}
+    html[data-theme="light"] .nexa-menu-option {
+      color:#20352a;background:rgba(20,80,45,.045);
+      border-color:rgba(20,80,45,.08);
+    }
+    html[data-theme="light"] .nexa-menu-option-icon {
+      color:#087c49;background:rgba(17,160,91,.1);
+    }
+    html[data-theme="light"] .nexa-menu-option:active {
+      background:rgba(25,180,105,.13);border-color:rgba(15,150,85,.3);
+    }
+    html[data-theme="light"] .nexa-menu-option.danger {color:#c83232}
+    html[data-theme="light"] .nexa-menu-option.danger .nexa-menu-option-icon {
+      color:#c83232;background:rgba(220,50,50,.09);
+    }
+    @media (min-width:600px) {
+      .nexa-menu-backdrop {align-items:center;padding:20px}
+      .nexa-song-menu {border-bottom:1px solid rgba(255,255,255,.12);border-radius:25px}
+      html[data-theme="light"] .nexa-song-menu {border-bottom-color:rgba(24,70,43,.12)}
+    }
+
     .nexa-song-picker-backdrop {
       position:fixed;
       inset:0;
@@ -686,30 +797,64 @@
 
     const menu = document.createElement("div");
     menu.className = "nexa-song-menu";
+    menu.setAttribute("role", "dialog");
+    menu.setAttribute("aria-modal", "true");
+    menu.setAttribute("aria-label", type === "video" ? "ভিডিও অপশন" : "গানের অপশন");
 
     const handle = document.createElement("div");
     handle.className = "nexa-menu-handle";
+
+    const mediaHead = document.createElement("div");
+    mediaHead.className = "nexa-menu-media-head";
+
+    const art = document.createElement("div");
+    art.className = "nexa-menu-media-art" + (type === "video" ? " video" : "");
+    art.textContent = type === "video" ? "▶" : "♫";
+
+    const copy = document.createElement("div");
+    copy.className = "nexa-menu-media-copy";
+
+    const kicker = document.createElement("span");
+    kicker.className = "nexa-menu-kicker";
+    kicker.textContent = type === "video" ? "VIDEO OPTIONS" : "AUDIO OPTIONS";
 
     const heading = document.createElement("h3");
     heading.className = "nexa-menu-heading";
     heading.textContent = item.file?.name || "Unknown media";
 
-    menu.append(handle, heading);
+    const meta = document.createElement("div");
+    meta.className = "nexa-menu-meta";
+    const size = Number(item.file?.size || 0);
+    meta.textContent = (type === "video" ? "ভিডিও" : "অডিও") +
+      (size ? "  •  " + (size / 1048576).toFixed(1) + " MB" : "");
+
+    copy.append(kicker, heading, meta);
+    mediaHead.append(art, copy);
+    menu.append(handle, mediaHead);
 
     const addOption = (label, action, danger = false) => {
-      const button = makeButton(
-        label,
-        () => {
-          closeMenu();
-          action();
-        },
-        "nexa-menu-option" + (danger ? " danger" : "")
-      );
+      const button = makeButton("", () => {
+        closeMenu();
+        action();
+      }, "nexa-menu-option" + (danger ? " danger" : ""));
 
+      const firstSpace = label.indexOf("  ");
+      const iconText = firstSpace > 0 ? label.slice(0, firstSpace).trim() : "•";
+      const optionText = firstSpace > 0 ? label.slice(firstSpace + 2).trim() : label;
+
+      const icon = document.createElement("span");
+      icon.className = "nexa-menu-option-icon";
+      icon.textContent = iconText;
+
+      const text = document.createElement("span");
+      text.className = "nexa-menu-option-label";
+      text.textContent = optionText;
+
+      button.append(icon, text);
       menu.appendChild(button);
     };
 
-    addOption("▶  গানটি চালাও", () => {
+    addOption("▶  " + (type === "video" ? "ভিডিওটি চালাও" : "গানটি চালাও"), () => {
       if (type === "audio") {
         playAudio(getMusic(), getMusic().indexOf(item));
       } else {
@@ -718,61 +863,40 @@
     });
 
     if (type === "audio") {
-      addOption("＋  Playlist-এ যোগ করো", () => {
-        openPlaylistPicker(item);
-      });
+      addOption("＋  Playlist-এ যোগ করো", () => openPlaylistPicker(item));
     }
 
     addOption(
-      isFavorite(item)
-        ? "♥  Favorites থেকে বাদ দাও"
-        : "♡  Favorites-এ যোগ করো",
+      isFavorite(item) ? "♥  Favorites থেকে বাদ দাও" : "♡  Favorites-এ যোগ করো",
       () => {
         const wasFavorite = isFavorite(item);
         toggleFavorite(item);
-
-        toast(
-          wasFavorite
-            ? "Favorites থেকে বাদ হয়েছে"
-            : "Favorites-এ যোগ হয়েছে"
-        );
-
-        if (typeof renderPage === "function") {
-          renderPage(currentPage);
-        }
+        toast(wasFavorite ? "Favorites থেকে বাদ হয়েছে" : "Favorites-এ যোগ হয়েছে");
+        if (typeof renderPage === "function") renderPage(currentPage);
       }
     );
 
     addOption("↗  শেয়ার করো", () => shareMedia(item, type));
 
-    addOption("ℹ  গানের তথ্য দেখো", async () => {
+    addOption("ℹ  মিডিয়ার তথ্য দেখো", async () => {
       let details = {};
-
-      try {
-        details = await loadMediaDetails(item, type);
-      } catch (_) {}
+      try { details = await loadMediaDetails(item, type); } catch (_) {}
 
       const info = [
         "নাম: " + (details.title || item.file.name),
         "শিল্পী: " + (details.artist || "অজানা"),
         "অ্যালবাম: " + (details.album || "অজানা"),
-        "ফাইল সাইজ: " +
-          (Number(item.file.size || 0) / 1048576).toFixed(2) +
-          " MB",
+        "ফাইল সাইজ: " + (Number(item.file.size || 0) / 1048576).toFixed(2) + " MB",
         "ধরন: " + (item.file.type || "অজানা")
       ].join("\n");
-
       alert(info);
     });
 
     addOption("✕  তালিকা থেকে সরাও", () => {
       const list = type === "audio" ? getMusic() : getVideos();
       const index = list.indexOf(item);
-
       if (index >= 0) list.splice(index, 1);
-
       toast("তালিকা থেকে সরানো হয়েছে");
-
       if (typeof updateCounts === "function") updateCounts();
       if (typeof renderPage === "function") renderPage(currentPage);
     }, true);
@@ -784,6 +908,14 @@
     backdrop.addEventListener("click", event => {
       if (event.target === backdrop) closeMenu();
     });
+
+    const onKeyDown = event => {
+      if (event.key === "Escape" && activeMenu === backdrop) {
+        closeMenu();
+        document.removeEventListener("keydown", onKeyDown);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
 
     requestAnimationFrame(() => backdrop.classList.add("show"));
   }
