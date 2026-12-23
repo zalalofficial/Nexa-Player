@@ -193,3 +193,21 @@ Updated native notification routing on `main`.
 - The app still uses its WebView audio engine; this update routes notification Play through a fresh activity and playback restore. It is not a fully independent native audio engine.
 - Runtime validation on a physical device and a new APK build are still required.
 - Launcher icon assets and workflow icon-generation/verification steps were not changed.
+
+
+## Audio visual redesign, mini-player behavior and native playback (2026-12-23)
+
+### Implemented on main
+- `js/player-themes.js`: replaced the previous color variants with seven choices: Default Disc, Vinyl Record, Cassette Tape, Bubble, CD Disc, Spectrum and Heartbeat.
+- `css/player-themes.css`: added separate artwork silhouettes, textures and animations for the seven concepts. Default/Vinyl/CD rotate as discs; cassette has a tape body and reels; bubbles float; spectrum animates bars; heartbeat pulses.
+- `js/app.js`: mini-player now remains available whenever a track is loaded, including while paused; hides while the app is backgrounded or video modal is open; swipe down dismisses it without pausing audio. The selected native content URI is sent to the native service for preloading.
+- `native/MediaScannerPlugin.java`: added `setNativePlaybackSource` bridge.
+- `native/MediaPlaybackService.java`: added Android MediaPlayer preparation using the selected Content URI, persists the URI in SharedPreferences, routes notification transport buttons directly to the foreground service, and starts the prepared native player after Android removes the app task. When the app resumes and reports WebView playback state, native playback is paused to avoid two simultaneous audio streams.
+
+### Important validation and limitations
+- Source updates committed to `main`; Java compilation, GitHub Actions build, Acode Preview and physical-device tests have NOT yet been run.
+- Native playback requires the track to have been selected in the app at least once so the service can save its content URI. Android Settings > Force stop still prevents background execution.
+- Native notification Play is intended to play directly through Android MediaPlayer without reopening the app after swiping it from Recents. Device verification is required before calling this fully fixed.
+- Mini-player hide/show relies on Android WebView visibility lifecycle events. Verify pause visibility, video hide, background hide and resume on device.
+- Existing video controls, package ID, launcher icon asset and workflow icon-generation sections must remain unchanged.
+- APK build remains manual-only and has not been started.
