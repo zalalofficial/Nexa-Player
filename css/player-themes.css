@@ -624,3 +624,19 @@ button:active, .nav-item:active, .library-item:active, .action-card:active {
   .player-screen .player-controls {margin:12px auto 5px !important}
   .player-screen .player-extra {margin-top:5px !important;padding-top:4px !important}
 }
+
+/* Apply the cassette's landscape frame whether embedded artwork exists or not. */
+.player-screen[data-player-theme="cassette"] .player-art {
+  width:min(78vw,330px) !important;
+  max-width:calc(100vw - 76px) !important;
+  height:auto !important;
+  aspect-ratio:1.55/1 !important;
+  max-height:none !important;
+  flex:0 1 auto !important;
+  border-radius:18px !important;
+  overflow:hidden;
+  transform:none;
+}
+.player-screen[data-player-theme="cassette"].is-playing .player-art {
+  animation:nexaCassetteFloat 3.8s ease-in-out infinite !important;
+}
