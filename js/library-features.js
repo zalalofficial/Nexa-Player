@@ -368,6 +368,62 @@
       border-color:#19d47b;
     }
 
+    .nexa-storage-actions {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin:12px 0;
+    }
+    .nexa-storage-add {
+      border:0;
+      border-radius:10px;
+      padding:10px 13px;
+      background:#19d47b;
+      color:#062013;
+      font-size:12px;
+      font-weight:800;
+    }
+    .nexa-storage-folder {
+      display:flex;
+      align-items:center;
+      gap:8px;
+      margin:8px 0;
+      padding:10px;
+      border:1px solid rgba(255,255,255,.1);
+      border-radius:12px;
+      background:rgba(255,255,255,.035);
+    }
+    .nexa-storage-open {
+      flex:1;
+      min-width:0;
+      border:0;
+      padding:4px;
+      text-align:left;
+      background:transparent;
+      color:inherit;
+      font-size:13px;
+      font-weight:700;
+    }
+    .nexa-storage-remove {
+      border:1px solid rgba(255,100,100,.25);
+      border-radius:8px;
+      padding:7px 9px;
+      background:rgba(255,70,70,.08);
+      color:#ff9999;
+      font-size:11px;
+    }
+    .nexa-folder-back {
+      margin:8px 0 12px;
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:9px;
+      padding:8px 12px;
+      background:#1b2922;
+      color:#e9f3ed;
+      font-size:12px;
+      font-weight:700;
+    }
+
     .nexa-empty {
       padding:24px 12px;
       text-align:center;
@@ -1024,6 +1080,130 @@
 
   /* ---------- FOLDER VIEW ---------- */
 
+  function renderStorageFolderContents(folder, root) {
+    root.innerHTML = "";
+
+    const heading = document.createElement("h2");
+    heading.className = "page-title";
+    heading.textContent = "📁 " + (folder.name || "Storage Folder");
+
+    const subtitle = document.createElement("p");
+    subtitle.className = "page-subtitle";
+    subtitle.textContent = "এই ফোল্ডার ও এর সাব-ফোল্ডারের Audio ও Video";
+
+    const back = makeButton("← সব ফোল্ডার", renderFolders, "nexa-folder-back");
+    root.append(heading, subtitle, back);
+
+    const loading = document.createElement("div");
+    loading.className = "nexa-empty";
+    loading.textContent = "ফোল্ডার স্ক্যান হচ্ছে...";
+    root.appendChild(loading);
+
+    NativeMediaScanner.listStorageFolder({ uri: folder.uri }).then(result => {
+      if (!root.isConnected || currentPage !== "folders") return;
+
+      const rawItems = result?.items || [];
+      const audioItems = rawItems
+        .filter(item => item.mediaType === "audio")
+        .map(item => makeMediaItem(item, "audio"));
+      const videoItems = rawItems
+        .filter(item => item.mediaType === "video")
+        .map(item => makeMediaItem(item, "video"));
+
+      loading.remove();
+
+      const summary = document.createElement("p");
+      summary.className = "page-subtitle";
+      summary.textContent = audioItems.length + "টি গান • " +
+        videoItems.length + "টি ভিডিও";
+      root.appendChild(summary);
+
+      [
+        { title: "♫ Audio", items: audioItems, type: "audio" },
+        { title: "▶ Video", items: videoItems, type: "video" }
+      ].forEach(group => {
+        const section = document.createElement("h3");
+        section.className = "nexa-folder-heading";
+        section.textContent = group.title + " • " + group.items.length;
+        root.appendChild(section);
+
+        if (!group.items.length) {
+          const empty = document.createElement("div");
+          empty.className = "nexa-empty";
+          empty.textContent = "কোনো মিডিয়া পাওয়া যায়নি";
+          root.appendChild(empty);
+          return;
+        }
+
+        const list = document.createElement("div");
+        list.className = "media-list";
+        list.dataset.nexaType = group.type;
+        root.appendChild(list);
+        drawList(group.items, group.type, list);
+      });
+
+      attachLongPress();
+    }).catch(error => {
+      console.error("Storage folder scan failed:", error);
+      loading.textContent = "ফোল্ডার পড়া যায়নি। অনুমতি আবার দিন অথবা ফোল্ডারটি পুনরায় যোগ করুন।";
+    });
+  }
+
+  async function loadStorageFolderCards(container) {
+    if (!NativeMediaScanner?.getSavedStorageFolders) {
+      const note = document.createElement("div");
+      note.className = "nexa-empty";
+      note.textContent = "ফোনের Storage Folder Picker ব্যবহার করতে ইনস্টল করা Android অ্যাপ খুলুন।";
+      container.appendChild(note);
+      return;
+    }
+
+    try {
+      const response = await NativeMediaScanner.getSavedStorageFolders();
+      const folders = response?.folders || [];
+
+      if (!folders.length) {
+        const empty = document.createElement("div");
+        empty.className = "nexa-empty";
+        empty.textContent = "এখনো কোনো Storage Folder যোগ করা হয়নি";
+        container.appendChild(empty);
+        return;
+      }
+
+      folders.forEach(folder => {
+        const row = document.createElement("div");
+        row.className = "nexa-storage-folder";
+
+        const open = makeButton(
+          "📁  " + (folder.name || "Storage Folder") + "  ›",
+          () => renderStorageFolderContents(folder, pageRoot()),
+          "nexa-storage-open"
+        );
+
+        const remove = makeButton("বাদ দিন", async () => {
+          if (!confirm("এই ফোল্ডারটি তালিকা থেকে বাদ দেবেন?")) return;
+          try {
+            await NativeMediaScanner.removeStorageFolder({ uri: folder.uri });
+            toast("ফোল্ডারটি বাদ দেওয়া হয়েছে");
+            renderFolders();
+          } catch (error) {
+            console.error(error);
+            toast("ফোল্ডারটি বাদ দেওয়া যায়নি");
+          }
+        }, "nexa-storage-remove");
+
+        row.append(open, remove);
+        container.appendChild(row);
+      });
+    } catch (error) {
+      console.error("Saved storage folders unavailable:", error);
+      const note = document.createElement("div");
+      note.className = "nexa-empty";
+      note.textContent = "Storage Folder তালিকা লোড করা যায়নি";
+      container.appendChild(note);
+    }
+  }
+
   function renderFolders() {
     const root = pageRoot();
     root.innerHTML = "";
@@ -1034,12 +1214,10 @@
 
     const subtitle = document.createElement("p");
     subtitle.className = "page-subtitle";
-    subtitle.textContent =
-      "ফোল্ডার অনুযায়ী আপনার Audio ও Video";
+    subtitle.textContent = "Internal Storage ও SD Card-এর ফোল্ডার ব্রাউজ করুন";
 
     root.append(heading, subtitle);
 
-    // Keep direct in-app navigation visible on the Folders page.
     const quickNav = document.createElement("nav");
     quickNav.className = "nexa-folder-nav";
     quickNav.setAttribute("aria-label", "অন্য পেজে যান");
@@ -1052,23 +1230,52 @@
       ["⚙ Settings", "settings"]
     ].forEach(([label, page]) => {
       const button = makeButton(label, () => renderPage(page));
-      if (page === "folders") button.classList.add("active");
       quickNav.appendChild(button);
     });
 
     root.appendChild(quickNav);
 
-    [
-      {
-        title: "♫ Music",
-        list: getMusic(),
-        type: "audio"
-      },
-      {
-        title: "▶ Videos",
-        list: getVideos(),
-        type: "video"
+    const storageHeading = document.createElement("h3");
+    storageHeading.className = "nexa-folder-heading";
+    storageHeading.textContent = "📂 Storage Folders";
+
+    const storageActions = document.createElement("div");
+    storageActions.className = "nexa-storage-actions";
+
+    const storageHint = document.createElement("span");
+    storageHint.className = "page-subtitle";
+    storageHint.textContent = "ফোন বা SD Card থেকে ফোল্ডার যোগ করুন";
+
+    const addButton = makeButton("＋ Add Folder", async () => {
+      if (!NativeMediaScanner?.pickStorageFolder) {
+        toast("এই সুবিধার জন্য Android অ্যাপ ব্যবহার করুন");
+        return;
       }
+      try {
+        const selected = await NativeMediaScanner.pickStorageFolder();
+        if (selected?.uri) {
+          toast(selected.alreadyAdded ? "ফোল্ডারটি আগে থেকেই যোগ করা আছে" : "ফোল্ডার যোগ হয়েছে");
+          renderFolders();
+        }
+      } catch (error) {
+        console.error("Storage folder picker failed:", error);
+        toast("ফোল্ডার নির্বাচন করা যায়নি");
+      }
+    }, "nexa-storage-add");
+
+    storageActions.append(storageHint, addButton);
+    const storageList = document.createElement("div");
+    root.append(storageHeading, storageActions, storageList);
+    loadStorageFolderCards(storageList);
+
+    const libraryHeading = document.createElement("h3");
+    libraryHeading.className = "nexa-folder-heading";
+    libraryHeading.textContent = "♫ Scanned Library Folders";
+    root.appendChild(libraryHeading);
+
+    [
+      { title: "♫ Music", list: getMusic(), type: "audio" },
+      { title: "▶ Videos", list: getVideos(), type: "video" }
     ].forEach(group => {
       const sectionTitle = document.createElement("h3");
       sectionTitle.className = "nexa-folder-heading";
@@ -1076,27 +1283,18 @@
       root.appendChild(sectionTitle);
 
       const folders = new Map();
-
       group.list.forEach(item => {
         const rawPath = String(item.folderPath || "")
           .replace(/\\/g, "/")
           .trim();
-
         const parts = rawPath.split("/").filter(Boolean);
-        let folderName = parts.length
-          ? parts[parts.length - 1]
-          : "অন্যান্য";
+        let folderName = parts.length ? parts[parts.length - 1] : "অন্যান্য";
 
-        // Older Android versions may return the complete file path.
-        // In that case, show the parent folder instead of the filename.
-        if (/\.[a-z0-9]{1,8}$/i.test(folderName) && parts.length > 1) {
+        if (/\\.[a-z0-9]{1,8}$/i.test(folderName) && parts.length > 1) {
           folderName = parts[parts.length - 2];
         }
 
-        if (!folders.has(folderName)) {
-          folders.set(folderName, []);
-        }
-
+        if (!folders.has(folderName)) folders.set(folderName, []);
         folders.get(folderName).push(item);
       });
 
@@ -1110,15 +1308,12 @@
       folders.forEach((items, folderName) => {
         const folderTitle = document.createElement("div");
         folderTitle.className = "nexa-folder-heading";
-        folderTitle.textContent =
-          "📁 " + folderName + " • " + items.length;
-
+        folderTitle.textContent = "📁 " + folderName + " • " + items.length;
         root.appendChild(folderTitle);
 
         const box = document.createElement("div");
         box.className = "media-list";
         box.dataset.nexaType = group.type;
-
         root.appendChild(box);
         drawList(items, group.type, box);
       });
