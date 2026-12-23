@@ -328,3 +328,5 @@ Updated on `main`.
 - Build workflow now publishes each manually triggered APK as a GitHub Latest Release asset named `app-debug.apk` (release tag/name use v1.0.<run_number>).
 - Note: GitHub currently had no Latest Release when this feature was added; the card will report that until the next manually triggered APK build publishes a release.
 - Source checks and Android build/device runtime validation remain pending.
+
+- Follow-up detail: Android DownloadManager downloads the release APK to the public Downloads folder and shows Android's download notification. The APK must still be opened/installed by the user; the app does not silently install updates.
