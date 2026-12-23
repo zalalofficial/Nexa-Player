@@ -86,9 +86,9 @@ function syncMiniPlayerVisibility() {
   if (!mini) return;
   const hasLoadedAudio = !!(audio && audio.src && getCurrentItem());
   const videoMode = !!(videoModal && !videoModal.hidden);
-  // Keep a restored cached track visible until its first Play; hide after Pause/End.
-  const audioActive = !!(audio && (!audio.paused || playbackRestoring));
-  const visible = hasLoadedAudio && audioActive && !videoMode;
+  const appVisible = document.visibilityState !== "hidden";
+  if (appVisible && hasLoadedAudio && !videoMode) mini.dataset.dismissed = "false";
+  const visible = hasLoadedAudio && !videoMode && appVisible && mini.dataset.dismissed !== "true";
   mini.classList.toggle("is-visible", visible);
   mini.setAttribute("aria-hidden", String(!visible));
 }
@@ -2169,6 +2169,30 @@ function syncPlayer() {
 }
 
 $("miniPlayer").onclick = openPlayer;
+
+// Swipe down to dismiss the mini-player without pausing audio.
+(() => {
+  const mini = $("miniPlayer");
+  if (!mini) return;
+  let y = 0, x = 0, tracking = false;
+  mini.addEventListener("pointerdown", event => {
+    if (event.target.closest("button")) return;
+    y = event.clientY; x = event.clientX; tracking = true;
+  });
+  mini.addEventListener("pointerup", event => {
+    if (!tracking) return;
+    tracking = false;
+    const dy = event.clientY - y;
+    if (dy > 55 && dy > Math.abs(event.clientX - x) * 1.2) {
+      mini.dataset.dismissed = "true";
+      mini.classList.remove("is-visible");
+      mini.setAttribute("aria-hidden", "true");
+    }
+  });
+  mini.addEventListener("pointercancel", () => { tracking = false; });
+})();
+document.addEventListener("visibilitychange", syncMiniPlayerVisibility);
+window.addEventListener("pageshow", syncMiniPlayerVisibility);
 
 /* =========================================
    QUEUE
