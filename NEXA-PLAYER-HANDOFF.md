@@ -318,3 +318,13 @@ Updated on `main`.
 - Preserved text selection/editing in input, textarea and contenteditable fields.
 - Native MainActivity disables WebView long-click handling to suppress Android's long-press selection menu.
 - This is source-updated; Android compilation and device verification remain pending.
+
+
+## In-app APK update card (2026-12-23)
+- Settings > App now includes an App Update card.
+- Native MediaScanner plugin exposes installed Android versionName/versionCode.
+- The card checks the latest GitHub Release and compares semantic version components; it offers direct APK download only when the release is newer.
+- If the installed version is current or newer, the card disables download.
+- Build workflow now publishes each manually triggered APK as a GitHub Latest Release asset named `app-debug.apk` (release tag/name use v1.0.<run_number>).
+- Note: GitHub currently had no Latest Release when this feature was added; the card will report that until the next manually triggered APK build publishes a release.
+- Source checks and Android build/device runtime validation remain pending.
