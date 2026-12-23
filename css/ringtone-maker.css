@@ -1,0 +1,24 @@
+
+/* Ringtone Maker modal */
+.nexa-ringtone-overlay{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:18px;background:#000b;backdrop-filter:blur(12px)}
+.nexa-ringtone-overlay[hidden]{display:none!important}
+.nexa-ringtone-card{width:min(100%,430px);max-height:min(90vh,760px);overflow:auto;padding:20px;border:1px solid #ffffff20;border-radius:25px;background:linear-gradient(145deg,#142b20,#09110d);color:#f4fff8;box-shadow:0 25px 80px #000a}
+.nexa-ringtone-card header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nexa-ringtone-card header small{color:#26d98b;font-size:10px;font-weight:900;letter-spacing:2px}
+.nexa-ringtone-card h2{margin:4px 0;font-size:22px}
+.nexa-ringtone-card header button{width:38px;height:38px;border:1px solid #ffffff24;border-radius:50%;background:#ffffff10;color:#fff}
+.nexa-ringtone-track{margin:14px 0;color:#c3d7cb;font-weight:700}
+.nexa-ringtone-range{margin:17px 0}
+.nexa-ringtone-range label{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.nexa-ringtone-range b{color:#2de093;font-variant-numeric:tabular-nums}
+.nexa-ringtone-range input{width:100%;accent-color:#20d987;margin-top:12px}
+.nexa-ringtone-duration{padding:10px 12px;border-radius:12px;background:#ffffff0c;color:#c3d7cb;font-size:13px}
+.nexa-ringtone-duration strong{color:#27df91}
+.nexa-ringtone-presets{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0}
+.nexa-ringtone-presets button,.nexa-ringtone-actions button,.nexa-ringtone-set{min-height:42px;border:1px solid #ffffff24;border-radius:12px;background:#ffffff0d;color:#f4fff8;font-weight:800}
+.nexa-ringtone-presets button{font-size:12px}
+.nexa-ringtone-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:14px}
+.nexa-ringtone-actions .primary{background:#20d987;color:#06150d;border-color:#20d987}
+.nexa-ringtone-actions button:disabled,.nexa-ringtone-set:disabled{opacity:.45}
+.nexa-ringtone-set{width:100%;margin-top:9px;border-color:#20d987;color:#20d987}
+.nexa-ringtone-note{margin:14px 0 0;color:#b9c9be;font-size:12px;line-height:1.5}
