@@ -700,26 +700,27 @@
       addOption("＋  Playlist-এ যোগ করো", () => {
         openPlaylistPicker(item);
       });
-
-      addOption(
-        isFavorite(item)
-          ? "♥  প্রিয় গান থেকে বাদ দাও"
-          : "♡  প্রিয় গানে যোগ করো",
-        () => {
-          toggleFavorite(item);
-
-          toast(
-            isFavorite(item)
-              ? "প্রিয় গানে যোগ হয়েছে"
-              : "প্রিয় গান থেকে বাদ হয়েছে"
-          );
-
-          if (typeof renderPage === "function") {
-            renderPage(currentPage);
-          }
-        }
-      );
     }
+
+    addOption(
+      isFavorite(item)
+        ? "♥  Favorites থেকে বাদ দাও"
+        : "♡  Favorites-এ যোগ করো",
+      () => {
+        const wasFavorite = isFavorite(item);
+        toggleFavorite(item);
+
+        toast(
+          wasFavorite
+            ? "Favorites থেকে বাদ হয়েছে"
+            : "Favorites-এ যোগ হয়েছে"
+        );
+
+        if (typeof renderPage === "function") {
+          renderPage(currentPage);
+        }
+      }
+    );
 
     addOption("↗  শেয়ার করো", () => shareMedia(item, type));
 
