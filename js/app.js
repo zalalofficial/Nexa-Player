@@ -79,6 +79,18 @@ const PLAYBACK_KEY = "nexaPlaybackState";
 const videoSpeeds = [0.5, 1, 1.25, 1.5, 2];
 const videoRatios = ["16:9", "4:3", "1:1", "Fill"];
 
+/* Mini player visibility: show only when an audio track is loaded,
+   and keep it out of the way while the video player is open. */
+function syncMiniPlayerVisibility() {
+  const mini = $("miniPlayer");
+  if (!mini) return;
+  const hasLoadedAudio = !!(audio && audio.src && getCurrentItem());
+  const videoMode = !!(videoModal && !videoModal.hidden);
+  const visible = hasLoadedAudio && !videoMode;
+  mini.classList.toggle("is-visible", visible);
+  mini.setAttribute("aria-hidden", String(!visible));
+}
+
 /* =========================================
    ANIMATION SYSTEM
 ========================================= */
@@ -626,6 +638,7 @@ async function restorePlaybackState() {
     audio.pause();
     audio.src = url;
     audio.load();
+    syncMiniPlayerVisibility();
 
     const restorePosition = () => {
       const duration = Number(audio.duration || 0);
@@ -1409,7 +1422,7 @@ function renderSettings(root) {
   const developer = document.createElement("section");
   developer.className = "nexa-developer-card";
   developer.innerHTML = `
-    <div class="nexa-dev-avatar">Z</div>
+    <div class="nexa-dev-avatar"><img src="assets/zalal-khan-rony.jpg" alt="Zalal Khan Rony"></div>
     <div class="nexa-dev-copy">
       <span class="nexa-dev-kicker">DESIGNED & DEVELOPED BY</span>
       <strong>Zalal Khan Rony</strong>
@@ -1752,6 +1765,7 @@ async function playAudio(list, index) {
     audio.loop = repeatMode === "one";
     audio.src = url;
     audio.load();
+    syncMiniPlayerVisibility();
 
     const titleElement = $("nowPlayingTitle");
     const artistElement = $("nowPlayingArtist");
@@ -1897,6 +1911,7 @@ audio.addEventListener("play", () => {
   syncPlayer();
   syncMediaRows();
   updateNativePlaybackState(true);
+  syncMiniPlayerVisibility();
 });
 
 audio.addEventListener("pause", () => {
@@ -1904,6 +1919,7 @@ audio.addEventListener("pause", () => {
   syncPlayer();
   syncMediaRows();
   updateNativePlaybackState(true);
+  syncMiniPlayerVisibility();
 });
 
 audio.addEventListener("ended", () => {
@@ -1922,6 +1938,7 @@ audio.addEventListener("loadedmetadata", () => {
   syncPlayer();
   syncMediaRows();
   updateNativePlaybackState(true);
+  syncMiniPlayerVisibility();
 });
 
 /* =========================================
@@ -2244,6 +2261,7 @@ async function playVideo(item) {
     video.removeAttribute("poster");
 
     videoModal.hidden = false;
+    syncMiniPlayerVisibility();
     videoLocked = false;
     videoModal.classList.remove("controls-hidden", "video-locked");
 
@@ -2331,6 +2349,7 @@ $("closeVideoBtn").onclick = () => {
 
   videoModal.hidden = true;
   videoModal.classList.remove("controls-hidden");
+  syncMiniPlayerVisibility();
 
   clearTimeout(videoControlsTimer);
   lastVideoTap = 0;
@@ -2376,8 +2395,8 @@ $("videoSeekBar").addEventListener("input",e=>{if(videoLocked)return;videoSeekDr
 $("videoSeekBar").addEventListener("change",e=>{if(videoLocked)return;if(video.duration)video.currentTime=video.duration*Number(e.target.value)/1000;videoSeekDragging=false;updateVideoControls();showVideoControls();});
 video.addEventListener("timeupdate",updateVideoControls);video.addEventListener("loadedmetadata",updateVideoControls);
 function syncPipActionState(){if(NativeMediaScanner?.updatePictureInPictureActions)NativeMediaScanner.updatePictureInPictureActions({playing:!video.paused}).catch(e=>console.warn(e));}
-video.addEventListener("play",()=>{updateVideoControls();syncPipActionState();showVideoControls();});
-video.addEventListener("pause",()=>{syncPipActionState();clearTimeout(videoControlsTimer);if(!videoLocked)videoModal.classList.remove("controls-hidden");updateVideoControls();});
+video.addEventListener("play",()=>{syncMiniPlayerVisibility();updateVideoControls();syncPipActionState();showVideoControls();});
+video.addEventListener("pause",()=>{syncMiniPlayerVisibility();syncPipActionState();clearTimeout(videoControlsTimer);if(!videoLocked)videoModal.classList.remove("controls-hidden");updateVideoControls();});
 video.addEventListener("ended",()=>{clearTimeout(videoControlsTimer);if(!videoLocked)videoModal.classList.remove("controls-hidden");updateVideoControls();if(currentVideoIndex>=0&&currentVideoIndex<videoFiles.length-1)nextVideo();});
 const pipButton=$("videoPipBtn");
 if(pipButton)pipButton.onclick=async e=>{e?.stopPropagation?.();if(videoLocked)return;try{if(NativeMediaScanner?.enterPictureInPicture)await NativeMediaScanner.enterPictureInPicture({playing:!video.paused});else if(document.pictureInPictureEnabled&&video.requestPictureInPicture)await video.requestPictureInPicture();else throw Error("PiP unavailable");}catch(err){console.error(err);showToast("Floating Window চালু করা যায়নি");showVideoControls();}};
