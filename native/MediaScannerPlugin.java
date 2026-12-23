@@ -133,7 +133,10 @@ public void shareMedia(PluginCall call) {
 }
     public static boolean emitMediaAction(String action, long position) {
         MediaScannerPlugin plugin = activePlugin;
-        if (plugin == null || plugin.getActivity() == null) return false;
+        if (plugin == null || MediaPlaybackService.isAppTaskRemoved()) return false;
+
+        Activity activity = plugin.getActivity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
 
         try {
             JSObject data = new JSObject();
