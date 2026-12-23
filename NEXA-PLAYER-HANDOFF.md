@@ -445,3 +445,14 @@ Updated `js/library-features.js` on `main`.
 - The Web Audio graph initializes only when EQ is opened, so ordinary playback remains untouched until then; it remains active across track changes.
 - Static syntax/structure checks are required. Device verification must confirm audible EQ changes, all sliders/presets, track switching and persistence in Android WebView.
 - No APK build started. Keep the workflow manual-only and preserve package ID, launcher icon workflow and confirmed-working features.
+
+
+## Immersive Music Experience — 2026-12-23
+- Added an Immersive toggle to the full audio player's extra controls.
+- Uses the current embedded album artwork as a blurred, full-player ambient background.
+- Samples artwork colors through canvas when available and adapts the glow/orb/visualizer accent; falls back safely if artwork access is blocked or missing.
+- Adds animated ambient orb and 24-bar visualizer with playback-synchronized beat-style pulses; pauses the motion when audio pauses.
+- User preference is stored in localStorage; Dark and Light themes receive separate overlay treatment.
+- Does not create another Web Audio media source, so it does not conflict with the Advanced Equalizer graph.
+- Static syntax/structure checks required; verify artwork extraction, player open/close, track changes, play/pause, light/dark appearance and reduced-motion behavior in Acode Preview / installed app.
+- No APK build started. Preserve the manual-only build workflow, package ID, launcher icon workflow and existing confirmed player features.
