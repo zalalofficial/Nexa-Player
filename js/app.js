@@ -1367,6 +1367,96 @@ function drawList(list, type, container) {
    SETTINGS
 ========================================= */
 
+
+async function setupAppUpdateCard() {
+  const card = $("appUpdateCard");
+  const status = $("appUpdateStatus");
+  const installedLabel = $("appInstalledVersion");
+  const action = $("appUpdateAction");
+  if (!card || card.dataset.bound === "1") return;
+  card.dataset.bound = "1";
+
+  let latestApkUrl = "";
+  let updateAvailable = false;
+  let checking = false;
+
+  const setState = (message, buttonText, disabled = false) => {
+    if (status) status.textContent = message;
+    if (action) action.textContent = buttonText;
+    card.disabled = disabled;
+    card.classList.toggle("is-current", !updateAvailable && !checking);
+    card.classList.toggle("has-update", updateAvailable);
+  };
+
+  const checkUpdate = async () => {
+    if (checking) return;
+    checking = true;
+    setState("সর্বশেষ ভার্সন খোঁজা হচ্ছে...", "Checking", true);
+    try {
+      const native = window.Capacitor?.Plugins?.MediaScanner;
+      let installed = "";
+      if (native?.getAppVersion) {
+        const info = await native.getAppVersion();
+        installed = String(info?.versionName || "");
+      }
+      if (!installed) throw new Error("Installed version unavailable");
+      if (installedLabel) installedLabel.textContent = "Installed: " + installed;
+
+      const response = await fetch("https://api.github.com/repos/zalalofficial/Nexa-Player/releases/latest", {
+        headers: { "Accept": "application/vnd.github+json" },
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error(response.status === 404 ? "No release published yet" : "Update check failed");
+      const release = await response.json();
+      const asset = (release.assets || []).find(item =>
+        item.name === "Nexa-Player.apk" && item.browser_download_url
+      );
+      if (!asset) throw new Error("APK asset not found in latest release");
+
+      const latest = String(release.tag_name || release.name || "").replace(/^v/i, "").trim();
+      if (!latest) throw new Error("Latest version is unavailable");
+
+      const compare = (a, b) => {
+        const aa = a.split(".").map(x => parseInt(x, 10) || 0);
+        const bb = b.split(".").map(x => parseInt(x, 10) || 0);
+        for (let i = 0; i < Math.max(aa.length, bb.length); i++) {
+          if ((aa[i] || 0) !== (bb[i] || 0)) return (aa[i] || 0) - (bb[i] || 0);
+        }
+        return 0;
+      };
+
+      latestApkUrl = asset.browser_download_url;
+      updateAvailable = compare(latest, installed) > 0;
+      if (updateAvailable) {
+        setState("নতুন ভার্সন " + latest + " পাওয়া গেছে", "Download", false);
+        if (installedLabel) installedLabel.textContent = "Installed: " + installed + "  •  Latest: " + latest;
+      } else {
+        setState("আপনার অ্যাপ সর্বশেষ ভার্সনে আছে", "Up to date", true);
+        if (installedLabel) installedLabel.textContent = "Installed: " + installed;
+      }
+    } catch (error) {
+      console.warn("Nexa update check failed:", error);
+      updateAvailable = false;
+      setState(error.message === "No release published yet"
+        ? "এখনো কোনো Latest Release প্রকাশ করা হয়নি"
+        : "আপডেট যাচাই করা যায়নি • আবার চেষ্টা করুন", "Retry", false);
+    } finally {
+      checking = false;
+      if (!updateAvailable && action?.textContent === "Checking") setState("আপডেট যাচাই করা যায়নি", "Retry", false);
+    }
+  };
+
+  card.addEventListener("click", async () => {
+    if (updateAvailable && latestApkUrl) {
+      window.open(latestApkUrl, "_system");
+      return;
+    }
+    await checkUpdate();
+  });
+
+  await checkUpdate();
+}
+
 function renderSettings(root) {
   const list = document.createElement("div");
   list.className = "settings-list nexa-settings-list";
@@ -1417,6 +1507,11 @@ function renderSettings(root) {
 
     <section class="nexa-settings-section">
       <div class="nexa-settings-section-title"><span>⚙</span><div><strong>App</strong><small>অ্যাপের তথ্য ও পছন্দ</small></div></div>
+      <button class="nexa-update-card" type="button" id="appUpdateCard">
+        <span class="nexa-update-icon">↻</span>
+        <span class="nexa-update-copy"><strong>App Update</strong><small id="appUpdateStatus">সর্বশেষ ভার্সন খোঁজা হচ্ছে...</small><small id="appInstalledVersion">Installed: যাচাই হচ্ছে</small></span>
+        <span class="nexa-update-action" id="appUpdateAction">Checking</span>
+      </button>
       <div class="setting-row nexa-setting-row"><div><strong>Nexa Player</strong><small>Audio • Video • Your Media</small></div><span class="nexa-version-pill">APP</span></div>
       <button class="setting-row nexa-setting-row nexa-setting-button" type="button" id="resetSettings">
         <div><strong>Reset app preferences</strong><small>Autoplay, accent color ও theme ডিফল্টে ফিরবে</small></div><span class="nexa-setting-chevron">›</span>
@@ -1425,6 +1520,8 @@ function renderSettings(root) {
   `;
 
   root.appendChild(list);
+
+  setupAppUpdateCard();
 
   const actions = document.createElement("div");
   actions.className = "page-actions nexa-settings-actions";
