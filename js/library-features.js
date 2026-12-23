@@ -1478,7 +1478,7 @@
           });
         }
 
-        card.append(top, actions, tracklist);
+        card.append(top, tracklist);
         cards.appendChild(card);
       });
     }
