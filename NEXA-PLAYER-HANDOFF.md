@@ -404,3 +404,22 @@ Updated on `main`.
 - Playlist cards, statistics, search/sort fields, three-dot menus, track rows, and action buttons now have explicit high-contrast Dark and Light palettes. Overrides use high specificity/important declarations to supersede the playlist component's injected fixed-color styles.
 - No JavaScript behavior, playlist storage format, playback controls, themes, video gestures, compact layout, package ID, native code, launcher icon assets, or build workflow changed.
 - Static CSS brace-balance and selector-presence checks completed; Acode Preview, Android device runtime, and APK build remain pending. Do not start a build until the user reviews Preview and explicitly asks.
+
+
+## Premium long-press media menu (2026-12-23)
+
+Updated `js/library-features.js` on `main`.
+
+### Changes
+- Redesigned the long-press action sheet with a premium bottom-sheet layout, blurred backdrop, animated entrance, media artwork tile, audio/video label, filename and file size.
+- Added distinct light and dark mode styling with improved contrast, rounded action rows, icon tiles and a destructive-action style.
+- Retained existing actions: Play, Add to Playlist (audio), Favorites toggle, Share, Media Details and Remove from List.
+- Added dialog accessibility labels and Escape-to-close support.
+- Existing long-press activation and text-selection suppression remain in place.
+
+### Validation / status
+- JavaScript syntax parse: passed.
+- Updated source committed directly to `main` (commit `8ea29feadd7272efe41105641364e3eee187696b`).
+- Acode Preview / device runtime: not yet tested.
+- APK build: not started; wait for the user's Preview review and explicit build request.
+- Launcher icon files and build workflow were not changed.
