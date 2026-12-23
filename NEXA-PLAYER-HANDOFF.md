@@ -311,3 +311,10 @@ Updated on `main`.
 - Notification queue switching requires tracks in the queue to have valid native content URIs and readable Android media permissions.
 - APK build has NOT been started. The workflow remains manual-only; wait for Acode Preview review and explicit build approval.
 - Package ID, launcher icon assets, icon-generation workflow, confirmed video controls and compact layout are preserved.
+
+
+## Disable long-press text selection (2026-12-23)
+- Added global CSS `user-select: none` and `-webkit-touch-callout: none` to prevent text highlighting/copy callouts in the app UI.
+- Preserved text selection/editing in input, textarea and contenteditable fields.
+- Native MainActivity disables WebView long-click handling to suppress Android's long-press selection menu.
+- This is source-updated; Android compilation and device verification remain pending.
