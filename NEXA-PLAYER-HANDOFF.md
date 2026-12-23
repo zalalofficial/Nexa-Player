@@ -147,3 +147,27 @@ Updated on `main`.
 - Updated `js/app.js` and `css/premium.css`.
 - Source-level update completed; Acode Preview/device runtime has not yet been checked.
 - APK build has NOT been started; manual approval is still required.
+
+
+## Audio player motion, mini-player visibility and developer photo (2026-12-23)
+
+Updated source on `main`.
+
+### Changes
+- Expanded all seven audio themes from color-only palettes into distinct playback motion styles: rotating disc, floating wave, violet pulse, sunset sway, rose heartbeat, midnight orbit and monochrome float.
+- Added a different animated visualizer rhythm for each theme. Artwork and visualizer animations stop when audio is not playing; reduced-motion preferences are respected.
+- Floating mini-player is hidden on initial app load, appears when a cached/restored or selected audio track is loaded, and hides while the video player is open. It returns after video closes if an audio track remains loaded.
+- Replaced the Developer card letter avatar with the repository image at `assets/zalal-khan-rony.jpg`.
+- Added consistent touch feedback and transitions for buttons, cards and navigation.
+
+### Files changed
+- `js/app.js`
+- `css/player-themes.css`
+- `css/premium.css`
+- `NEXA-PLAYER-HANDOFF.md`
+
+### Validation / status
+- Source-level validation pending immediately after update.
+- Acode Preview / device runtime not yet tested.
+- No launcher icon assets or workflow sections changed.
+- No APK build started for this update; review Preview before requesting another build.
