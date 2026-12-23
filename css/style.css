@@ -220,7 +220,27 @@ input:focus-visible {
 
 /* SEARCH */
 
-.search-area { margin-bottom: 28px; }
+.search-area {
+  display: none;
+  margin-bottom: 28px;
+  animation: searchExpand .22s ease both;
+}
+
+.search-area.search-open { display: block; }
+
+.search-toggle-btn {
+  font-size: 29px;
+  line-height: 1;
+  color: var(--green);
+  transition: transform .2s ease, background .2s ease;
+}
+
+.search-toggle-btn:active { transform: scale(.9); }
+
+@keyframes searchExpand {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
 .search-box {
   height: 60px;
