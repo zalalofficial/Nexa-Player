@@ -1,6 +1,6 @@
 "use strict";
 (() => {
- const native=()=>window.Capacitor?.Plugins?.MediaScanner;
+ const native=()=>window.NexaNativeMediaScanner||window.Capacitor?.Plugins?.MediaScanner;
  let panel=null,refreshTimer=0;
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const iconFor=t=>/bluetooth|headset|LE audio/i.test(t)?"🎧":/USB/i.test(t)?"🔌":/speaker/i.test(t)?"🔊":/HDMI/i.test(t)?"📺":"🎵";
@@ -22,7 +22,7 @@
    if(value)value.textContent=(info.volume??0)+" / "+(info.maxVolume??0);
   }catch(e){if(list)list.innerHTML='<div class="nexa-audio-empty">Audio device তথ্য পাওয়া যায়নি। Android অ্যাপে পরীক্ষা করো।</div>';console.warn("Audio output info:",e)}
  }
- function open(){
+ async function open(){
   if(!panel){
    panel=document.createElement("section");panel.className="nexa-audio-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
    panel.innerHTML='<div class="nexa-audio-backdrop" data-audio-close></div><div class="nexa-audio-sheet"><div class="nexa-audio-head"><div><small>DEVICE CONNECTION</small><h3>Bluetooth & Audio</h3></div><button type="button" data-audio-close aria-label="Close">×</button></div><div class="nexa-audio-current"><small>ACTIVE OUTPUT</small><b class="nexa-audio-active">Checking…</b></div><div class="nexa-audio-section-title">Available audio outputs</div><div class="nexa-audio-device-list"><div class="nexa-audio-empty">Loading devices…</div></div><button type="button" class="nexa-audio-route" id="nexaOpenOutput">⇄ &nbsp; Change audio output</button><button type="button" class="nexa-audio-bluetooth" id="nexaOpenBluetooth">⌁ &nbsp; Pair / manage Bluetooth devices</button><div class="nexa-audio-volume"><div><b>Media volume</b><strong id="nexaSystemVolumeValue">—</strong></div><input id="nexaSystemVolume" type="range" min="0" max="15" value="0"></div><p class="nexa-audio-note">ডিভাইস নির্বাচন ও Bluetooth pairing Android-এর নিজস্ব সেটিংস দ্বারা নিয়ন্ত্রিত। ফোনের Volume Key দিয়েও মিডিয়া ভলিউম পরিবর্তন করা যাবে।</p></div>';
