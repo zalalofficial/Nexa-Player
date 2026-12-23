@@ -1089,7 +1089,7 @@
 
         // Older Android versions may return the complete file path.
         // In that case, show the parent folder instead of the filename.
-        if (/\\.[a-z0-9]{1,8}$/i.test(folderName) && parts.length > 1) {
+        if (/\.[a-z0-9]{1,8}$/i.test(folderName) && parts.length > 1) {
           folderName = parts[parts.length - 2];
         }
 
