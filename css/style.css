@@ -2249,3 +2249,20 @@ input:focus-visible {
 .video-modal.controls-hidden:not(.video-locked) .video-lock-btn{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 .video-modal.controls-hidden.video-locked .video-top-bar{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
 @media(max-height:560px) and (orientation:landscape){.video-modal .video-top-bar{height:42px!important}.video-modal .video-controls{padding:5px 12px calc(5px + env(safe-area-inset-bottom))!important}.video-title{margin:0 0 3px!important;font-size:11px!important}.video-transport-controls,.video-options-controls{margin:3px 0!important;gap:5px!important}.video-transport-controls button{height:32px!important}.video-transport-controls #videoPlayPause{height:36px!important}.video-options-controls button{height:29px!important}}
+
+
+.search-close-btn {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 25px;
+  line-height: 1;
+}
+
+.search-close-btn:active { background: var(--surface); color: var(--text); }
