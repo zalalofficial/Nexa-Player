@@ -352,3 +352,26 @@ Updated on `main`.
 - CSS and native Java structural checks: pending final verification.
 - Acode Preview and physical-device runtime: NOT YET TESTED.
 - No APK build has been started for these fixes. Keep workflow manual-only and preserve package ID and confirmed launcher-icon workflow.
+
+
+## Playlist three-dot menus, lock-screen controls and Home Screen widget (2026-12-23)
+
+### Playlist UI
+- Playlist card controls (Play All, Shuffle, Add Songs, Rename, Sort A–Z, Clear, Delete) are moved into the card's three-dot menu.
+- Each track row keeps only its Play button and a three-dot menu. Move Up, Move Down and Remove are inside that menu.
+- Playlist storage format and song keys remain unchanged.
+
+### Android media controls and widget
+- Existing Android MediaSession / MediaStyle notification is categorized as transport playback and remains public on the lock screen, exposing Previous, Play/Pause and Next where Android lock-screen settings permit.
+- Added a native resizable Nexa Player Home Screen widget with track title/artist and Previous, Play/Pause, Next controls.
+- Widget controls send commands to the existing native MediaPlaybackService. Track metadata and playback state are persisted for widget refresh.
+- The widget provider and layout/appwidget metadata are installed by the manual APK workflow. Launcher icon generation/verification sections are not changed.
+
+### Validation / status
+- Playlist JavaScript syntax parse: PASS.
+- Native Java source brace balance: PASS (static structural check only).
+- Workflow includes widget Java source, layout, provider metadata and manifest receiver.
+- Android Gradle compilation and physical-device lock-screen/widget tests: NOT YET RUN.
+- Home Screen widget becomes available only after installing the next APK; add it from Android launcher Widgets list. Android launchers may display it under Nexa Player.
+- Lock-screen media controls depend on Android/phone lock-screen media controls settings and notification permission. No app can force a device to show controls if the OS disables them.
+- APK build has NOT been started; workflow remains manual-only.
