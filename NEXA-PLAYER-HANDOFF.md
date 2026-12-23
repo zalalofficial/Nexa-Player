@@ -57,3 +57,25 @@ The user confirmed the prior video-player update works on-device, including all 
 - `.github/workflows/build-android.yml` now uses manual `workflow_dispatch` only; pushes to `main` no longer automatically start APK builds.
 - This change only alters the workflow trigger. The Android build steps and confirmed launcher-icon generation/verification sections are preserved.
 - The already-triggered run #110 could not be cancelled with the available GitHub connection. Do not treat its output as user-approved; verify its final status separately if needed.
+
+
+## Audio Player Themes update (2026-12-23)
+
+Added a theme picker to the full audio player screen on `main`.
+
+### Themes
+- Emerald, Ocean Blue, Royal Violet, Sunset, Rose, Midnight, and Monochrome.
+- Theme chooser is opened from the new Theme control in the audio player's lower control row.
+- Themes change the player background glow, accent color, artwork placeholder styling, visualizer and main play button.
+- Selected theme is saved in localStorage (`nexaAudioPlayerTheme`) and restored on subsequent player openings.
+
+### Files changed
+- `index.html` — loads the audio player theme stylesheet and script.
+- `css/player-themes.css` — theme palettes and picker layout.
+- `js/player-themes.js` — theme selection, persistence and dynamic player-screen integration.
+- `NEXA-PLAYER-HANDOFF.md` — updated handoff.
+
+### Validation / status
+- Source added to GitHub `main`; not yet tested in Acode Preview or on device.
+- APK build has NOT been started. The user wants to review Preview and approve a build later.
+- Existing video player controls and launcher icon workflow remain untouched.
