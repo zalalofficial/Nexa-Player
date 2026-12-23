@@ -53,7 +53,18 @@ public class NexaPlayerWidgetProvider extends AppWidgetProvider {
         String artist = prefs.getString(MediaPlaybackService.KEY_ARTIST, "গান নির্বাচন করুন");
         boolean playing = prefs.getBoolean(MediaPlaybackService.KEY_PLAYING, false);
 
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.nexa_player_widget);
+        android.os.Bundle options = manager.getAppWidgetOptions(id);
+        int width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180);
+        int height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 80);
+        int layout;
+        if (width < 220 || height < 90) {
+            layout = R.layout.nexa_player_widget_small;
+        } else if (width >= 300 && height >= 145) {
+            layout = R.layout.nexa_player_widget_large;
+        } else {
+            layout = R.layout.nexa_player_widget_medium;
+        }
+        RemoteViews views = new RemoteViews(context.getPackageName(), layout);
         views.setTextViewText(R.id.widget_title, title);
         views.setTextViewText(R.id.widget_artist, artist);
         views.setTextViewText(R.id.widget_play_pause, playing ? "Ⅱ" : "▶");
@@ -66,7 +77,7 @@ public class NexaPlayerWidgetProvider extends AppWidgetProvider {
         if (launch != null) {
             PendingIntent open = PendingIntent.getActivity(context, 7405, launch,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            views.setOnClickPendingIntent(R.id.widget_title, open);
+            views.setOnClickPendingIntent(R.id.widget_root, open);
         }
         manager.updateAppWidget(id, views);
     }
