@@ -1369,4 +1369,131 @@ private void scanMedia(PluginCall call, boolean audio) {
             );
         }
     }
+
+
+    // Read one URL shared into Nexa Player from Android's Share Sheet.
+    @PluginMethod
+    public void getSharedUrl(PluginCall call) {
+        try {
+            Activity activity = getActivity();
+            if (activity == null) {
+                call.resolve(new JSObject());
+                return;
+            }
+            Intent intent = activity.getIntent();
+            String shared = null;
+            if (intent != null) {
+                Uri data = intent.getData();
+                if (data != null && ("http".equalsIgnoreCase(data.getScheme()) ||
+                    "https".equalsIgnoreCase(data.getScheme()))) {
+                    shared = data.toString();
+                }
+                if (shared == null) {
+                    String text = intent.getStringExtra(Intent.EXTRA_TEXT);
+                    if (text != null) {
+                        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                            .compile("https?://[^\\s<>\\\"']+", java.util.regex.Pattern.CASE_INSENSITIVE)
+                            .matcher(text);
+                        if (matcher.find()) shared = matcher.group();
+                    }
+                }
+                intent.setData(null);
+                intent.removeExtra(Intent.EXTRA_TEXT);
+                intent.setAction(Intent.ACTION_MAIN);
+                activity.setIntent(intent);
+            }
+            JSObject result = new JSObject();
+            if (shared != null) result.put("url", shared);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Could not read shared URL", error);
+        }
+    }
+
+    // Download only a direct, ordinary media file URL. No page scraping,
+    // playlist/manifest extraction, authentication bypass or DRM handling.
+    @PluginMethod
+    public void downloadDirectMedia(PluginCall call) {
+        String rawUrl = call.getString("url");
+        if (rawUrl == null || rawUrl.trim().isEmpty()) {
+            call.reject("ডাউনলোড লিংক দিন");
+            return;
+        }
+        try {
+            Uri uri = Uri.parse(rawUrl.trim());
+            String scheme = uri.getScheme();
+            if (!("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) ||
+                uri.getHost() == null) {
+                call.reject("শুধু বৈধ HTTP বা HTTPS মিডিয়া লিংক ব্যবহার করুন");
+                return;
+            }
+            String host = uri.getHost().toLowerCase(java.util.Locale.ROOT);
+            if (host.equals("youtube.com") || host.endsWith(".youtube.com") ||
+                host.equals("youtu.be") || host.equals("youtube-nocookie.com") ||
+                host.endsWith(".youtube-nocookie.com")) {
+                call.reject("YouTube লিংক থেকে Nexa Player দিয়ে সরাসরি ডাউনলোড সমর্থিত নয়");
+                return;
+            }
+
+            String path = uri.getPath() == null ? "" : uri.getPath();
+            int slash = path.lastIndexOf('/');
+            String fileName = slash >= 0 ? path.substring(slash + 1) : path;
+            try { fileName = Uri.decode(fileName); } catch (Exception ignored) {}
+            fileName = fileName.replaceAll("[^A-Za-z0-9._ -]", "_");
+            if (fileName.isEmpty() || fileName.equals(".") || fileName.equals("..")) {
+                call.reject("লিংকে সরাসরি মিডিয়া ফাইলের নাম পাওয়া যায়নি");
+                return;
+            }
+            String lower = fileName.toLowerCase(java.util.Locale.ROOT);
+            String mime;
+            if (lower.matches(".*\\.(mp3|m4a|aac|wav|ogg|opus|flac|amr|wma)$")) {
+                mime = lower.endsWith(".mp3") ? "audio/mpeg" :
+                    lower.endsWith(".m4a") ? "audio/mp4" :
+                    lower.endsWith(".aac") ? "audio/aac" :
+                    lower.endsWith(".wav") ? "audio/wav" :
+                    lower.endsWith(".ogg") || lower.endsWith(".opus") ? "audio/ogg" :
+                    lower.endsWith(".flac") ? "audio/flac" :
+                    lower.endsWith(".amr") ? "audio/amr" :
+                    "audio/x-ms-wma";
+            } else if (lower.matches(".*\\.(mp4|webm|mkv|mov|m4v|mpeg|mpg|3gp|avi)$")) {
+                mime = lower.endsWith(".webm") ? "video/webm" :
+                    lower.endsWith(".mkv") ? "video/x-matroska" :
+                    lower.endsWith(".mov") ? "video/quicktime" :
+                    lower.endsWith(".3gp") ? "video/3gpp" :
+                    "video/mp4";
+            } else {
+                call.reject("এটি সরাসরি সমর্থিত অডিও/ভিডিও ফাইল লিংক নয়। ওয়েবপেজ, YouTube বা স্ট্রিমিং লিংক ডাউনলোড করা যাবে না।");
+                return;
+            }
+
+            android.app.DownloadManager manager = (android.app.DownloadManager)
+                getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+            if (manager == null) {
+                call.reject("Android Download Manager পাওয়া যায়নি");
+                return;
+            }
+            android.app.DownloadManager.Request request =
+                new android.app.DownloadManager.Request(uri);
+            request.setTitle(fileName);
+            request.setDescription("Nexa Player • Downloads");
+            request.setMimeType(mime);
+            request.setNotificationVisibility(
+                android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+            );
+            request.setDestinationInExternalPublicDir(
+                Environment.DIRECTORY_DOWNLOADS, "Nexa Player/" + fileName
+            );
+            request.setAllowedOverMetered(true);
+            request.setAllowedOverRoaming(false);
+            long id = manager.enqueue(request);
+            JSObject result = new JSObject();
+            result.put("downloadId", id);
+            result.put("fileName", fileName);
+            result.put("mimeType", mime);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("ডাউনলোড শুরু করা যায়নি: " + error.getMessage(), error);
+        }
+    }
+
 }
