@@ -435,3 +435,13 @@ Updated `js/library-features.js` on `main`.
 - Acode Preview, Android runtime and APK build have not yet been tested for this update. Wait for the user's Preview review and explicit APK build request.
 
 - Selector follow-up: premium video overrides were aligned with the actual markup classes (`.video-top-bar` and `.video-controls`); final CSS commit: `ac5c35ccddd6fc0dde8dcbccabd64bda4a47214b`.
+
+
+## Advanced Equalizer — 2026-12-23
+- Added a dedicated EQ control to the full audio player's extra controls.
+- Implemented actual Web Audio processing: 10 peaking bands (31 Hz–16 kHz, -12 to +12 dB) and preamp (-6 to +6 dB).
+- Presets: Flat, Pop, Rock, Classical, Jazz, Vocal, Bass Boost and Acoustic; manual adjustment selects Custom.
+- EQ On/Off, Reset to Flat, persistent settings, and Dark/Light styling.
+- The Web Audio graph initializes only when EQ is opened, so ordinary playback remains untouched until then; it remains active across track changes.
+- Static syntax/structure checks are required. Device verification must confirm audible EQ changes, all sliders/presets, track switching and persistence in Android WebView.
+- No APK build started. Keep the workflow manual-only and preserve package ID, launcher icon workflow and confirmed-working features.
