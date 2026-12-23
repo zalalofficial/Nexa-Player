@@ -389,3 +389,11 @@ Updated on `main`.
 - Important migration limitation: Build #115 was signed with an ephemeral runner-generated key because no cache existed. Its private key was not preserved in the repository or Actions cache, and it cannot be reconstructed from the APK. Therefore a future build using the newly persistent key cannot update over the currently installed #115 APK. Keep #115 installed until the user has backed up any app data they need and explicitly chooses the one-time migration.
 - Do NOT start a new APK build until the user explicitly approves after understanding this one-time migration requirement. The next successful build should create/cache the stable signing key; later builds should reuse it.
 - Package ID remains `com.nexaplayer.app`. Launcher icon asset and icon-generation/verification sections were not changed.
+
+
+## Album Art and Expanded Music Metadata — 2026-12-23
+- Expanded native `getMediaDetails` metadata extraction: album artist, genre, year, composer, track number, and disc number, alongside title/artist/album/duration.
+- Media library rows now load metadata and embedded album art lazily as rows approach the viewport using IntersectionObserver (with a fallback when unavailable), rather than scanning every media file at once.
+- Row subtitles display available artist, album, genre, and year values; missing metadata falls back to file size. Artwork remains the embedded artwork from the media file; no external network lookup or fabricated metadata.
+- Existing selected-track metadata loading, mini-player artwork, player artwork, Media Session and native notification metadata paths remain in place.
+- Static syntax/structure checks required; Android compile and device preview still pending.
