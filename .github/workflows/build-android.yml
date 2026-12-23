@@ -49,13 +49,36 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      # Keep the same debug certificate between GitHub Actions runs.
-      # This prevents future APK builds from changing their signing identity.
+      # Create the signing key BEFORE the cache action. Gradle normally creates
+      # debug.keystore only during the build, which is too late for cache save.
+      # Once generated, the cache restores this exact key on every later run.
+      - name: Prepare Stable Android Debug Signing Key
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -s "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android \
+              -keypass android \
+              -alias androiddebugkey \
+              -dname "CN=Android Debug,O=Android,C=US" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000
+          fi
+          test -s "$HOME/.android/debug.keystore"
+
       - name: Restore Stable Android Debug Signing Key
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
           key: nexa-player-debug-keystore-v1
+
+      - name: Verify Stable Android Debug Signing Key
+        run: |
+          test -s "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -alias androiddebugkey
 
       - name: Set Android Version Code
         env:
