@@ -105,7 +105,7 @@ Updated on `main`.
 ### Behavior
 - The Home header shows a compact search icon instead of a permanently visible search field.
 - Tapping the icon expands the search field and focuses it automatically.
-- Tapping the icon again or pressing Escape closes search; closing clears the query and returns from Search Results to Home.
+- Tapping the header icon again, the close (×) control, or pressing Escape closes search; closing clears the query and returns from Search Results to Home.
 - Search results continue to use the existing media-search logic.
 
 ### Files changed
