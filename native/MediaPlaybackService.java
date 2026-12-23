@@ -49,12 +49,36 @@ public class MediaPlaybackService extends Service {
     private long position = 0;
     private long duration = 0;
     private static volatile boolean appTaskRemoved = false;
+    private static volatile MediaPlaybackService activeInstance;
 
     public static boolean isAppTaskRemoved() { return appTaskRemoved; }
     public static void markAppTaskStarted() { appTaskRemoved = false; }
 
+    public static JSONObject getPlaybackSnapshot() {
+        JSONObject snapshot = new JSONObject();
+        MediaPlaybackService service = activeInstance;
+        if (service == null) return snapshot;
+        try {
+            boolean actualPlaying = service.nativePlayer != null && service.nativePlayer.isPlaying();
+            long actualPosition = service.position;
+            if (service.nativePlayer != null) {
+                try { actualPosition = service.nativePlayer.getCurrentPosition(); } catch (Exception ignored) {}
+            }
+            snapshot.put("uri", service.sourceUri);
+            snapshot.put("title", service.title);
+            snapshot.put("artist", service.artist);
+            snapshot.put("album", service.album);
+            snapshot.put("position", actualPosition);
+            snapshot.put("duration", service.duration);
+            snapshot.put("playing", actualPlaying);
+            snapshot.put("taskRemoved", appTaskRemoved);
+        } catch (Exception ignored) {}
+        return snapshot;
+    }
+
     @Override public void onCreate() {
         super.onCreate();
+        activeInstance = this;
         createChannel();
         session = new MediaSession(this, "NexaPlayerSession");
         session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
@@ -314,8 +338,14 @@ public class MediaPlaybackService extends Service {
         if (appTaskRemoved) {
             if ("play".equals(action)) startNativePlayback();
             else if ("pause".equals(action)) pauseNativePlayback();
+            else if ("next".equals(action)) changeNativeQueueTrack(1);
+            else if ("previous".equals(action)) changeNativeQueueTrack(-1);
             else if ("seek".equals(action) && nativePrepared && nativePlayer != null) {
                 try { nativePlayer.seekTo((int) position); } catch (Exception ignored) {}
+            } else if ("forward".equals(action) && nativePrepared && nativePlayer != null) {
+                try { nativePlayer.seekTo(Math.min(nativePlayer.getDuration(), nativePlayer.getCurrentPosition() + 10000)); } catch (Exception ignored) {}
+            } else if ("rewind".equals(action) && nativePrepared && nativePlayer != null) {
+                try { nativePlayer.seekTo(Math.max(0, nativePlayer.getCurrentPosition() - 10000)); } catch (Exception ignored) {}
             } else if ("stop".equals(action)) pauseNativePlayback();
             return;
         }
@@ -356,6 +386,7 @@ public class MediaPlaybackService extends Service {
     }
 
     @Override public void onDestroy() {
+        if (activeInstance == this) activeInstance = null;
         releaseNativePlayer();
         if (session != null) { session.setActive(false); session.release(); session = null; }
         if (artwork != null && !artwork.isRecycled()) artwork.recycle();
