@@ -66,7 +66,7 @@ public class NexaPlayerWidgetProvider extends AppWidgetProvider {
         if (launch != null) {
             PendingIntent open = PendingIntent.getActivity(context, 7405, launch,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            views.setOnClickPendingIntent(R.id.widget_open, open);
+            views.setOnClickPendingIntent(R.id.widget_title, open);
         }
         manager.updateAppWidget(id, views);
     }
