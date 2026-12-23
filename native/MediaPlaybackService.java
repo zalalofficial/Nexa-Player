@@ -29,6 +29,15 @@ public class MediaPlaybackService extends Service {
     private boolean playing = false;
     private long position = 0;
     private long duration = 0;
+    private static volatile boolean appTaskRemoved = false;
+
+    public static boolean isAppTaskRemoved() {
+        return appTaskRemoved;
+    }
+
+    public static void markAppTaskStarted() {
+        appTaskRemoved = false;
+    }
 
     @Override public void onCreate() {
         super.onCreate();
@@ -204,7 +213,9 @@ public class MediaPlaybackService extends Service {
 
     @Override public void onTaskRemoved(Intent rootIntent) {
         // The WebView audio engine stops when the app task is dismissed.
-        // Keep the media notification available in a truthful paused state.
+        // Mark the WebView as unavailable so notification Play launches a fresh
+        // activity instead of sending a command to a detached WebView.
+        appTaskRemoved = true;
         playing = false;
         updatePlaybackState();
         updateNotification();
