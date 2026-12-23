@@ -28,3 +28,27 @@ Updated directly on `main` in `zalalofficial/Nexa-Player`.
 
 ### Preserve launcher icon
 Do not modify `assets/icon.png` or icon-generation/verification sections in `.github/workflows/build-android.yml` unless the user explicitly requests an icon change. The current launcher icon implementation is confirmed working.
+
+## Sleep Timer update (2026-12-23)
+
+Updated directly on `main` in `zalalofficial/Nexa-Player`.
+
+### Files changed
+- `index.html` — loads `js/sleep-timer.js`.
+- `js/sleep-timer.js` — adds a Sleep Timer entry in Settings, preset durations (5, 10, 15, 30, 45, 60 minutes), custom duration (1–600 minutes), live countdown, cancel action, and persisted deadline.
+- `NEXA-PLAYER-HANDOFF.md` — updated project status.
+
+### Behavior
+- Timer pauses both the HTML audio player and video player when the deadline is reached.
+- Deadline is stored in localStorage and rechecked on media time updates, app visibility/focus changes, page show, and a one-second interval. If the app is background-throttled, expiry is checked when execution resumes.
+- Timer state survives ordinary app navigation and app relaunch until it expires or is cancelled.
+
+### Validation / status
+- Sleep Timer JavaScript syntax parse: passed.
+- Script inclusion in index.html: passed.
+- Launcher icon and Android build workflow were not modified.
+- Preview/device runtime: NOT yet verified.
+- APK build: NOT started. Wait for user to inspect Preview and explicitly approve building.
+
+### Working baseline protection
+The user confirmed the prior video-player update works on-device, including all previous controls, video ratio/fullscreen/lock controls, seeking and brightness/volume gestures. Preserve these behaviors and the confirmed launcher icon in future changes.
