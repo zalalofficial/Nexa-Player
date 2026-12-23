@@ -138,3 +138,12 @@ Updated on `main`.
 - Acode Preview/device runtime: not yet verified.
 - APK build: NOT started; manual approval remains required.
 - No native Android code, launcher icon, video controls, or build workflow changes.
+
+
+## Developer Facebook link (2026-12-23)
+
+- Added the user's confirmed Facebook profile URL to the Developer card: https://www.facebook.com/its.jkrrony
+- The link opens in a new tab/window with `noopener noreferrer`.
+- Updated `js/app.js` and `css/premium.css`.
+- Source-level update completed; Acode Preview/device runtime has not yet been checked.
+- APK build has NOT been started; manual approval is still required.
