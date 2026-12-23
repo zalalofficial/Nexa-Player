@@ -809,6 +809,12 @@ private void scanMedia(PluginCall call, boolean audio) {
                 result.put("title", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE));
                 result.put("artist", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST));
                 result.put("album", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM));
+                result.put("albumArtist", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST));
+                result.put("genre", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_GENRE));
+                result.put("year", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_YEAR));
+                result.put("composer", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_COMPOSER));
+                result.put("track", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER));
+                result.put("disc", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DISC_NUMBER));
                 result.put("duration", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
                 byte[] image = "video".equals(type)
                     ? bitmapBytes(retriever.getFrameAtTime(1000000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC))
