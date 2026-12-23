@@ -87,13 +87,17 @@ const videoRatios = ["16:9", "4:3", "1:1", "Fill"];
 
 /* Mini player visibility: show only when an audio track is loaded,
    and keep it out of the way while the video player is open. */
+let miniWasAppVisible = document.visibilityState !== "hidden";
 function syncMiniPlayerVisibility() {
   const mini = $("miniPlayer");
   if (!mini) return;
   const hasLoadedAudio = !!(audio && audio.src && getCurrentItem());
   const videoMode = !!(videoModal && !videoModal.hidden);
   const appVisible = document.visibilityState !== "hidden";
-  if (appVisible && hasLoadedAudio && !videoMode) mini.dataset.dismissed = "false";
+  if (appVisible && !miniWasAppVisible && hasLoadedAudio && !videoMode) {
+    mini.dataset.dismissed = "false";
+  }
+  miniWasAppVisible = appVisible;
   const visible = hasLoadedAudio && !videoMode && appVisible && mini.dataset.dismissed !== "true";
   mini.classList.toggle("is-visible", visible);
   mini.setAttribute("aria-hidden", String(!visible));
@@ -646,6 +650,7 @@ async function restorePlaybackState() {
     audio.pause();
     audio.src = url;
     audio.load();
+    $("miniPlayer").dataset.dismissed = "false";
     syncMiniPlayerVisibility();
     if (item.nativeUri && NativeMediaScanner?.setNativePlaybackSource) {
       NativeMediaScanner.setNativePlaybackSource({
@@ -1822,6 +1827,7 @@ async function playAudio(list, index) {
     audio.loop = repeatMode === "one";
     audio.src = url;
     audio.load();
+    $("miniPlayer").dataset.dismissed = "false";
     syncMiniPlayerVisibility();
 
     const titleElement = $("nowPlayingTitle");
