@@ -48,7 +48,12 @@ Updated directly on `main` in `zalalofficial/Nexa-Player`.
 - Script inclusion in index.html: passed.
 - Launcher icon and Android build workflow were not modified.
 - Preview/device runtime: NOT yet verified.
-- APK build: NOT started. Wait for user to inspect Preview and explicitly approve building.
+- APK build: GitHub Actions run #110 (run ID 51222165230) was auto-triggered by the prior push before the workflow trigger was changed. It was observed in progress; no APK should be delivered or treated as approved until the user reviews Preview and explicitly approves.
 
 ### Working baseline protection
 The user confirmed the prior video-player update works on-device, including all previous controls, video ratio/fullscreen/lock controls, seeking and brightness/volume gestures. Preserve these behaviors and the confirmed launcher icon in future changes.
+
+### Build approval safeguard
+- `.github/workflows/build-android.yml` now uses manual `workflow_dispatch` only; pushes to `main` no longer automatically start APK builds.
+- This change only alters the workflow trigger. The Android build steps and confirmed launcher-icon generation/verification sections are preserved.
+- The already-triggered run #110 could not be cancelled with the available GitHub connection. Do not treat its output as user-approved; verify its final status separately if needed.
