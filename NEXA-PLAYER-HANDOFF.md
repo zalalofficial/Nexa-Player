@@ -553,3 +553,13 @@ Updated `js/library-features.js` on `main`.
 - No APK has been built and no Android runtime test has been performed yet.
 - Verify: app appears in YouTube Share Sheet; shared YouTube URL shows the supported-options notice; a permitted direct MP3/MP4 URL opens the original-file confirmation and downloads with Android notification; file appears in Downloads/Nexa Player.
 - Build remains manual-only via GitHub Actions. Package ID remains `com.nexaplayer.app`; signing secrets and launcher icon files remain untouched.
+
+
+## Audio player freeze investigation (2026-12-24)
+
+- User reported the app freezes when tapping the Home audio mini-player and opening the full audio player.
+- Re-inspected current player creation, theme, controls-menu, immersive, ringtone, crossfade, and Bluetooth scripts. No confirmed infinite observer loop was established from source inspection.
+- Found a concrete error path in `openPlayer()`: `loadMediaDetails()` returns a plain cached object when metadata is already loaded (or when native metadata is unavailable), but the caller unconditionally called `.then()`. This could throw when opening the player after metadata had been cached.
+- Fixed by wrapping the result with `Promise.resolve()`, checking that the player screen remains connected before updating artwork, and catching/logging metadata errors.
+- Commit: `cfd9793f06e39cd510fa3460e4f7d7fa9a23d2d9`.
+- This is a source-level fix only; no APK/device test has been performed. If freeze persists after installing a build containing this commit, investigate native/WebView performance and the other player initialization observers with device logs before making broader changes.
