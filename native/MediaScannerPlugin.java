@@ -1,6 +1,9 @@
 
 package com.nexaplayer.app;
 import android.content.ClipData;
+import android.content.ContentValues;
+import android.media.RingtoneManager;
+import android.os.Environment;
 import android.content.pm.PackageManager;
 import android.Manifest;
 import android.content.ContentResolver;
@@ -1161,6 +1164,103 @@ private void scanMedia(PluginCall call, boolean audio) {
             call.resolve(result);
         } catch (Exception error) {
             call.reject("Could not change media volume", error);
+        }
+    }
+
+
+    @PluginMethod
+    public void saveRingtone(PluginCall call) {
+        String encoded = call.getString("base64");
+        String requestedName = call.getString("name", "Nexa Ringtone");
+        if (encoded == null || encoded.isEmpty()) {
+            call.reject("Ringtone audio data is missing");
+            return;
+        }
+        executor.execute(() -> {
+            Uri savedUri = null;
+            try {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                    call.reject("Ringtone export requires Android 10 or later");
+                    return;
+                }
+                byte[] audioBytes = Base64.decode(encoded, Base64.DEFAULT);
+                if (audioBytes.length < 44 || audioBytes.length > 20 * 1024 * 1024) {
+                    call.reject("Ringtone file size is invalid");
+                    return;
+                }
+                String safeName = requestedName.replaceAll("[^A-Za-z0-9._ -]", "_").trim();
+                if (safeName.isEmpty()) safeName = "Nexa Ringtone";
+                if (!safeName.toLowerCase().endsWith(".wav")) safeName += ".wav";
+
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, "audio/wav");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                    Environment.DIRECTORY_RINGTONES + "/Nexa Player");
+                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                values.put(MediaStore.Audio.Media.IS_RINGTONE, 1);
+                values.put(MediaStore.Audio.Media.IS_NOTIFICATION, 0);
+                values.put(MediaStore.Audio.Media.IS_ALARM, 0);
+                values.put(MediaStore.Audio.Media.IS_MUSIC, 0);
+
+                ContentResolver resolver = getContext().getContentResolver();
+                savedUri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values);
+                if (savedUri == null) throw new IllegalStateException("Could not create ringtone file");
+                try (java.io.OutputStream output = resolver.openOutputStream(savedUri, "w")) {
+                    if (output == null) throw new IllegalStateException("Could not write ringtone file");
+                    output.write(audioBytes);
+                    output.flush();
+                }
+                ContentValues complete = new ContentValues();
+                complete.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                resolver.update(savedUri, complete, null, null);
+
+                JSObject result = new JSObject();
+                result.put("uri", savedUri.toString());
+                result.put("name", safeName);
+                result.put("bytes", audioBytes.length);
+                call.resolve(result);
+            } catch (Exception error) {
+                if (savedUri != null) {
+                    try { getContext().getContentResolver().delete(savedUri, null, null); }
+                    catch (Exception ignored) {}
+                }
+                call.reject("রিংটোন সংরক্ষণ করা যায়নি: " + error.getMessage(), error);
+            }
+        });
+    }
+
+    @PluginMethod
+    public void setDefaultRingtone(PluginCall call) {
+        String uriString = call.getString("uri");
+        if (uriString == null || uriString.trim().isEmpty()) {
+            call.reject("Saved ringtone URI is missing");
+            return;
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+                !Settings.System.canWrite(getContext())) {
+                Intent settingsIntent = new Intent(
+                    Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                    Uri.parse("package:" + getContext().getPackageName())
+                );
+                settingsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(settingsIntent);
+                JSObject result = new JSObject();
+                result.put("permissionRequired", true);
+                call.resolve(result);
+                return;
+            }
+            Uri ringtoneUri = Uri.parse(uriString);
+            RingtoneManager.setActualDefaultRingtoneUri(
+                getContext(), RingtoneManager.TYPE_RINGTONE, ringtoneUri
+            );
+            JSObject result = new JSObject();
+            result.put("permissionRequired", false);
+            result.put("success", true);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Default ringtone সেট করা যায়নি", error);
         }
     }
 
