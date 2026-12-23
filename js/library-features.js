@@ -872,7 +872,9 @@
     playlists.push({
       id: Date.now().toString(),
       name: cleanName,
-      songs: []
+      songs: [],
+      createdAt: Date.now(),
+      updatedAt: Date.now()
     });
 
     savePlaylists();
@@ -889,6 +891,7 @@
     }
 
     playlist.songs.push(key);
+    playlist.updatedAt = Date.now();
     savePlaylists();
     toast("Playlist-এ গান যোগ হয়েছে");
   }
@@ -908,7 +911,9 @@
       const playlist = {
         id: Date.now().toString(),
         name: name.trim(),
-        songs: [songKey(item)]
+        songs: [songKey(item)],
+        createdAt: Date.now(),
+        updatedAt: Date.now()
       };
 
       playlists.push(playlist);
@@ -1134,6 +1139,7 @@
         }
       });
 
+      if (added) playlist.updatedAt = Date.now();
       savePlaylists();
       closePicker();
       renderPlaylists();
