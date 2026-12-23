@@ -86,7 +86,9 @@ function syncMiniPlayerVisibility() {
   if (!mini) return;
   const hasLoadedAudio = !!(audio && audio.src && getCurrentItem());
   const videoMode = !!(videoModal && !videoModal.hidden);
-  const visible = hasLoadedAudio && !videoMode;
+  // Keep a restored cached track visible until its first Play; hide after Pause/End.
+  const audioActive = !!(audio && (!audio.paused || playbackRestoring));
+  const visible = hasLoadedAudio && audioActive && !videoMode;
   mini.classList.toggle("is-visible", visible);
   mini.setAttribute("aria-hidden", String(!visible));
 }
@@ -1924,6 +1926,7 @@ audio.addEventListener("pause", () => {
 
 audio.addEventListener("ended", () => {
   savePlaybackState(true);
+  syncMiniPlayerVisibility();
   if (repeatMode !== "one") nextSong();
 });
 
