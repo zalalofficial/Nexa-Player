@@ -19,16 +19,23 @@ import android.os.Build;
 import android.os.IBinder;
 import android.util.Base64;
 import android.util.Log;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class MediaPlaybackService extends Service {
     public static final String ACTION_UPDATE = "com.nexaplayer.app.MEDIA_UPDATE";
     public static final String ACTION_STATE = "com.nexaplayer.app.MEDIA_STATE";
     public static final String ACTION_STOP = "com.nexaplayer.app.MEDIA_STOP";
     public static final String ACTION_SOURCE = "com.nexaplayer.app.MEDIA_SOURCE";
+    public static final String ACTION_QUEUE = "com.nexaplayer.app.MEDIA_QUEUE";
     private static final String CHANNEL_ID = "nexa_media_playback";
     private static final int NOTIFICATION_ID = 7401;
     private static final String PREFS = "nexa_native_playback";
     private static final String KEY_URI = "source_uri";
+    private static final String KEY_QUEUE = "playback_queue";
+    private static final String KEY_QUEUE_INDEX = "playback_queue_index";
+    private JSONArray playbackQueue = new JSONArray();
+    private int queueIndex = -1;
     private MediaSession session;
     private MediaPlayer nativePlayer;
     private String sourceUri = "";
@@ -61,7 +68,11 @@ public class MediaPlaybackService extends Service {
             @Override public void onRewind() { emit("rewind"); }
         });
         session.setActive(true);
-        sourceUri = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_URI, "");
+        SharedPreferences saved = getSharedPreferences(PREFS, MODE_PRIVATE);
+        sourceUri = saved.getString(KEY_URI, "");
+        queueIndex = saved.getInt(KEY_QUEUE_INDEX, -1);
+        try { playbackQueue = new JSONArray(saved.getString(KEY_QUEUE, "[]")); }
+        catch (Exception ignored) { playbackQueue = new JSONArray(); }
         if (!sourceUri.isEmpty()) prepareNativePlayer(sourceUri);
     }
 
@@ -78,6 +89,17 @@ public class MediaPlaybackService extends Service {
                 getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_URI, sourceUri).apply();
                 prepareNativePlayer(sourceUri);
                 updateMetadata();
+            } else if (ACTION_QUEUE.equals(action)) {
+                String rawQueue = intent.getStringExtra("queue");
+                try {
+                    playbackQueue = new JSONArray(rawQueue == null ? "[]" : rawQueue);
+                    queueIndex = intent.getIntExtra("index", -1);
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                        .putString(KEY_QUEUE, playbackQueue.toString())
+                        .putInt(KEY_QUEUE_INDEX, queueIndex).apply();
+                } catch (Exception error) {
+                    Log.w("NexaPlayback", "Could not save playback queue", error);
+                }
             } else if (ACTION_UPDATE.equals(action)) {
                 title = value(intent.getStringExtra("title"), "Nexa Player");
                 artist = value(intent.getStringExtra("artist"), "Your music");
@@ -160,6 +182,30 @@ public class MediaPlaybackService extends Service {
             try { nativePlayer.release(); } catch (Exception ignored) {}
             nativePlayer = null;
         }
+    }
+
+    private void changeNativeQueueTrack(int direction) {
+        int count = playbackQueue == null ? 0 : playbackQueue.length();
+        if (count == 0) return;
+        int next = queueIndex < 0 ? 0 : (queueIndex + direction + count) % count;
+        JSONObject track = playbackQueue.optJSONObject(next);
+        if (track == null) return;
+        String nextUri = track.optString("uri", "");
+        if (nextUri.isEmpty()) return;
+        queueIndex = next;
+        sourceUri = nextUri;
+        title = value(track.optString("title", ""), "Nexa Player");
+        artist = value(track.optString("artist", ""), "Your music");
+        album = value(track.optString("album", ""), "Nexa Player");
+        position = 0;
+        duration = 0;
+        pendingNativePlay = true;
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putString(KEY_URI, sourceUri)
+            .putInt(KEY_QUEUE_INDEX, queueIndex).apply();
+        updateMetadata();
+        prepareNativePlayer(sourceUri);
+        updateNotification();
     }
 
     private void startNativePlayback() {
