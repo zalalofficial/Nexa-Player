@@ -316,3 +316,96 @@
     min-height: 48px;
   }
 }
+
+
+/* Settings page refresh */
+.nexa-settings-list {
+  display: grid;
+  gap: 14px;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.nexa-settings-section {
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.075);
+  border-radius: 21px;
+  background: linear-gradient(150deg, rgba(22,37,28,.98), rgba(11,19,14,.98));
+  box-shadow: 0 10px 26px rgba(0,0,0,.13);
+}
+.nexa-settings-section-title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 16px 16px 13px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+.nexa-settings-section-title > span {
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(25,212,123,.12);
+  color: #55e9a0;
+  font-size: 18px;
+}
+.nexa-settings-section-title div { display: grid; gap: 3px; }
+.nexa-settings-section-title strong { color: #f3f8f4; font-size: 14px; font-weight: 850; }
+.nexa-settings-section-title small { color: #8fa095; font-size: 10px; }
+.nexa-settings-section .nexa-setting-row {
+  width: 100%;
+  min-height: 67px;
+  padding: 13px 16px;
+  border: 0;
+  border-bottom: 1px solid rgba(255,255,255,.055);
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+}
+.nexa-settings-section .nexa-setting-row:last-child { border-bottom: 0; }
+.nexa-settings-section .nexa-setting-row > div:first-child { min-width: 0; display: grid; gap: 5px; }
+.nexa-settings-section .nexa-setting-row strong { color: #edf5ef; font-size: 12px; }
+.nexa-settings-section .nexa-setting-row small { color: #8d9b92; font-size: 10px; line-height: 1.5; }
+.nexa-settings-section .nexa-setting-button { color: inherit; cursor: pointer; }
+.nexa-settings-section .nexa-setting-button:active { background: rgba(255,255,255,.045); }
+.nexa-settings-section .accent-dot {
+  width: 25px; height: 25px; border: 2px solid rgba(255,255,255,.2);
+  transition: transform .18s ease, outline .18s ease;
+}
+.nexa-settings-section .accent-dot.selected {
+  outline: 2px solid #f4fff7; outline-offset: 3px; transform: scale(.9);
+}
+.nexa-setting-chevron { color: #7b9586; font-size: 25px; line-height: 1; }
+.nexa-settings-note, .nexa-setting-info {
+  display: flex; align-items: center; gap: 11px; margin: 12px; padding: 12px;
+  border: 1px solid rgba(25,212,123,.13); border-radius: 14px; background: rgba(25,212,123,.055);
+}
+.nexa-settings-note > span { color: #50d995; font-size: 22px; }
+.nexa-settings-note div, .nexa-setting-info { min-width: 0; }
+.nexa-settings-note strong, .nexa-setting-info strong { display: block; color: #dcece2; font-size: 11px; }
+.nexa-settings-note small, .nexa-setting-info small { display: block; margin-top: 4px; color: #91a197; font-size: 10px; line-height: 1.5; }
+.nexa-settings-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 13px 13px 0; }
+.nexa-settings-stats > div { padding: 12px; border-radius: 14px; background: rgba(255,255,255,.035); }
+.nexa-settings-stats strong { display: block; color: #5ce6a1; font-size: 21px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.nexa-settings-stats small { display: block; margin-top: 3px; color: #92a197; font-size: 10px; }
+.nexa-version-pill { padding: 5px 9px; border: 1px solid rgba(25,212,123,.2); border-radius: 20px; color: #69e7a9; font-size: 9px; font-weight: 900; letter-spacing: 1px; }
+.nexa-developer-card {
+  display: flex; align-items: center; gap: 13px; margin: 22px 0 12px; padding: 17px;
+  overflow: hidden; border: 1px solid rgba(25,212,123,.25); border-radius: 22px;
+  background: radial-gradient(circle at 100% 0, rgba(25,212,123,.18), transparent 48%), linear-gradient(135deg,#163b29,#0c1711 78%);
+  box-shadow: 0 12px 28px rgba(0,0,0,.2);
+}
+.nexa-dev-avatar {
+  width: 52px; height: 52px; flex: 0 0 52px; display: grid; place-items: center;
+  border: 1px solid rgba(255,255,255,.25); border-radius: 17px;
+  background: linear-gradient(145deg,#46e99a,#08784a); color: #052012;
+  font-size: 25px; font-weight: 950; box-shadow: 0 7px 20px rgba(25,212,123,.22);
+}
+.nexa-dev-copy { min-width: 0; display: grid; gap: 4px; }
+.nexa-dev-kicker { color: #6ee6a9; font-size: 8px; font-weight: 900; letter-spacing: 1.3px; }
+.nexa-dev-copy strong { color: #f3fbf6; font-size: 14px; font-weight: 850; }
+.nexa-dev-copy small { color: #9aafa2; font-size: 10px; }
+.nexa-dev-spark { margin-left: auto; color: #67e6a7; font-size: 24px; }
+.nexa-settings-actions { margin-top: 15px; }
