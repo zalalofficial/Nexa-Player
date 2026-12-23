@@ -1335,47 +1335,61 @@ function drawList(list, type, container) {
 
 function renderSettings(root) {
   const list = document.createElement("div");
-  list.className = "settings-list";
+  list.className = "settings-list nexa-settings-list";
+
+  const musicTotal = musicFiles.length;
+  const videoTotal = videoFiles.length;
 
   list.innerHTML = `
-    <div class="setting-row">
-      <div><strong>Autoplay next song</strong><small>পরের গান স্বয়ংক্রিয়ভাবে চালু হবে</small></div>
-      <input id="autoplaySetting" type="checkbox">
-    </div>
-    <div class="setting-row">
-      <div><strong>Accent color</strong><small>অ্যাপের প্রধান রঙ নির্বাচন করুন</small></div>
-      <div class="accent-options">
-        <button class="accent-dot" data-c="green" style="background:#19d47b"></button>
-        <button class="accent-dot" data-c="blue" style="background:#4b9cff"></button>
-        <button class="accent-dot" data-c="purple" style="background:#ad82ff"></button>
+    <section class="nexa-settings-section">
+      <div class="nexa-settings-section-title"><span>◉</span><div><strong>Playback</strong><small>প্লেব্যাকের পছন্দ</small></div></div>
+      <div class="setting-row nexa-setting-row">
+        <div><strong>Autoplay next song</strong><small>বর্তমান গান শেষ হলে পরের গান চালু হবে</small></div>
+        <input id="autoplaySetting" type="checkbox" aria-label="Autoplay next song">
       </div>
-    </div>
-    <div class="setting-row"><div><strong>App version</strong><small>Nexa Player • 1.0.0</small></div></div>
-    <div class="setting-row"><div><strong>Media source</strong><small>Local media on your device</small></div></div>
-    <div class="setting-row"><div><strong>Auto Media Scan</strong><small>Android-এর স্থানীয় Audio ও Video লাইব্রেরি</small></div></div>
+      <button class="setting-row nexa-setting-row nexa-setting-button sleep-timer-placeholder" type="button" id="sleepTimerInfo">
+        <div><strong>Sleep Timer</strong><small>নির্দিষ্ট সময় পর অডিও ও ভিডিও বন্ধ করুন</small></div><span class="nexa-setting-chevron">›</span>
+      </button>
+    </section>
+
+    <section class="nexa-settings-section">
+      <div class="nexa-settings-section-title"><span>◐</span><div><strong>Appearance</strong><small>অ্যাপের রঙ ও লুক</small></div></div>
+      <div class="setting-row nexa-setting-row">
+        <div><strong>Accent color</strong><small>আপনার পছন্দের প্রধান রঙ নির্বাচন করুন</small></div>
+        <div class="accent-options">
+          <button class="accent-dot" data-c="green" aria-label="Green accent" title="Green" style="background:#19d47b"></button>
+          <button class="accent-dot" data-c="blue" aria-label="Blue accent" title="Blue" style="background:#4b9cff"></button>
+          <button class="accent-dot" data-c="purple" aria-label="Purple accent" title="Purple" style="background:#ad82ff"></button>
+        </div>
+      </div>
+      <div class="nexa-settings-note"><span>♫</span><div><strong>Audio Player Themes</strong><small>অডিও প্লেয়ার খুলে Theme বাটন থেকে ৭টি ডিজাইনের যেকোনোটি বেছে নিন।</small></div></div>
+    </section>
+
+    <section class="nexa-settings-section">
+      <div class="nexa-settings-section-title"><span>▤</span><div><strong>Library & Storage</strong><small>আপনার মিডিয়া লাইব্রেরি পরিচালনা</small></div></div>
+      <div class="nexa-settings-stats">
+        <div><strong id="settingsMusicCount">${musicTotal}</strong><small>Audio files</small></div>
+        <div><strong id="settingsVideoCount">${videoTotal}</strong><small>Video files</small></div>
+      </div>
+      <div class="nexa-setting-info"><strong>Local media only</strong><small>আপনার গান ও ভিডিও ফোনের স্থানীয় লাইব্রেরি থেকে ব্যবহার করা হয়।</small></div>
+      <button class="setting-row nexa-setting-row nexa-setting-button" type="button" id="clearRecentSetting">
+        <div><strong>Clear recently played</strong><small>শুধু Recently Played তালিকা মুছে যাবে</small></div><span class="nexa-setting-chevron">›</span>
+      </button>
+    </section>
+
+    <section class="nexa-settings-section">
+      <div class="nexa-settings-section-title"><span>⚙</span><div><strong>App</strong><small>অ্যাপের তথ্য ও পছন্দ</small></div></div>
+      <div class="setting-row nexa-setting-row"><div><strong>Nexa Player</strong><small>Audio • Video • Your Media</small></div><span class="nexa-version-pill">APP</span></div>
+      <button class="setting-row nexa-setting-row nexa-setting-button" type="button" id="resetSettings">
+        <div><strong>Reset app preferences</strong><small>Autoplay ও accent color ডিফল্টে ফিরবে</small></div><span class="nexa-setting-chevron">›</span>
+      </button>
+    </section>
   `;
 
   root.appendChild(list);
 
-  $("autoplaySetting").checked = !!settings.autoplay;
-
-  $("autoplaySetting").onchange = event => {
-    settings.autoplay = event.target.checked;
-    saveData();
-    showToast(settings.autoplay ? "Autoplay চালু হয়েছে" : "Autoplay বন্ধ হয়েছে");
-  };
-
-  list.querySelectorAll("[data-c]").forEach(button => {
-    button.onclick = () => {
-      settings.accent = button.dataset.c;
-      applyAccent();
-      saveData();
-      showToast("Theme color updated");
-    };
-  });
-
   const actions = document.createElement("div");
-  actions.className = "page-actions";
+  actions.className = "page-actions nexa-settings-actions";
 
   const scanButton = document.createElement("button");
   scanButton.textContent = "↻ Scan Device";
@@ -1391,6 +1405,61 @@ function renderSettings(root) {
 
   actions.append(scanButton, musicButton, videoButton);
   root.appendChild(actions);
+
+  const developer = document.createElement("section");
+  developer.className = "nexa-developer-card";
+  developer.innerHTML = `
+    <div class="nexa-dev-avatar">Z</div>
+    <div class="nexa-dev-copy">
+      <span class="nexa-dev-kicker">DESIGNED & DEVELOPED BY</span>
+      <strong>Zalal Khan Rony</strong>
+      <small>Independent Developer • Nexa Player</small>
+    </div>
+    <span class="nexa-dev-spark" aria-hidden="true">✦</span>
+  `;
+  root.appendChild(developer);
+
+  $("autoplaySetting").checked = !!settings.autoplay;
+  $("autoplaySetting").onchange = event => {
+    settings.autoplay = event.target.checked;
+    saveData();
+    showToast(settings.autoplay ? "Autoplay চালু হয়েছে" : "Autoplay বন্ধ হয়েছে");
+  };
+
+  list.querySelectorAll("[data-c]").forEach(button => {
+    button.classList.toggle("selected", button.dataset.c === (settings.accent || "green"));
+    button.onclick = () => {
+      settings.accent = button.dataset.c;
+      applyAccent();
+      saveData();
+      list.querySelectorAll("[data-c]").forEach(item => item.classList.toggle("selected", item === button));
+      showToast("Accent color updated");
+    };
+  });
+
+  const sleepInfo = $("sleepTimerInfo");
+  if (sleepInfo) sleepInfo.addEventListener("click", () => {
+    const timerButton = document.querySelector(".sleep-timer-open");
+    if (timerButton) timerButton.click();
+    else showToast("Sleep Timer লোড হচ্ছে, একটু পরে চেষ্টা করুন");
+  });
+
+  $("clearRecentSetting").onclick = () => {
+    if (!window.confirm("Recently Played তালিকা মুছে ফেলবেন?")) return;
+    recent = [];
+    saveData();
+    showToast("Recently Played তালিকা পরিষ্কার হয়েছে");
+    if (currentPage === "recent") renderPage("recent");
+  };
+
+  $("resetSettings").onclick = () => {
+    if (!window.confirm("Autoplay ও Accent color ডিফল্টে ফিরিয়ে আনবেন?")) return;
+    settings = { ...settings, autoplay: true, accent: "green" };
+    applyAccent();
+    saveData();
+    showToast("App preferences reset হয়েছে");
+    renderPage("settings");
+  };
 }
 
 function applyAccent() {
