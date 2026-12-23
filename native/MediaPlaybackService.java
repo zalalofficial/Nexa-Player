@@ -94,6 +94,7 @@ public class MediaPlaybackService extends Service {
                 updateNotification();
             } else if (ACTION_STATE.equals(action)) {
                 if (!appTaskRemoved) {
+                    try { if (nativePlayer != null && nativePlayer.isPlaying()) nativePlayer.pause(); } catch (Exception ignored) {}
                     playing = intent.getBooleanExtra("playing", false);
                     position = intent.getLongExtra("position", position);
                     duration = intent.getLongExtra("duration", duration);
