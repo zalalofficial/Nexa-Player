@@ -10,7 +10,7 @@
   function apply(){if(!ready)return;const t=ctx.currentTime;gain.gain.setTargetAtTime(s.enabled?Math.pow(10,s.preamp/20):1,t,.025);filters.forEach((n,i)=>n.gain.setTargetAtTime(s.enabled?s.bands[i]:0,t,.025))}
   function initGraph(){
     if(ready)return true;const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;
-    try{ctx=new C();source=ctx.createMediaElementSource(audio);gain=ctx.createGain();filters=F.map((hz,i)=>{const n=ctx.createBiquadFilter();n.type="peaking";n.frequency.value=hz;n.Q.value=1.15;n.gain.value=s.bands[i];return n});source.connect(gain);let prev=gain;filters.forEach(n=>{prev.connect(n);prev=n});prev.connect(ctx.destination);ready=true;apply();return true}
+    try{ctx=new C();source=ctx.createMediaElementSource(audio);gain=ctx.createGain();filters=F.map((hz,i)=>{const n=ctx.createBiquadFilter();n.type="peaking";n.frequency.value=hz;n.Q.value=1.15;n.gain.value=s.bands[i];return n});source.connect(gain);const secondary=document.getElementById('nexaCrossfadeDeck');if(secondary){try{secondarySource=ctx.createMediaElementSource(secondary);secondarySource.connect(gain)}catch(e){console.warn('Secondary EQ source unavailable:',e)}}let prev=gain;filters.forEach(n=>{prev.connect(n);prev=n});prev.connect(ctx.destination);ready=true;apply();return true}
     catch(e){console.warn("Nexa EQ init failed",e);try{if(source&&ctx)source.connect(ctx.destination)}catch(_){}return false}
   }
   const freq=n=>n>=1000?(n/1000)+"k":String(n);
