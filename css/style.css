@@ -2435,3 +2435,16 @@ input:focus-visible {
 :root[data-theme="light"] .nexa-setting-info,
 :root[data-theme="light"] .nexa-settings-note { background: #edf5ef; color: var(--text); }
 :root[data-theme="light"] .page-empty { background: var(--surface); }
+
+
+/* Dark / Light appearance switch */
+.nexa-theme-switch { position: relative; display: inline-flex; width: 48px; height: 28px; flex: 0 0 48px; }
+.nexa-theme-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.nexa-theme-switch span { position: absolute; inset: 0; border-radius: 30px; background: #526158; transition: background .2s ease; }
+.nexa-theme-switch span::before { content: ""; position: absolute; width: 20px; height: 20px; left: 4px; top: 4px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px #0004; transition: transform .2s ease; }
+.nexa-theme-switch input:checked + span { background: var(--green); }
+.nexa-theme-switch input:checked + span::before { transform: translateX(20px); }
+.nexa-theme-switch input:focus-visible + span { outline: 2px solid var(--green); outline-offset: 3px; }
+:root[data-theme="light"] .player-screen { background: radial-gradient(ellipse at 50% 20%, #d8eee0, transparent 60%), #f4f8f5; color: #17241c; }
+:root[data-theme="light"] .player-track h2 { color: #17241c; }
+:root[data-theme="light"] .player-controls button { color: #17241c; }
