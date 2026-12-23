@@ -211,3 +211,10 @@ Updated native notification routing on `main`.
 - Mini-player hide/show relies on Android WebView visibility lifecycle events. Verify pause visibility, video hide, background hide and resume on device.
 - Existing video controls, package ID, launcher icon asset and workflow icon-generation sections must remain unchanged.
 - APK build remains manual-only and has not been started.
+
+
+### Follow-up refinements
+- Theme selection now also applies its visual identity when a real embedded album cover is present, rather than only when the placeholder artwork is displayed.
+- The theme MutationObserver now initializes only when the full player screen is inserted; it ignores internal player DOM updates to reduce unnecessary work during playback.
+- The mini-player swipe gesture suppresses the synthetic click that can follow a swipe, so dismissing the widget does not accidentally open the full player.
+- Build workflow remains unchanged and manual-only. Launcher icon asset and icon-generation steps remain protected.
