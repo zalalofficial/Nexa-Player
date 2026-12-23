@@ -335,6 +335,39 @@
       font-weight:700;
     }
 
+    .nexa-folder-nav {
+      position:sticky;
+      top:8px;
+      z-index:20;
+      display:flex;
+      gap:7px;
+      overflow-x:auto;
+      padding:9px 2px 12px;
+      margin:0 0 12px;
+      background:rgba(8,13,11,.94);
+      backdrop-filter:blur(12px);
+      scrollbar-width:none;
+    }
+
+    .nexa-folder-nav::-webkit-scrollbar { display:none; }
+
+    .nexa-folder-nav button {
+      flex:0 0 auto;
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:999px;
+      padding:9px 13px;
+      background:#1b2922;
+      color:#e9f3ed;
+      font-size:12px;
+      font-weight:700;
+    }
+
+    .nexa-folder-nav button.active {
+      color:#062013;
+      background:#19d47b;
+      border-color:#19d47b;
+    }
+
     .nexa-empty {
       padding:24px 12px;
       text-align:center;
@@ -1006,6 +1039,25 @@
 
     root.append(heading, subtitle);
 
+    // Keep direct in-app navigation visible on the Folders page.
+    const quickNav = document.createElement("nav");
+    quickNav.className = "nexa-folder-nav";
+    quickNav.setAttribute("aria-label", "অন্য পেজে যান");
+
+    [
+      ["⌂ Home", "home"],
+      ["♫ Music", "music"],
+      ["▶ Video", "video"],
+      ["♫ Playlists", "playlists"],
+      ["⚙ Settings", "settings"]
+    ].forEach(([label, page]) => {
+      const button = makeButton(label, () => renderPage(page));
+      if (page === "folders") button.classList.add("active");
+      quickNav.appendChild(button);
+    });
+
+    root.appendChild(quickNav);
+
     [
       {
         title: "♫ Music",
@@ -1026,14 +1078,26 @@
       const folders = new Map();
 
       group.list.forEach(item => {
-        const path =
-          item.folderPath || "ফোল্ডারের তথ্য পাওয়া যায়নি";
+        const rawPath = String(item.folderPath || "")
+          .replace(/\\/g, "/")
+          .trim();
 
-        if (!folders.has(path)) {
-          folders.set(path, []);
+        const parts = rawPath.split("/").filter(Boolean);
+        let folderName = parts.length
+          ? parts[parts.length - 1]
+          : "অন্যান্য";
+
+        // Older Android versions may return the complete file path.
+        // In that case, show the parent folder instead of the filename.
+        if (/\\.[a-z0-9]{1,8}$/i.test(folderName) && parts.length > 1) {
+          folderName = parts[parts.length - 2];
         }
 
-        folders.get(path).push(item);
+        if (!folders.has(folderName)) {
+          folders.set(folderName, []);
+        }
+
+        folders.get(folderName).push(item);
       });
 
       if (!folders.size) {
