@@ -548,3 +548,79 @@ button:active, .nav-item:active, .library-item:active, .action-card:active {
 .nexa-audio-route,.nexa-audio-bluetooth{width:100%;padding:13px;margin-top:10px;border-radius:13px;font-weight:900;font-size:12px}.nexa-audio-route{background:#19c979;color:#062414}.nexa-audio-bluetooth{background:#ffffff13;color:#effff4;border:1px solid #ffffff20}
 .nexa-audio-volume{margin-top:15px;padding:14px 12px;border-radius:14px;border:1px solid #ffffff17;background:#ffffff09}.nexa-audio-volume>div{display:flex;justify-content:space-between;font-size:12px}.nexa-audio-volume strong{color:#83e6ad}.nexa-audio-volume input{width:100%;margin-top:13px;accent-color:#19c979}.nexa-audio-note{font-size:10px;line-height:1.6;color:#a5b7ab;margin:13px 3px 0}
 :root[data-theme="light"] .nexa-audio-sheet{background:linear-gradient(155deg,#f8fcf9,#e8f1eb);color:#1d3929;border-color:#cbded0}:root[data-theme="light"] .nexa-audio-head small,:root[data-theme="light"] .nexa-audio-current small{color:#16834e}:root[data-theme="light"] .nexa-audio-head button{background:#e4eee7;color:#254b35}:root[data-theme="light"] .nexa-audio-device,:root[data-theme="light"] .nexa-audio-volume{background:#fff;border-color:#d7e5db}:root[data-theme="light"] .nexa-audio-device small,:root[data-theme="light"] .nexa-audio-empty,:root[data-theme="light"] .nexa-audio-note{color:#617969}:root[data-theme="light"] .nexa-audio-bluetooth{background:#e4eee7;color:#254b35;border-color:#d7e5db}
+
+
+/* ===== Nexa player compact controls and theme-specific artwork motion ===== */
+.player-screen .player-top {
+  display:grid !important;
+  grid-template-columns:44px minmax(0,1fr) 44px 44px !important;
+  gap:8px !important;
+}
+.player-screen .player-top button {width:42px;height:42px;font-size:20px}
+.player-screen .player-top #playerMoreBtn {font-size:24px;line-height:1}
+.player-screen .player-extra {
+  width:min(100%,330px) !important;
+  max-width:330px !important;
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  gap:12px !important;
+  margin:12px auto 0 !important;
+  padding:8px 0 calc(env(safe-area-inset-bottom) + 8px) !important;
+  flex:0 0 auto !important;
+}
+.player-screen .player-extra > button {width:46px;height:46px;min-width:0}
+.player-screen .player-visualizer {flex:0 0 23px;margin:0 auto 8px}
+.player-screen .player-controls {margin:clamp(14px,3vh,26px) auto 8px !important}
+.player-screen .player-art {max-width:calc(100vw - 76px);max-height:min(34vh,300px);margin:clamp(14px,3vh,28px) auto clamp(12px,2.5vh,24px);flex-shrink:1}
+.player-screen .player-track {margin:0 auto clamp(12px,2.5vh,22px)}
+.player-screen .seek-wrap {flex:0 0 auto}
+.player-screen .player-more-menu {
+  position:absolute;z-index:35;top:72px;right:16px;
+  width:min(250px,calc(100vw - 32px));padding:12px;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;
+  border:1px solid #ffffff24;border-radius:19px;
+  background:color-mix(in srgb,var(--player-bg) 88%,#ffffff 12%);
+  box-shadow:0 18px 50px #000b;backdrop-filter:blur(18px);
+}
+.player-screen .player-more-menu[hidden] {display:none !important}
+.player-screen .player-more-menu > button {
+  width:100%;min-width:0;height:58px;padding:7px 4px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  border:1px solid #ffffff1c;border-radius:13px;background:#ffffff0b;color:var(--text);
+  font-size:19px;
+}
+.player-screen .player-more-menu > button small {font-size:10px;font-weight:800;line-height:1.1}
+.player-screen .player-more-menu > button.on {border-color:var(--player-accent);background:var(--player-accent-soft);color:var(--player-accent)}
+.player-screen .player-more-menu .player-theme-trigger {width:100%;height:58px;border-radius:13px;flex-direction:column}
+.player-screen .player-more-menu .player-theme-trigger span {font-size:19px}
+.player-screen .player-more-menu .player-theme-trigger small {font-size:10px}
+
+/* Cassette is a landscape tape deck, never a square spinning disc. */
+.player-screen[data-player-theme="cassette"] .player-art:not(.has-artwork) {
+  width:min(78vw,330px) !important;height:auto !important;aspect-ratio:1.55/1 !important;
+  max-width:calc(100vw - 76px) !important;max-height:none !important;
+  flex:0 1 auto !important;margin:clamp(12px,3vh,26px) auto !important;
+  border:7px solid #8da4b8 !important;border-radius:18px !important;
+  transform:none !important;animation:nexaCassetteFloat 3.8s ease-in-out infinite !important;
+}
+.player-screen[data-player-theme="cassette"] .player-art:not(.has-artwork)::before {left:10%;right:10%;bottom:10%;height:34%;max-height:62px}
+.player-screen[data-player-theme="cassette"] .player-art:not(.has-artwork)::after {top:11%;font-size:clamp(9px,2.4vw,13px);letter-spacing:1.5px}
+@keyframes nexaCassetteFloat {0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+/* Rotation is reserved for actual disc designs; other themes have their own motion. */
+.player-screen.is-playing[data-player-theme="default"] .player-art {animation:nexaDisc 10s linear infinite,glowPulse 4s ease-in-out infinite !important}
+.player-screen.is-playing[data-player-theme="vinyl"] .player-art {animation:nexaDisc 3.2s linear infinite !important}
+.player-screen.is-playing[data-player-theme="cassette"] .player-art {animation:nexaCassetteFloat 3.8s ease-in-out infinite !important}
+.player-screen.is-playing[data-player-theme="bubble"] .player-art {animation:nexaBubble 2.7s ease-in-out infinite !important}
+.player-screen.is-playing[data-player-theme="cd"] .player-art {animation:nexaDisc 5s linear infinite !important}
+.player-screen.is-playing[data-player-theme="spectrum"] .player-art {animation:nexaSpectrumPulse 1.8s ease-in-out infinite !important}
+.player-screen.is-playing[data-player-theme="heartbeat"] .player-art {animation:nexaHeartPulse 1.15s ease-in-out infinite !important}
+@keyframes nexaSpectrumPulse {0%,100%{transform:scale(.97);filter:saturate(.9)}50%{transform:scale(1.025);filter:saturate(1.5) brightness(1.12)}}
+@keyframes nexaHeartPulse {0%,100%{transform:scale(1)}14%{transform:scale(1.045)}28%{transform:scale(1)}42%{transform:scale(1.025)}56%{transform:scale(1)}}
+@media(max-height:720px) {
+  .player-screen {padding-top:calc(env(safe-area-inset-top) + 10px);padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
+  .player-screen .player-art {max-height:28vh;margin:10px auto 12px}
+  .player-screen .player-track {margin-bottom:10px}
+  .player-screen .player-controls {margin:12px auto 5px !important}
+  .player-screen .player-extra {margin-top:5px !important;padding-top:4px !important}
+}
