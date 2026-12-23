@@ -481,3 +481,33 @@
 .nexa-dev-copy small { font-size: 9px; }
 .nexa-dev-facebook { margin-top: 3px; padding: 5px 8px; font-size: 9px; }
 .nexa-settings-actions { margin-top: 10px; }
+
+
+/* App update card */
+.nexa-update-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  text-align: left;
+  border: 1px solid rgba(25,212,123,.22);
+  border-radius: 17px;
+  background: linear-gradient(125deg, rgba(25,212,123,.12), rgba(16,26,21,.96));
+  color: var(--text, #f5f8f6);
+}
+.nexa-update-card:disabled { opacity: .78; cursor: default; }
+.nexa-update-icon {
+  width: 40px; height: 40px; flex: 0 0 40px;
+  display: grid; place-items: center;
+  border-radius: 13px; background: rgba(25,212,123,.17);
+  color: #19d47b; font-size: 23px; font-weight: 900;
+}
+.nexa-update-copy { min-width: 0; flex: 1; display: grid; gap: 3px; }
+.nexa-update-copy strong { font-size: 13px; font-weight: 850; }
+.nexa-update-copy small { color: var(--muted, #89958e); font-size: 10px; line-height: 1.4; }
+.nexa-update-action {
+  flex: 0 0 auto; padding: 8px 10px; border-radius: 11px;
+  background: #19d47b; color: #04170c; font-size: 10px; font-weight: 900;
+}
+.nexa-update-card.is-current .nexa-update-action { background: rgba(255,255,255,.1); color: var(--text,#f5f8f6); }
