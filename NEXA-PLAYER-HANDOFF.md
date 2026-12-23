@@ -503,3 +503,5 @@ Updated `js/library-features.js` on `main`.
 ### Migration warning
 - The next stable-key APK will not update over #118 or #119 because their private signing keys are unavailable. Do not uninstall the installed app until its user data has been backed up and a migration plan is chosen.
 - A future APK built by this corrected workflow should keep the same persistent signer as subsequent builds. The first successful stable-key build must be treated as a one-time signing migration, not as an in-place update over #118/#119.
+
+- Follow-up commit `a1f94893085af9a3a65ad3c876dab5f956574d02`: the workflow now also supports a long-term private repository keystore through GitHub Actions Secrets (`NEXA_KEYSTORE_BASE64`, `NEXA_KEYSTORE_PASSWORD`, `NEXA_KEY_ALIAS`, `NEXA_KEY_PASSWORD`). When configured, this secret keystore takes priority over the Actions cache. The APK is re-signed with that key and its certificate is verified before artifact/release upload.
