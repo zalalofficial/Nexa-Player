@@ -56,7 +56,11 @@ public class MediaPlaybackService extends Service {
     private static volatile MediaPlaybackService activeInstance;
 
     public static boolean isAppTaskRemoved() { return appTaskRemoved; }
-    public static void markAppTaskStarted() { appTaskRemoved = false; }
+    public static void markAppTaskStarted(Context context) {
+        appTaskRemoved = false;
+        context.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putBoolean("app_task_removed", false).apply();
+    }
 
     public static JSONObject getPlaybackSnapshot() {
         JSONObject snapshot = new JSONObject();
@@ -97,6 +101,7 @@ public class MediaPlaybackService extends Service {
         });
         session.setActive(true);
         SharedPreferences saved = getSharedPreferences(PREFS, MODE_PRIVATE);
+        appTaskRemoved = saved.getBoolean("app_task_removed", false);
         sourceUri = saved.getString(KEY_URI, "");
         title = saved.getString(KEY_TITLE, "Nexa Player");
         artist = saved.getString(KEY_ARTIST, "Your music");
@@ -399,6 +404,8 @@ public class MediaPlaybackService extends Service {
 
     @Override public void onTaskRemoved(Intent rootIntent) {
         appTaskRemoved = true;
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putBoolean("app_task_removed", true).apply();
         playing = false;
         updatePlaybackState();
         updateNotification();
