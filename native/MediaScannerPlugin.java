@@ -435,6 +435,28 @@ private void scanMedia(PluginCall call, boolean audio) {
     }
 
     @PluginMethod
+    public void setNativePlaybackSource(PluginCall call) {
+        String uri = call.getString("uri");
+        if (uri == null || uri.trim().isEmpty()) {
+            call.reject("Audio URI is missing");
+            return;
+        }
+        Intent intent = new Intent(getContext(), MediaPlaybackService.class);
+        intent.setAction(MediaPlaybackService.ACTION_SOURCE);
+        intent.putExtra("uri", uri);
+        intent.putExtra("title", call.getString("title", "Nexa Player"));
+        intent.putExtra("artist", call.getString("artist", "Your music"));
+        intent.putExtra("album", call.getString("album", "Nexa Player"));
+        try {
+            if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(intent);
+            else getContext().startService(intent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Could not prepare native audio", error);
+        }
+    }
+
+    @PluginMethod
     public void updateMediaPlaybackState(PluginCall call) {
         Intent intent = new Intent(getContext(), MediaPlaybackService.class);
         intent.setAction(MediaPlaybackService.ACTION_STATE);
