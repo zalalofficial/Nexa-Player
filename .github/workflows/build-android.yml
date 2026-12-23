@@ -385,6 +385,7 @@ jobs:
               "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK": {},
               "android.permission.WAKE_LOCK": {},
               "android.permission.MODIFY_AUDIO_SETTINGS": {},
+              "android.permission.WRITE_SETTINGS": {},
               "android.permission.READ_EXTERNAL_STORAGE": {"maxSdkVersion": "32"},
           }
           existing = {node.get(android + "name") for node in root.findall("uses-permission")}
