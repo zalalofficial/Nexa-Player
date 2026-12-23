@@ -2198,6 +2198,12 @@ $("miniPlayer").onclick = openPlayer;
     }
   });
   mini.addEventListener("pointercancel", () => { tracking = false; });
+  mini.addEventListener("click", event => {
+    if (mini.dataset.dismissed === "true") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
 })();
 document.addEventListener("visibilitychange", syncMiniPlayerVisibility);
 window.addEventListener("pageshow", syncMiniPlayerVisibility);
