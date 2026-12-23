@@ -1050,7 +1050,7 @@ private void scanMedia(PluginCall call, boolean audio) {
             AudioManager manager = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
             JSObject result = new JSObject();
             JSArray outputs = new JSArray();
-            String activeName = "Phone speaker";
+            String activeName = Build.VERSION.SDK_INT >= 30 ? "System-managed audio output" : "Check Android audio output";
             if (Build.VERSION.SDK_INT >= 30) {
                 try {
                     MediaRouter2 router = MediaRouter2.getInstance(getContext());
@@ -1109,6 +1109,11 @@ private void scanMedia(PluginCall call, boolean audio) {
             if (Build.VERSION.SDK_INT >= 34) {
                 MediaRouter2 router = MediaRouter2.getInstance(getContext());
                 boolean shown = router.showSystemOutputSwitcher();
+                if (!shown) {
+                    Intent fallback = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
+                    fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    getContext().startActivity(fallback);
+                }
                 JSObject result = new JSObject();
                 result.put("shown", shown);
                 result.put("systemSwitcher", true);
