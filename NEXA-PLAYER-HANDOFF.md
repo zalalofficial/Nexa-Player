@@ -423,3 +423,13 @@ Updated `js/library-features.js` on `main`.
 - Acode Preview / device runtime: not yet tested.
 - APK build: not started; wait for the user's Preview review and explicit build request.
 - Launcher icon files and build workflow were not changed.
+
+
+## Playing Queue Dark Mode and Premium Video Controls refinement (2026-12-23)
+- `css/premium.css` now explicitly defines queue panel, heading, track title, index, current-track and close-button colors for both Dark and Light themes, preventing track names from blending into the panel.
+- Refined the video player with a glass-style toolbar and bottom control surface, compact transport/options buttons, a more prominent play button, clearer seek/time display, and smaller top action buttons.
+- Centered the Lock button horizontally in the top toolbar, independent of the PiP and Fullscreen buttons.
+- CSS-only change: existing video playback, auto-hide, landscape/fullscreen, swipe seek, brightness, volume, ratio and lock/unlock JavaScript behavior is unchanged.
+- Source commit: `a2004ffdcbf69bcc394464d7cb1acd9ac47964ec`.
+- Static CSS brace and selector checks: PASS.
+- Acode Preview, Android runtime and APK build have not yet been tested for this update. Wait for the user's Preview review and explicit APK build request.
