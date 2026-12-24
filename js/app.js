@@ -54,6 +54,7 @@ let shuffled = false;
 let repeatMode = "off";
 let seekDragging = false;
 let playerClosing = false;
+let playerCloseTimer = null;
 let playerScreen = null;
 
 let isMediaScanning = false;
@@ -2403,6 +2404,13 @@ function openPlayer() {
     return;
   }
 
+  // Cancel a pending close if the mini-player is tapped again during
+  // the closing animation. Reuse the existing screen instead of creating
+  // competing player instances.
+  if (playerCloseTimer) {
+    clearTimeout(playerCloseTimer);
+    playerCloseTimer = null;
+  }
   playerClosing = false;
 
   const screen = createPlayer();
@@ -2436,12 +2444,13 @@ function closePlayer() {
   playerClosing = true;
   playerScreen.classList.add("closing");
 
-  setTimeout(() => {
-    if (playerScreen) {
-      playerScreen.remove();
+  const closingScreen = playerScreen;
+  playerCloseTimer = setTimeout(() => {
+    if (playerScreen === closingScreen && playerClosing) {
+      closingScreen?.remove();
       playerScreen = null;
     }
-
+    playerCloseTimer = null;
     playerClosing = false;
   }, 280);
 }
