@@ -584,3 +584,9 @@ Updated `js/library-features.js` on `main`.
 - Opening the full player no longer triggers an unnecessary media-row scan.
 - Removed a second media-row query that duplicated updates for rows already handled by the first query.
 - JavaScript syntax parse passed. This is a source-level performance optimization only; it is not yet confirmed to resolve the reported full-screen player freeze. Build and real-device testing are still required. Package ID, signing, and launcher icon workflow unchanged.
+
+
+## Follow-up player freeze investigation — 2026-12-24
+- Further traced player-screen insertion observers. Advanced Equalizer and Crossfade & Gapless were the remaining player modules observing all descendant child-list mutations under `document.body`.
+- Narrowed both attachment observers to direct body child-list changes, matching the other player modules. Their initial attach call remains, and the player screen is inserted directly under body.
+- JavaScript syntax checks passed for both files. This is targeted source-level hardening, not a confirmed device fix; no APK build or runtime test has been performed.
