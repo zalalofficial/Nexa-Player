@@ -36,6 +36,6 @@
  }
  function close(){panel?.classList.remove("open");clearInterval(refreshTimer)}
  function attach(){const extra=document.querySelector("#playerScreen .player-extra");if(!extra||extra.querySelector(".nexa-audio-trigger"))return;const b=document.createElement("button");b.type="button";b.className="nexa-audio-trigger";b.title="Bluetooth & Audio Device Control";b.setAttribute("aria-label","Bluetooth and Audio Device Control");b.innerHTML="<span>🎧</span><small>Audio</small>";b.addEventListener("click",open);extra.appendChild(b)}
- new MutationObserver(attach).observe(document.body,{childList:true,subtree:true});attach();
+ new MutationObserver(attach).observe(document.body, { childList: true });attach();
  window.NexaAudioDevices={open,refresh:render};
 })();
