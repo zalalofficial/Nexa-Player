@@ -563,3 +563,17 @@ Updated `js/library-features.js` on `main`.
 - Fixed by wrapping the result with `Promise.resolve()`, checking that the player screen remains connected before updating artwork, and catching/logging metadata errors.
 - Commit: `cfd9793f06e39cd510fa3460e4f7d7fa9a23d2d9`.
 - This is a source-level fix only; no APK/device test has been performed. If freeze persists after installing a build containing this commit, investigate native/WebView performance and the other player initialization observers with device logs before making broader changes.
+
+## Downloader UX and audio-player freeze hardening — 2026-12-24
+
+### Downloader / Android Share Sheet
+- Kept the existing direct-media-only download boundary: ordinary downloadable audio/video file URLs use Android DownloadManager; YouTube, protected streams, page scraping and stream extraction remain unsupported.
+- Added a shared-intent read guard in `js/media-downloader.js` so the startup check and Android `nexaSharedUrlReceived` event cannot open duplicate download dialogs concurrently.
+- A direct source URL still represents one original media file; the UI must not invent alternate audio/video resolutions or file sizes that the source does not provide.
+
+### Audio-player freeze hardening
+- `js/app.js`: added a cancellable player-close timer. If the user reopens the player during its closing animation, the pending timer is cancelled and cannot remove the reopened player.
+- Narrowed global body MutationObservers in `js/player-controls-menu.js`, `js/ringtone-maker.js`, `js/player-themes.js`, `js/immersive-experience.js`, and `js/bluetooth-audio-control.js` to direct body child-list changes. The player screen is appended directly to body, so these observers no longer need to inspect every nested DOM mutation during normal player updates.
+- JavaScript parse checks passed for all seven changed JS files.
+- These are source-level race/performance hardening changes, not proof that the device freeze is resolved. No Android APK build or real-device runtime test has been performed. After the next approved APK build, test repeated open/close, opening after playback has been running, switching tracks, and opening/closing the More Controls, Theme, Ringtone, Immersive and Bluetooth panels. If the freeze remains, collect Android WebView/Logcat errors before making further speculative changes.
+- Package ID, launcher icon assets/workflow and signing configuration were not changed.
