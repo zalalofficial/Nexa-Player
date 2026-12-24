@@ -44,7 +44,7 @@
     el.querySelector("#nexaEqNote").textContent="ইকুয়ালাইজার সক্রিয় — পরিবর্তনগুলো সঙ্গে সঙ্গে শোনা যাবে।";
     try{if(ctx.state==="suspended")await ctx.resume()}catch(e){console.warn("EQ resume failed",e)}apply();
   }
-  function attach(){const extra=document.querySelector("#playerScreen .player-extra");if(!extra||extra.querySelector(".nexa-eq-trigger"))return;const b=document.createElement("button");b.type="button";b.className="nexa-eq-trigger";b.title="Advanced Equalizer";b.setAttribute("aria-label","Advanced Equalizer");b.innerHTML="<span>♫</span><small>EQ</small>";b.addEventListener("click",open);extra.appendChild(b)}
+  function attach(){const screen=document.querySelector("#playerScreen"),extra=screen?.querySelector(".player-extra");if(!screen||!extra||screen.querySelector(".nexa-eq-trigger"))return;const b=document.createElement("button");b.type="button";b.className="nexa-eq-trigger";b.title="Advanced Equalizer";b.setAttribute("aria-label","Advanced Equalizer");b.innerHTML="<span>♫</span><small>EQ</small>";b.addEventListener("click",open);extra.appendChild(b)}
   audio.addEventListener("play",()=>{if(ctx&&ctx.state==="suspended")ctx.resume().catch(e=>console.warn("EQ resume failed",e))});
   new MutationObserver(attach).observe(document.body,{childList:true});attach();
 })();
