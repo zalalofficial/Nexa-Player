@@ -76,6 +76,6 @@
   audio.addEventListener("pause",()=>{stage?.style.setProperty("--immersive-energy",".22");stage?.classList.remove("beat-hit")});
   new MutationObserver(records=>{
     if(records.some(record=>Array.from(record.addedNodes).some(n=>n.nodeType===1&&(n.id==="playerScreen"||n.querySelector?.("#playerScreen")))))init();
-  }).observe(document.body,{childList:true,subtree:true});
+  }).observe(document.body, { childList: true });
   init();
 })();
