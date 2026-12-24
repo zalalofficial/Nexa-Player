@@ -124,8 +124,10 @@
     overlay.querySelector(".nexa-download-dialog-url").title = url;
   }
 
+  let sharedUrlRead = null;
   async function receiveSharedUrl() {
-    if (!NativeMediaScanner?.getSharedUrl) return;
+    if (!NativeMediaScanner?.getSharedUrl || sharedUrlRead) return sharedUrlRead;
+    sharedUrlRead = (async () => {
     try {
       const result = await NativeMediaScanner.getSharedUrl();
       const url = result?.url;
@@ -136,7 +138,11 @@
       openDialog(url);
     } catch (error) {
       console.warn("Could not receive shared URL:", error);
+    } finally {
+      sharedUrlRead = null;
     }
+    })();
+    return sharedUrlRead;
   }
 
   function init() {
