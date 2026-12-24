@@ -6,6 +6,8 @@
   let currentBlobUrl = "";
   let savedUri = "";
   let selectedName = "Nexa Ringtone";
+  let previewAudio = null;
+  let previewBuildToken = 0;
 
   const fmt = value => {
     const n = Math.max(0, Math.floor(Number(value) || 0));
@@ -87,8 +89,8 @@
         <p class="nexa-ringtone-note" data-status>শুরু ও শেষের সময় ঠিক করে Preview করুন।</p>
       </section>`;
     document.body.appendChild(panel);
-    panel.querySelector("[data-close]").addEventListener("click", () => { panel.hidden = true; });
-    panel.addEventListener("click", e => { if (e.target === panel) panel.hidden = true; });
+    panel.querySelector("[data-close]").addEventListener("click", () => { stopPreview(); panel.hidden = true; });
+    panel.addEventListener("click", e => { if (e.target === panel) { stopPreview(); panel.hidden = true; } });
     panel.querySelectorAll("[data-seconds]").forEach(button => button.addEventListener("click", () => {
       if (!decoded) return;
       const start = Number(panel.querySelector("[data-start]").value);
@@ -152,19 +154,49 @@
     status("গানের অংশ নির্বাচন করে Preview করুন।");
   }
 
+  function stopPreview() {
+    previewBuildToken++;
+    if (previewAudio) {
+      previewAudio.pause();
+      previewAudio.currentTime = 0;
+      previewAudio.removeAttribute("src");
+      previewAudio.load();
+      previewAudio = null;
+    }
+    const button = document.querySelector("#nexaRingtonePanel [data-preview]");
+    if (button) button.textContent = "▶ Preview";
+    status("Preview বন্ধ হয়েছে।");
+  }
+
   async function preview() {
     if (!decoded) return;
+    if (previewAudio && !previewAudio.paused) { stopPreview(); return; }
+    const token = ++previewBuildToken;
     try {
       const panel = document.getElementById("nexaRingtonePanel");
       const start = Number(panel.querySelector("[data-start]").value);
       const end = Number(panel.querySelector("[data-end]").value);
-      if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+      stopPreview();
+      const buildToken = ++previewBuildToken;
       const blob = await makeWav(decoded, start, end);
+      if (buildToken !== previewBuildToken || !panel || panel.hidden) return;
+      if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
       currentBlobUrl = URL.createObjectURL(blob);
-      const player = new Audio(currentBlobUrl);
-      player.play();
-      status("নির্বাচিত অংশ Preview হচ্ছে…");
-    } catch (error) { status("Preview করা যায়নি: " + error.message); }
+      previewAudio = new Audio(currentBlobUrl);
+      previewAudio.addEventListener("ended", () => {
+        if (previewAudio) { previewAudio = null; }
+        const button = document.querySelector("#nexaRingtonePanel [data-preview]");
+        if (button) button.textContent = "▶ Preview";
+        status("Preview শেষ হয়েছে।");
+      }, {once:true});
+      const button = panel.querySelector("[data-preview]");
+      button.textContent = "■ Stop Preview";
+      await previewAudio.play();
+      status("নির্বাচিত অংশ Preview হচ্ছে… Stop চাপলে বন্ধ হবে।");
+    } catch (error) {
+      stopPreview();
+      status("Preview করা যায়নি: " + error.message);
+    }
   }
 
   async function save() {
@@ -206,6 +238,8 @@
       }
     } catch (error) { status("Default Ringtone সেট করা যায়নি: " + (error.message || error)); }
   }
+
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopPreview(); });
 
   function installButton() {
     // The More Controls module moves this button out of .player-extra.
