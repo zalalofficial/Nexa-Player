@@ -61,6 +61,6 @@
     const screen = document.querySelector("#playerScreen");
     if (screen) setup(screen);
   });
-  observer.observe(document.body, { childList: true, subtree: true });
+  observer.observe(document.body, { childList: true });
   setup(document.querySelector("#playerScreen"));
 })();
