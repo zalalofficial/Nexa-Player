@@ -229,7 +229,7 @@
 
   const observer = new MutationObserver(installButton);
   function boot() {
-    observer.observe(document.body,{childList:true,subtree:true});
+    observer.observe(document.body, { childList: true });
     installButton();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded",boot,{once:true});
