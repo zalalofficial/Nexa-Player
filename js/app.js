@@ -768,17 +768,6 @@ function syncMediaRows() {
     }
   });
 
-  document.querySelectorAll("#mediaList .media-item").forEach(row => {
-    if (!row._nexaItem) return;
-
-    const active = sameMedia(row._nexaItem, current);
-    const button = row.querySelector(".media-play");
-
-    row.classList.toggle("is-current", active);
-    row.classList.toggle("is-playing", active && !audio.paused);
-
-    if (button) button.textContent = active && !audio.paused ? "Ⅱ" : "▶";
-  });
 }
 
 /* =========================================
@@ -2274,8 +2263,9 @@ audio.addEventListener("ended", () => {
 });
 
 audio.addEventListener("timeupdate", () => {
-  syncPlayer();
-  syncMediaRows();
+  // Update the player clock only; scanning every library row on each
+  // playback tick can stall WebView on large media libraries.
+  syncPlayer(false);
   savePlaybackState();
   updateNativePlaybackState();
 });
@@ -2418,7 +2408,8 @@ function openPlayer() {
   screen.classList.remove("closing");
   screen.style.display = "flex";
 
-  syncPlayer();
+  // Opening the full-screen UI does not change track-row state.
+  syncPlayer(false);
 
   const item = getCurrentItem();
 
@@ -2455,7 +2446,7 @@ function closePlayer() {
   }, 280);
 }
 
-function syncPlayer() {
+function syncPlayer(updateRows = true) {
   const item = getCurrentItem();
 
   if ($("playPauseBtn")) {
@@ -2471,7 +2462,7 @@ function syncPlayer() {
   }
 
   if (!playerScreen || !playerScreen.isConnected) {
-    syncMediaRows();
+    if (updateRows) syncMediaRows();
     return;
   }
 
@@ -2523,7 +2514,7 @@ function syncPlayer() {
   $("repeatBtn").textContent =
     repeatMode === "one" ? "↻¹" : "↻";
 
-  syncMediaRows();
+  if (updateRows) syncMediaRows();
 }
 
 $("miniPlayer").onclick = openPlayer;
