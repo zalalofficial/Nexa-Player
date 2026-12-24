@@ -1441,8 +1441,7 @@ private void scanMedia(PluginCall call, boolean audio) {
             try { fileName = Uri.decode(fileName); } catch (Exception ignored) {}
             fileName = fileName.replaceAll("[^A-Za-z0-9._ -]", "_");
             if (fileName.isEmpty() || fileName.equals(".") || fileName.equals("..")) {
-                call.reject("লিংকে সরাসরি মিডিয়া ফাইলের নাম পাওয়া যায়নি");
-                return;
+                fileName = "Nexa_Media_" + System.currentTimeMillis();
             }
             String lower = fileName.toLowerCase(java.util.Locale.ROOT);
             String mime;
@@ -1462,8 +1461,10 @@ private void scanMedia(PluginCall call, boolean audio) {
                     lower.endsWith(".3gp") ? "video/3gpp" :
                     "video/mp4";
             } else {
-                call.reject("এটি সরাসরি সমর্থিত অডিও/ভিডিও ফাইল লিংক নয়। ওয়েবপেজ, YouTube বা স্ট্রিমিং লিংক ডাউনলোড করা যাবে না।");
-                return;
+                // Extensionless/CDN URLs are allowed; DownloadManager will use
+                // the server response headers to determine the content type.
+                mime = "application/octet-stream";
+                if (!lower.contains(".")) fileName += ".media";
             }
 
             android.app.DownloadManager manager = (android.app.DownloadManager)
