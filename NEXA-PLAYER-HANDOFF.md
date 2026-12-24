@@ -577,3 +577,10 @@ Updated `js/library-features.js` on `main`.
 - JavaScript parse checks passed for all seven changed JS files.
 - These are source-level race/performance hardening changes, not proof that the device freeze is resolved. No Android APK build or real-device runtime test has been performed. After the next approved APK build, test repeated open/close, opening after playback has been running, switching tracks, and opening/closing the More Controls, Theme, Ringtone, Immersive and Bluetooth panels. If the freeze remains, collect Android WebView/Logcat errors before making further speculative changes.
 - Package ID, launcher icon assets/workflow and signing configuration were not changed.
+
+
+## Audio player WebView performance optimization — 2026-12-24
+- Reduced repeated full-library DOM work during audio playback: the `timeupdate` event now refreshes the player clock without scanning every media row; row states still update on play/pause/track changes.
+- Opening the full player no longer triggers an unnecessary media-row scan.
+- Removed a second media-row query that duplicated updates for rows already handled by the first query.
+- JavaScript syntax parse passed. This is a source-level performance optimization only; it is not yet confirmed to resolve the reported full-screen player freeze. Build and real-device testing are still required. Package ID, signing, and launcher icon workflow unchanged.
