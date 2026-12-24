@@ -35,7 +35,7 @@
   panel.classList.add("open");await render();clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(panel?.classList.contains("open"))render()},2500);
  }
  function close(){panel?.classList.remove("open");clearInterval(refreshTimer)}
- function attach(){const extra=document.querySelector("#playerScreen .player-extra");if(!extra||extra.querySelector(".nexa-audio-trigger"))return;const b=document.createElement("button");b.type="button";b.className="nexa-audio-trigger";b.title="Bluetooth & Audio Device Control";b.setAttribute("aria-label","Bluetooth and Audio Device Control");b.innerHTML="<span>🎧</span><small>Audio</small>";b.addEventListener("click",open);extra.appendChild(b)}
+ function attach(){const screen=document.querySelector("#playerScreen"),extra=screen?.querySelector(".player-extra");if(!screen||!extra||screen.querySelector(".nexa-audio-trigger"))return;const b=document.createElement("button");b.type="button";b.className="nexa-audio-trigger";b.title="Bluetooth & Audio Device Control";b.setAttribute("aria-label","Bluetooth and Audio Device Control");b.innerHTML="<span>🎧</span><small>Audio</small>";b.addEventListener("click",open);extra.appendChild(b)}
  new MutationObserver(attach).observe(document.body, { childList: true });attach();
  window.NexaAudioDevices={open,refresh:render};
 })();
