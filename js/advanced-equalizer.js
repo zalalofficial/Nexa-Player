@@ -46,5 +46,5 @@
   }
   function attach(){const extra=document.querySelector("#playerScreen .player-extra");if(!extra||extra.querySelector(".nexa-eq-trigger"))return;const b=document.createElement("button");b.type="button";b.className="nexa-eq-trigger";b.title="Advanced Equalizer";b.setAttribute("aria-label","Advanced Equalizer");b.innerHTML="<span>♫</span><small>EQ</small>";b.addEventListener("click",open);extra.appendChild(b)}
   audio.addEventListener("play",()=>{if(ctx&&ctx.state==="suspended")ctx.resume().catch(e=>console.warn("EQ resume failed",e))});
-  new MutationObserver(attach).observe(document.body,{childList:true,subtree:true});attach();
+  new MutationObserver(attach).observe(document.body,{childList:true});attach();
 })();
