@@ -22,7 +22,7 @@
     try {
       const parsed = new URL(url);
       return (parsed.protocol === "https:" || parsed.protocol === "http:") &&
-        supportedExtensions.test(parsed.pathname);
+        !!parsed.hostname;
     } catch (_) {
       return false;
     }
@@ -46,7 +46,7 @@
       return;
     }
     if (!isDirectMedia(url)) {
-      dialogStatus.textContent = "এটি সরাসরি অডিও/ভিডিও ফাইল লিংক নয়। ফাইলের আসল URL দিন (যেমন .mp3 বা .mp4)।";
+      dialogStatus.textContent = "এটি বৈধ HTTP/HTTPS লিংক নয়। সরাসরি মিডিয়া ফাইলের URL দিন।";
       return;
     }
     if (!NativeMediaScanner?.downloadDirectMedia) {
@@ -109,11 +109,11 @@
       button.disabled = true;
       button.textContent = "Not available for YouTube";
     } else if (!isDirectMedia(url)) {
-      status.textContent = "এটি সরাসরি মিডিয়া ফাইলের URL বলে মনে হচ্ছে না। ওয়েবপেজ বা স্ট্রিমিং লিংক সমর্থিত নয়।";
+      status.textContent = "লিংকটি যাচাই করা যাচ্ছে না। সরাসরি ফাইল URL দিন; ওয়েবপেজ/স্ট্রিম নিজে থেকে Extract করা হয় না।";
       button.disabled = true;
       button.textContent = "Direct file required";
     } else {
-      status.textContent = "একটি সরাসরি মিডিয়া ফাইল পাওয়া গেছে।";
+      status.textContent = "লিংকটি Android Download Manager-এ পাঠানো হবে। সার্ভার যে ফাইল সরবরাহ করবে সেটিই নামবে।";
       button.addEventListener("click", () => beginDownload(url, button, status));
     }
 
