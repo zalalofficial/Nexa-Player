@@ -590,3 +590,12 @@ Updated `js/library-features.js` on `main`.
 - Further traced player-screen insertion observers. Advanced Equalizer and Crossfade & Gapless were the remaining player modules observing all descendant child-list mutations under `document.body`.
 - Narrowed both attachment observers to direct body child-list changes, matching the other player modules. Their initial attach call remains, and the player screen is inserted directly under body.
 - JavaScript syntax checks passed for both files. This is targeted source-level hardening, not a confirmed device fix; no APK build or runtime test has been performed.
+
+
+## Ringtone preview, duplicate controls and downloader URL handling — 2026-12-24
+
+- Ringtone Maker now retains the preview Audio element, toggles Preview/Stop Preview, stops and resets preview audio when the modal closes or app becomes hidden, and resets the button when playback ends.
+- Fixed repeated EQ, Crossfade/Mix and Bluetooth/Audio controls: their attach guards now search the entire current player screen, not only .player-extra. The More Controls menu moves these buttons out of .player-extra, so checking only that container allowed each body mutation to create another copy.
+- Downloader now accepts valid HTTP/HTTPS URLs even when the media file URL has no recognizable filename extension. Android DownloadManager receives an octet-stream fallback for extensionless URLs and can use server response headers. YouTube hosts remain explicitly rejected; this does not extract webpage, HLS/DASH, or protected streams.
+- Static JS syntax and targeted source checks completed. Native Android compilation and on-device behavior remain unverified; build is not started.
+- Package ID, signing setup, launcher icon assets and workflow icon blocks unchanged.
