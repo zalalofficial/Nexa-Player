@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const CORE = new Set(["fullFav", "shuffleBtn", "repeatBtn"]);
+  const TOOLBAR = [".player-theme-trigger", ".nexa-eq-trigger"];
   function setup(screen) {
     if (!screen || screen.dataset.moreControlsReady === "1") return;
     const top = screen.querySelector(".player-top");
@@ -28,8 +28,8 @@
     function moveButtons() {
       [...extra.children].forEach(button => {
         if (!(button instanceof HTMLButtonElement)) return;
-        if (CORE.has(button.id)) {
-          if (button.parentElement !== extra) extra.appendChild(button);
+        if (TOOLBAR.some(selector => button.matches(selector))) {
+          screen.querySelector(".player-toolbar-actions").appendChild(button);
           return;
         }
         if (button.parentElement !== menu) menu.appendChild(button);
