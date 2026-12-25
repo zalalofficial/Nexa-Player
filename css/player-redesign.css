@@ -1,0 +1,63 @@
+/* Audio player redesign. Loaded last so it wins over earlier player styles. */
+#playerScreen{gap:0!important;justify-content:flex-start!important;padding-left:clamp(20px,7vw,32px)!important;padding-right:clamp(20px,7vw,32px)!important}
+#playerScreen[data-player-theme="default"]{--player-bg:#211f2e;--player-copy:#f4f3f7;--player-secondary:#9794a6;--player-accent:#a9b4ff;--player-accent-soft:#a9b4ff22;--player-panel:#ffffff24;--player-panel-border:#ffffff14;background:linear-gradient(180deg,#322f43,#1d1b28)!important;color:#f4f3f7!important}
+#playerScreen .nexa-immersive-bars,#playerScreen .nexa-immersive-orb{display:none!important}
+#playerScreen[data-player-theme="default"] .nexa-immersive-layer{display:none!important}
+
+#playerScreen .player-top{grid-template-columns:40px minmax(0,1fr) auto 40px!important;gap:6px!important;z-index:6!important}
+#playerScreen .player-toolbar-actions{width:auto!important;gap:6px!important}
+#playerScreen .player-toolbar-actions button,#playerScreen #playerMoreBtn{width:40px!important;height:40px!important;flex:0 0 40px!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--player-copy,#fff)!important;padding:0!important;animation:none!important;transform:none!important}
+#playerScreen .player-toolbar-actions button{display:grid!important;place-items:center!important;font-size:0!important}
+#playerScreen .player-toolbar-actions button *{display:none!important}
+#playerScreen .player-toolbar-actions button::before{content:""!important;width:24px;height:24px;background:currentColor}
+#playerScreen #playerMoreBtn{font-size:28px!important}
+
+#playerScreen .player-deck{position:relative;display:grid;place-items:center;flex:0 0 auto;width:min(100%,46vh,400px);aspect-ratio:1;margin:auto auto 0}
+#playerScreen .player-deck .player-art{position:relative!important;z-index:1;display:grid!important;place-items:center!important;overflow:hidden!important;width:76%!important;height:76%!important;max-width:none!important;max-height:none!important;margin:0!important;aspect-ratio:1!important}
+#playerScreen[data-player-theme="cassette"] .player-deck .player-art{width:88%!important;height:auto!important;aspect-ratio:1.55!important}
+#playerScreen[data-player-theme="default"] .player-deck{border-radius:17%;background:#312f46;border:2px solid #3f3d57;box-shadow:0 14px 34px #0007,inset 0 1px 0 #ffffff14}
+#playerScreen[data-player-theme="default"] .player-deck::before{content:"";position:absolute;left:3%;right:3%;top:37%;height:26%;background:radial-gradient(circle,#6e6b8a 36%,transparent 40%) 0 0/8px 8px;-webkit-mask:linear-gradient(90deg,#000 0 8%,transparent 8% 92%,#000 92%);mask:linear-gradient(90deg,#000 0 8%,transparent 8% 92%,#000 92%)}
+#playerScreen[data-player-theme="default"] .player-deck::after{content:"";position:absolute;right:7%;bottom:8%;width:10%;aspect-ratio:1;border-radius:50%;background:#46435f;border:2px solid #57547a;box-shadow:0 4px 9px #0007}
+#playerScreen[data-player-theme="default"] .player-deck .player-art{border-radius:50%!important;border:8px solid #191824!important;box-sizing:border-box;background:repeating-radial-gradient(circle,#15141d 0 4px,#24222f 4px 6px)!important;box-shadow:0 6px 18px #0008!important;filter:none!important;color:#c9cdfa!important;font-size:64px!important;animation:nexaSpin 16s linear infinite!important;animation-play-state:paused!important}
+#playerScreen.is-playing[data-player-theme="default"] .player-deck .player-art{animation-play-state:running!important}
+#playerScreen[data-player-theme="default"] .player-art::before,#playerScreen[data-player-theme="default"] .player-art::after{content:none!important}
+#playerScreen .player-art img{width:100%!important;height:100%!important;object-fit:cover!important}
+@keyframes nexaSpin{to{transform:rotate(360deg)}}
+
+#playerScreen .player-track{margin:clamp(10px,2.4vh,24px) 0 0!important;padding:0!important}
+#playerScreen .player-track h2{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:clamp(21px,6.4vw,27px)!important;margin:0!important;color:var(--player-copy,#fff)!important}
+#playerScreen .player-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px}
+#playerScreen .player-meta p{min-width:0;margin:0!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#playerScreen #fullFav{flex:0 0 40px;height:40px;border:0;background:none;color:var(--player-copy,#fff);font-size:31px;line-height:1;padding:0}
+#playerScreen #fullFav.on{color:#ffd166}
+
+#playerScreen .player-lyrics{display:flex;align-items:center;gap:10px;margin-top:clamp(4px,1.6vh,18px);color:var(--player-secondary,#999);font-size:14px}
+#playerScreen #lyricsText{min-width:0;max-height:3em;overflow:auto;white-space:pre-line;line-height:1.5}
+#playerScreen #lyricsBtn{flex:0 0 auto;border:0;border-radius:99px;padding:6px 14px;background:var(--player-panel,#fff3);color:var(--player-copy,#fff);font-size:12px}
+
+#playerScreen .seek-wrap{margin-top:auto!important;padding-top:14px!important}
+#playerScreen #seekBar{-webkit-appearance:none;appearance:none;height:18px!important;margin:0!important;background:transparent!important}
+#playerScreen #seekBar::-webkit-slider-runnable-track{height:3px;border-radius:9px;background:#ffffff4d}
+#playerScreen #seekBar::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5.5px;border-radius:50%;background:var(--player-copy,#fff)}
+
+#playerScreen .player-controls{margin:clamp(12px,2.6vh,26px) 0 clamp(10px,5vh,56px)!important}
+#playerScreen .player-reference-controls button:not(#fullPlay)::before{content:""!important;width:28px!important;height:28px!important;background:currentColor!important;-webkit-mask:var(--icon) center/contain no-repeat!important;mask:var(--icon) center/contain no-repeat!important}
+#playerScreen .player-reference-controls button::after{content:none!important}
+#playerScreen #fullPlay{border:0!important;animation:none!important}
+
+#playerScreen .player-extra{display:none!important}
+#playerScreen .player-more-menu{top:calc(env(safe-area-inset-top) + 58px)!important;max-height:65vh;overflow:auto}
+#playerScreen #lyricsEditor{position:absolute;inset:auto 0 0;z-index:40;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#2b293b;box-shadow:0 -14px 40px #0009}
+#playerScreen #lyricsEditor textarea{box-sizing:border-box;width:100%;height:38vh;padding:12px;border:1px solid #ffffff26;border-radius:12px;background:#1d1b28;color:#fff;font:15px/1.6 sans-serif}
+#playerScreen #lyricsEditor div{display:flex;justify-content:flex-end;gap:10px;margin-top:10px}
+#playerScreen #lyricsEditor button{border:0;border-radius:99px;padding:9px 18px;background:#ffffff1f;color:#fff}
+#playerScreen #repeatBtn{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M17%203l3%203-3%203%27/%3E%3Cpath%20d%3D%27M4%2011V9a3%203%200%20013-3h13%27/%3E%3Cpath%20d%3D%27M7%2021l-3-3%203-3%27/%3E%3Cpath%20d%3D%27M20%2013v2a3%203%200%2001-3%203H4%27/%3E%3C/svg%3E")}
+#playerScreen #repeatBtn.one{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M17%203l3%203-3%203%27/%3E%3Cpath%20d%3D%27M4%2011V9a3%203%200%20013-3h13%27/%3E%3Cpath%20d%3D%27M7%2021l-3-3%203-3%27/%3E%3Cpath%20d%3D%27M20%2013v2a3%203%200%2001-3%203H4%27/%3E%3Cpath%20d%3D%27M11%2010l1.500-1v6%27/%3E%3C/svg%3E")}
+#playerScreen #fullPrev{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%205v14%27/%3E%3Cpath%20d%3D%27M19%205l-9%207%209%207z%27%20fill%3D%27black%27/%3E%3C/svg%3E")}
+#playerScreen #fullNext{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M18%205v14%27/%3E%3Cpath%20d%3D%27M5%205l9%207-9%207z%27%20fill%3D%27black%27/%3E%3C/svg%3E")}
+#playerScreen #queueBtn{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%206h11M3%2012h7M3%2018h7%27/%3E%3Ccircle%20cx%3D%2715%27%20cy%3D%2717%27%20r%3D%272.500%27/%3E%3Cpath%20d%3D%27M17.500%2017V7l3.500%203%27/%3E%3C/svg%3E")}
+#playerScreen .player-toolbar-actions .player-theme-trigger::before{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M8%204L3%207l2%205%202-1v9h10v-9l2%201%202-5-5-3c-1%203-7%203-8%200z%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M8%204L3%207l2%205%202-1v9h10v-9l2%201%202-5-5-3c-1%203-7%203-8%200z%27/%3E%3C/svg%3E") center/contain no-repeat}
+#playerScreen .player-toolbar-actions .nexa-eq-trigger::before{-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%203v18M12%203v18M19%203v18%27/%3E%3Ccircle%20cx%3D%275%27%20cy%3D%279%27%20r%3D%272%27%20fill%3D%27black%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2715%27%20r%3D%272%27%20fill%3D%27black%27/%3E%3Ccircle%20cx%3D%2719%27%20cy%3D%279%27%20r%3D%272%27%20fill%3D%27black%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%203v18M12%203v18M19%203v18%27/%3E%3Ccircle%20cx%3D%275%27%20cy%3D%279%27%20r%3D%272%27%20fill%3D%27black%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2715%27%20r%3D%272%27%20fill%3D%27black%27/%3E%3Ccircle%20cx%3D%2719%27%20cy%3D%279%27%20r%3D%272%27%20fill%3D%27black%27/%3E%3C/svg%3E") center/contain no-repeat}
+#playerScreen .player-reference-controls #fullPlay{display:flex!important;align-items:center!important;justify-content:center!important}
+#playerScreen .player-toolbar-actions .player-theme-trigger{order:1}
+#playerScreen .player-toolbar-actions .nexa-eq-trigger{order:2}
