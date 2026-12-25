@@ -682,5 +682,5 @@ Updated `js/library-features.js` on `main`.
 - Reworked the full audio player structure to follow the user's supplied reference: compact top row, large square artwork, left-aligned title/artist, slim timeline and five-button transport row (Repeat, Previous, Play/Pause, Next, Queue).
 - Favorite, Shuffle and dynamically injected audio tools remain in the upper action strip; existing IDs and click handlers are retained.
 - Added refined, restrained icon/button styling while continuing to use the existing selected theme variables; no theme palettes or playback logic were changed.
-- Files changed: `js/app.js`, `css/style.css`, `index.html`, and this handoff.
+- Files changed: `js/app.js`, `css/3d-experience.css`, and this handoff. The existing stylesheet load order already places `3d-experience.css` last, so no HTML or base stylesheet change was needed.
 - Source-level validation is required; Acode Preview, Android runtime and APK build are pending. Do not claim visual/device testing until performed.
