@@ -4,6 +4,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
@@ -215,12 +216,16 @@ public class YtDownloadPlugin extends Plugin {
         final int audioQuality = (requestedAudioQuality == 128 || requestedAudioQuality == 192 || requestedAudioQuality == 320)
             ? requestedAudioQuality : 192;
         if (!isAllowed(url)) { call.reject("সঠিক YouTube লিংক দিন"); return; }
-        call.resolve();
+        final int id = (int) (System.currentTimeMillis() % 100000) + 5000;
+        JSObject accepted = new JSObject();
+        accepted.put("downloadId", id);
+        call.resolve(accepted);
+        emitDownload(id, "queued", "ডাউনলোড কিউতে যোগ হয়েছে", 0, null, null);
 
         downloadQueue.execute(() -> {
-            int id = (int) (System.currentTimeMillis() % 100000) + 5000;
             File work = new File(getContext().getCacheDir(), "yt-" + id);
             try {
+                emitDownload(id, "downloading", "ডাউনলোড হচ্ছে…", 0, null, null);
                 notifyUser(id, "ডাউনলোড হচ্ছে…", true);
                 prepare();
                 work.mkdirs();
@@ -256,12 +261,13 @@ public class YtDownloadPlugin extends Plugin {
                     !file.getName().endsWith(".part") &&
                     !file.getName().endsWith(".ytdl"));
                 if (files == null || files.length == 0) throw new Exception("ডাউনলোড করা মিডিয়া ফাইল তৈরি হয়নি");
-                for (File file : files) save(file, height == 0);
+                Uri savedUri = save(files[0], height == 0);
                 notifyUser(id, "ডাউনলোড সম্পন্ন: " + files[0].getName(), false);
-                emit(true, "ডাউনলোড সম্পন্ন হয়েছে");
+                emitDownload(id, "completed", "ডাউনলোড সম্পন্ন হয়েছে", 100, files[0].getName(),
+                    savedUri == null ? null : savedUri.toString());
             } catch (Throwable error) {
                 notifyUser(id, "ডাউনলোড ব্যর্থ হয়েছে", false);
-                emit(false, "ডাউনলোড ব্যর্থ: " + shortError(error));
+                emitDownload(id, "failed", "ডাউনলোড ব্যর্থ: " + shortError(error), 0, null, null);
             } finally {
                 File[] left = work.listFiles();
                 if (left != null) for (File file : left) file.delete();
@@ -270,7 +276,7 @@ public class YtDownloadPlugin extends Plugin {
         });
     }
 
-    private void save(File file, boolean audio) throws Exception {
+    private Uri save(File file, boolean audio) throws Exception {
         String name = file.getName();
         String ext = name.substring(name.lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT);
         String mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
@@ -289,7 +295,9 @@ public class YtDownloadPlugin extends Plugin {
                 byte[] buffer = new byte[65536];
                 int read;
                 while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+                out.flush();
             }
+            return target;
         } else {
             File directory = getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
             if (directory == null) throw new Exception("ডাউনলোড ফোল্ডার পাওয়া যায়নি");
@@ -301,7 +309,28 @@ public class YtDownloadPlugin extends Plugin {
                 while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
                 out.flush();
             }
+            // Older Android versions save inside the app-specific Downloads folder.
             MediaScannerConnection.scanFile(getContext(), new String[]{target.getAbsolutePath()}, null, null);
+            return null;
+        }
+    }
+
+    @PluginMethod
+    public void openDownloaded(PluginCall call) {
+        String uriText = call.getString("uri");
+        String mime = call.getString("mime", "*/*");
+        if (uriText == null || uriText.trim().isEmpty()) {
+            call.reject("ফাইলের URI পাওয়া যায়নি"); return;
+        }
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(Uri.parse(uriText), mime);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Throwable error) {
+            call.reject("ফাইল খোলার জন্য উপযুক্ত অ্যাপ পাওয়া যায়নি: " + shortError(error));
         }
     }
 
@@ -339,6 +368,19 @@ public class YtDownloadPlugin extends Plugin {
         data.put("progress", percent);
         data.put("etaSeconds", etaSeconds);
         data.put("message", text);
+        data.put("downloadId", id);
+        data.put("status", "downloading");
+        notifyListeners("ytDownloadState", data);
+    }
+
+    private void emitDownload(int id, String status, String message, int progress, String fileName, String uri) {
+        JSObject data = new JSObject();
+        data.put("downloadId", id);
+        data.put("status", status);
+        data.put("message", message);
+        data.put("progress", progress);
+        if (fileName != null) data.put("fileName", fileName);
+        if (uri != null) data.put("uri", uri);
         notifyListeners("ytDownloadState", data);
     }
 
