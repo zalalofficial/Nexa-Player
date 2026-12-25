@@ -6,6 +6,23 @@
     const el = document.getElementById("nexaMediaDownloadStatus");
     if (el) el.textContent = text;
   };
+  const formatCache = new Map();
+  const CACHE_TTL = 5 * 60 * 1000;
+
+  const getFormatsCached = async url => {
+    const cached = formatCache.get(url);
+    if (cached?.data && Date.now() - cached.time < CACHE_TTL) return cached.data;
+    if (cached?.pending) return cached.pending;
+    const pending = Yt.getFormats({ url }).then(info => {
+      formatCache.set(url, { data: info, time: Date.now() });
+      return info;
+    }).catch(error => {
+      formatCache.delete(url);
+      throw error;
+    });
+    formatCache.set(url, { pending });
+    return pending;
+  };
 
   Yt?.addListener?.("ytDownloadState", state => {
     if (state?.message) setStatus(state.message);
@@ -27,51 +44,105 @@
           <button type="button" class="nexa-download-close" aria-label="Close">×</button>
         </div>
         <h2 class="nexa-yt-title">YouTube ভিডিও</h2>
-        <p class="nexa-download-dialog-status" role="status">রেজুলেশন খোঁজা হচ্ছে… (প্রথমবার একটু সময় লাগতে পারে)</p>
+        <p class="nexa-download-dialog-status" role="status">ডাউনলোড অপশন প্রস্তুত হচ্ছে…</p>
         <div class="nexa-yt-list"></div>
         <p class="nexa-download-legal">শুধু নিজের বা ডাউনলোডের অনুমতি থাকা ভিডিও নামান।</p>
       </section>`;
     document.body.appendChild(overlay);
-    overlay.querySelector(".nexa-download-close").onclick = () => overlay.remove();
-    overlay.onclick = event => { if (event.target === overlay) overlay.remove(); };
 
     const status = overlay.querySelector(".nexa-download-dialog-status");
     const list = overlay.querySelector(".nexa-yt-list");
-    let stage = status.textContent;
-    let seconds = 0;
-    const clock = setInterval(() => { status.textContent = stage + " (" + (++seconds) + "s)"; }, 1000);
     let listener;
-    try {
-      if (!Yt) throw new Error("Android অ্যাপ প্রয়োজন");
-      listener = await Yt.addListener("ytStage", data => { stage = data.message; });
-      const info = await Yt.getFormats({ url });
-      clearInterval(clock);
-      overlay.querySelector(".nexa-yt-title").textContent = info.title || "YouTube ভিডিও";
-      status.textContent = "একটি অপশন বাছুন";
-      const add = (label, size, height) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "nexa-download-start nexa-yt-option";
-        button.textContent = label + "  •  " + mb(size);
-        button.onclick = async () => {
-          overlay.remove();
-          setStatus("ডাউনলোড শুরু হচ্ছে… নোটিফিকেশন বারে অগ্রগতি দেখা যাবে।");
-          try {
-            await Yt.download({ url, height });
-          } catch (error) {
-            setStatus(error?.message || "ডাউনলোড শুরু করা যায়নি");
-          }
-        };
-        list.appendChild(button);
-      };
-      info.formats.forEach(f => add(f.height + "p ভিডিও", f.size, f.height));
-      add("শুধু অডিও", info.audioSize, 0);
-    } catch (error) {
-      clearInterval(clock);
-      status.textContent = error?.message || "তথ্য পাওয়া যায়নি";
-    } finally {
+    let closed = false;
+    let seconds = 0;
+    let stage = "ভিডিওর রেজুলেশন খোঁজা হচ্ছে…";
+    const clock = setInterval(() => {
+      if (!closed && document.body.contains(overlay)) {
+        status.textContent = stage + " (" + (++seconds) + "s)";
+      }
+    }, 1000);
+    const close = () => {
+      closed = true;
       clearInterval(clock);
       listener?.remove();
+      overlay.remove();
+    };
+    overlay.querySelector(".nexa-download-close").onclick = close;
+    overlay.onclick = event => { if (event.target === overlay) close(); };
+
+    const add = (label, size, height, prominent = false) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "nexa-download-start nexa-yt-option" + (prominent ? " nexa-yt-audio-option" : "");
+      button.textContent = label + "  •  " + mb(size);
+      button.onclick = async () => {
+        close();
+        setStatus("ডাউনলোড শুরু হচ্ছে… নোটিফিকেশন বারে অগ্রগতি দেখা যাবে।");
+        try {
+          await Yt.download({ url, height });
+        } catch (error) {
+          setStatus(error?.message || "ডাউনলোড শুরু করা যায়নি");
+        }
+      };
+      list.appendChild(button);
+      return button;
+    };
+
+    try {
+      if (!Yt) throw new Error("Android অ্যাপ প্রয়োজন");
+      listener = await Yt.addListener("ytStage", data => {
+        if (data?.message) stage = data.message;
+      });
+
+      // Audio action is available immediately; users need not wait for video metadata.
+      const audioHeading = document.createElement("div");
+      audioHeading.className = "nexa-yt-section-label";
+      audioHeading.textContent = "অডিও";
+      list.appendChild(audioHeading);
+      const audioButton = add("শুধু অডিও · M4A", 0, 0, true);
+
+      const videoHeading = document.createElement("div");
+      videoHeading.className = "nexa-yt-section-label";
+      videoHeading.textContent = "ভিডিও রেজুলেশন";
+      list.appendChild(videoHeading);
+      const loading = document.createElement("p");
+      loading.className = "nexa-download-dialog-status";
+      loading.textContent = "ভিডিওর সাইজ ও রেজুলেশন আনা হচ্ছে…";
+      list.appendChild(loading);
+
+      const info = await getFormatsCached(url);
+      if (closed || !document.body.contains(overlay)) return;
+      overlay.querySelector(".nexa-yt-title").textContent = info.title || "YouTube ভিডিও";
+      audioButton.textContent = "শুধু অডিও · M4A  •  " + mb(info.audioSize);
+      loading.remove();
+
+      if (Array.isArray(info.formats) && info.formats.length) {
+        info.formats.forEach(f => add(f.height + "p ভিডিও", f.size, f.height));
+        status.textContent = "অডিও অথবা পছন্দের ভিডিও রেজুলেশন বেছে নিন";
+      } else {
+        const empty = document.createElement("p");
+        empty.className = "nexa-download-dialog-status";
+        empty.textContent = "ভিডিও রেজুলেশন পাওয়া যায়নি। অডিও ডাউনলোডের অপশন ব্যবহার করতে পারেন।";
+        list.appendChild(empty);
+        status.textContent = "অডিও ডাউনলোড প্রস্তুত";
+      }
+    } catch (error) {
+      if (!closed) {
+        status.textContent = error?.message || "ভিডিওর তথ্য পাওয়া যায়নি";
+        // Audio remains selectable even if the metadata lookup fails.
+        audioButtonFallback();
+      }
+    } finally {
+      listener?.remove();
+    }
+
+    function audioButtonFallback() {
+      if (list.querySelector(".nexa-yt-audio-option")) return;
+      const heading = document.createElement("div");
+      heading.className = "nexa-yt-section-label";
+      heading.textContent = "অডিও";
+      list.prepend(heading);
+      add("শুধু অডিও · M4A", 0, 0, true);
     }
   };
 })();
