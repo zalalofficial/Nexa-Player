@@ -620,3 +620,12 @@ Updated `js/library-features.js` on `main`.
 - Added a 5-minute in-memory per-URL format cache, including deduplication of concurrent metadata requests; repeated requests for the same URL should open options faster.
 - Added clear Audio and Video Resolution section labels and emphasized the audio option.
 - Static Java structure/option checks, JavaScript syntax and CSS brace checks passed. No Gradle/APK build or Android runtime benchmark/download test performed. Package ID, signing, launcher icon workflow/assets and audio-player code unchanged.
+
+
+## YouTube Downloader MP3 audio formats — 2026-12-26
+
+- Added audio choices alongside original-quality M4A: MP3 128 kbps, 192 kbps and 320 kbps.
+- Native YtDownloadPlugin.download accepts a validated audio format and bitrate. MP3 uses yt-dlp audio extraction (-x) and FFmpeg MP3 encoding (--audio-format mp3, selected --audio-quality); M4A retains the existing original audio stream selection without forced lossy conversion.
+- MP3 options are shown immediately with the existing audio-first UI; they remain available if YouTube format metadata lookup fails. The M4A size estimate is displayed when metadata arrives; MP3 output size is not fabricated because encoding changes it.
+- Files are saved using their actual output extension/MIME type. MP3 conversion takes additional processing time and output size depends on source duration and selected bitrate.
+- Source update only. Java compilation, APK build, and device download/playback checks are still required. Package ID, signing configuration, launcher icon assets/workflow, and unrelated player features were not changed.
