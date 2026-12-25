@@ -3,14 +3,15 @@
 
   const STORAGE_KEY = "nexaAudioPlayerTheme";
   const themes = [
-    { id:"default", name:"Default Disc", bn:"ডিফল্ট", colors:["#0b1711","#1bd889","#174d35"] },
-    { id:"vinyl", name:"Vinyl Record", bn:"ভিনাইল", colors:["#101010","#c9a96e","#383838"] },
-    { id:"cassette", name:"Cassette Tape", bn:"ক্যাসেট", colors:["#18202b","#69c5ff","#384b60"] },
-    { id:"bubble", name:"Bubble", bn:"বাবল", colors:["#102b38","#68e4e8","#287b9c"] },
-    { id:"cd", name:"CD Disc", bn:"সিডি", colors:["#171329","#d6c7ff","#7654a5"] },
-    { id:"spectrum", name:"Spectrum", bn:"স্পেকট্রাম", colors:["#10151c","#67f0b0","#3373e8"] },
-    { id:"heartbeat", name:"Heartbeat", bn:"হার্টবিট", colors:["#260f18","#ff6684","#a82c55"] }
+    { id:"default", name:"Default Disc", bn:"ডিফল্ট", colors:["#322f43","#a9b4ff","#1d1b28"] },
+    { id:"turntable", name:"Turntable", bn:"টার্নটেবিল", colors:["#5a3620","#e8b96a","#15100d"] },
+    { id:"aurora", name:"Aurora", bn:"অরোরা", colors:["#0b1e33","#5ef2c2","#8b6cff"] },
+    { id:"synthwave", name:"Synthwave", bn:"সিন্থওয়েভ", colors:["#2a0b4a","#ff4fa3","#ffb35c"] },
+    { id:"glass", name:"Frosted Glass", bn:"গ্লাস", colors:["#3b4a63","#dfe9ff","#8aa0c8"] },
+    { id:"paper", name:"Paper Light", bn:"পেপার", colors:["#eeece6","#e4572e","#1c1c1c"] },
+    { id:"neon", name:"Neon Ring", bn:"নিয়ন", colors:["#000000","#22e4ff","#ff2bd1"] }
   ];
+
 
   let selected = localStorage.getItem(STORAGE_KEY) || "default";
   if (!themes.some(theme => theme.id === selected)) selected = "default";
