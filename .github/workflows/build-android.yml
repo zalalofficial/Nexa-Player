@@ -506,6 +506,16 @@ jobs:
           android {
               defaultConfig { ndk { abiFilters "arm64-v8a", "armeabi-v7a" } }
               packagingOptions { jniLibs { useLegacyPackaging = true } }
+              // Build a standalone APK for each supported CPU architecture.
+              // This keeps all native features while avoiding shipping both ABIs to every phone.
+              splits {
+                  abi {
+                      enable true
+                      reset()
+                      include "arm64-v8a", "armeabi-v7a"
+                      universalApk false
+                  }
+              }
           }
           dependencies {
               implementation "io.github.junkfood02.youtubedl-android:library:0.18.1"
@@ -522,37 +532,46 @@ jobs:
       # Gradle's generated debug signing key was not the cached key.
       # Re-sign the final APK explicitly with the persistent cached keystore,
       # then verify that the APK certificate exactly matches that keystore.
-      - name: Sign APK with Persistent Nexa Signing Key
+      - name: Sign APKs with Persistent Nexa Signing Key
         working-directory: android
         run: |
           set -euo pipefail
-          APK="app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK"
+          APK_DIR="app/build/outputs/apk/debug"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -x "$APKSIGNER"
-          "$APKSIGNER" sign \
-            --ks "$HOME/.android/debug.keystore" \
-            --ks-key-alias "$NEXA_KEY_ALIAS" \
-            --ks-pass "pass:$NEXA_KEYSTORE_PASSWORD" \
-            --key-pass "pass:$NEXA_KEY_PASSWORD" \
-            --out "$APK.stable" \
-            "$APK"
-          mv "$APK.stable" "$APK"
+          shopt -s nullglob
+          APKS=("$APK_DIR"/*.apk)
+          if [ "${#APKS[@]}" -ne 2 ]; then
+            echo "Expected exactly two ABI APKs, found ${#APKS[@]}"
+            printf '%s\n' "${APKS[@]}"
+            exit 1
+          fi
           EXPECTED="$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -storepass "$NEXA_KEYSTORE_PASSWORD" -alias "$NEXA_KEY_ALIAS" | sha256sum | awk '{print toupper($1)}')"
-          CERT_OUTPUT="$("$APKSIGNER" verify --print-certs "$APK" 2>&1)"
-          printf '%s\n' "$CERT_OUTPUT"
-          ACTUAL="$(printf '%s\n' "$CERT_OUTPUT" | sed -nE 's/.*SHA-256 digest:[[:space:]]*([0-9A-Fa-f:]+).*/\1/p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
-          echo "Expected signing certificate: $EXPECTED"
-          echo "Actual APK signing certificate: $ACTUAL"
-          test -n "$ACTUAL"
-          test "$EXPECTED" = "$ACTUAL"
-          echo "APK signature verified against the persistent Nexa signing key."
+          for APK in "${APKS[@]}"; do
+            test -s "$APK"
+            "$APKSIGNER" sign \
+              --ks "$HOME/.android/debug.keystore" \
+              --ks-key-alias "$NEXA_KEY_ALIAS" \
+              --ks-pass "pass:$NEXA_KEYSTORE_PASSWORD" \
+              --key-pass "pass:$NEXA_KEY_PASSWORD" \
+              --out "$APK.stable" \
+              "$APK"
+            mv "$APK.stable" "$APK"
+            CERT_OUTPUT="$("$APKSIGNER" verify --print-certs "$APK" 2>&1)"
+            printf '%s\n' "$CERT_OUTPUT"
+            ACTUAL="$(printf '%s\n' "$CERT_OUTPUT" | sed -nE 's/.*SHA-256 digest:[[:space:]]*([0-9A-Fa-f:]+).*/\1/p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+            echo "Expected signing certificate: $EXPECTED"
+            echo "Actual APK signing certificate: $ACTUAL"
+            test -n "$ACTUAL"
+            test "$EXPECTED" = "$ACTUAL"
+            echo "Verified signer for $(basename "$APK")"
+          done
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Nexa-Player-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -562,6 +581,6 @@ jobs:
           tag_name: v1.0.${{ github.run_number }}
           name: Nexa Player v1.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: android/app/build/outputs/apk/debug/*.apk
           fail_on_unmatched_files: true
           make_latest: true
