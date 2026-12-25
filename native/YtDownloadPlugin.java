@@ -208,11 +208,12 @@ public class YtDownloadPlugin extends Plugin {
         String url = call.getString("url");
         int height = call.getInt("height", 0); // 0 = শুধু অডিও
         String audioFormat = call.getString("audioFormat", "m4a");
-        int audioQuality = call.getInt("audioQuality", 192);
+        int requestedAudioQuality = call.getInt("audioQuality", 192);
         if (!"m4a".equals(audioFormat) && !"mp3".equals(audioFormat)) {
             call.reject("অসমর্থিত অডিও ফরম্যাট"); return;
         }
-        if (audioQuality != 128 && audioQuality != 192 && audioQuality != 320) audioQuality = 192;
+        final int audioQuality = (requestedAudioQuality == 128 || requestedAudioQuality == 192 || requestedAudioQuality == 320)
+            ? requestedAudioQuality : 192;
         if (!isAllowed(url)) { call.reject("সঠিক YouTube লিংক দিন"); return; }
         call.resolve();
 
