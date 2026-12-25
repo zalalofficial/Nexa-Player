@@ -133,30 +133,34 @@ public class YtDownloadPlugin extends Plugin {
                 long audioSize = 0;
                 Map<Integer, Long> sizes = new TreeMap<>(Collections.reverseOrder());
                 JSONArray formats = info.optJSONArray("formats");
-                for (int i = 0; formats != null && i < formats.length(); i++) {
-                    JSONObject f = formats.getJSONObject(i);
-                    long size = f.optLong("filesize", 0);
-                    if (size <= 0) size = f.optLong("filesize_approx", 0);
-                    int height = f.optInt("height", 0);
-                    boolean hasVideo = !"none".equals(f.optString("vcodec", "none"));
-                    boolean hasAudio = !"none".equals(f.optString("acodec", "none"));
-                    boolean video = hasVideo && height >= 144;
 
+                // First pass: determine the best audio-only estimate before processing
+                // video formats, because yt-dlp does not guarantee format ordering.
+                for (int i = 0; formats != null && i < formats.length(); i++) {
+                    JSONObject format = formats.getJSONObject(i);
+                    boolean hasVideo = !"none".equals(format.optString("vcodec", "none"));
+                    boolean hasAudio = !"none".equals(format.optString("acodec", "none"));
                     if (!hasVideo && hasAudio) {
+                        long size = format.optLong("filesize", 0);
+                        if (size <= 0) size = format.optLong("filesize_approx", 0);
                         audioSize = Math.max(audioSize, size);
-                    } else if (video) {
-                        // Combined format-এর মধ্যে audio আগেই আছে; video-only format-এ
-                        // audio size যোগ হবে। একই height-এ সবচেয়ে বড় estimate রাখা হবে।
-                        long estimatedTotal = hasAudio ? size : (size > 0 && audioSize > 0 ? size + audioSize : size);
-                        sizes.merge(height, estimatedTotal, Math::max);
                     }
                 }
 
-                // Audio-only format info না থাকলে top-level size fallback।
-                if (audioSize <= 0) {
-                    long fallbackAudio = info.optLong("filesize", 0);
-                    if (fallbackAudio <= 0) fallbackAudio = info.optLong("filesize_approx", 0);
-                    audioSize = fallbackAudio;
+                // Second pass: combined formats already contain audio; video-only
+                // formats need the separate audio estimate added once.
+                for (int i = 0; formats != null && i < formats.length(); i++) {
+                    JSONObject format = formats.getJSONObject(i);
+                    long size = format.optLong("filesize", 0);
+                    if (size <= 0) size = format.optLong("filesize_approx", 0);
+                    int height = format.optInt("height", 0);
+                    boolean hasVideo = !"none".equals(format.optString("vcodec", "none"));
+                    boolean hasAudio = !"none".equals(format.optString("acodec", "none"));
+                    if (hasVideo && height >= 144) {
+                        long estimatedTotal = hasAudio ? size :
+                            (size > 0 && audioSize > 0 ? size + audioSize : size);
+                        sizes.merge(height, estimatedTotal, Math::max);
+                    }
                 }
 
                 JSArray list = new JSArray();
@@ -198,6 +202,10 @@ public class YtDownloadPlugin extends Plugin {
                 YoutubeDLRequest request = new YoutubeDLRequest(url);
                 addNetworkOptions(request);
                 request.addOption("--no-mtime");
+                request.addOption("--no-write-info-json");
+                request.addOption("--no-write-thumbnail");
+                request.addOption("--no-write-description");
+                request.addOption("--no-write-subs");
                 request.addOption("-o", work.getAbsolutePath() + "/%(title).80B.%(ext)s");
                 if (height > 0) {
                     request.addOption("-f", "bv*[height<=" + height + "]+ba/b[height<=" + height + "]");
@@ -212,8 +220,11 @@ public class YtDownloadPlugin extends Plugin {
                         notifyProgress(id, percent, etaSeconds);
                     });
 
-                File[] files = work.listFiles();
-                if (files == null || files.length == 0) throw new Exception("ফাইল তৈরি হয়নি");
+                File[] files = work.listFiles(file ->
+                    file.isFile() && file.length() > 0 &&
+                    !file.getName().endsWith(".part") &&
+                    !file.getName().endsWith(".ytdl"));
+                if (files == null || files.length == 0) throw new Exception("ডাউনলোড করা মিডিয়া ফাইল তৈরি হয়নি");
                 for (File file : files) save(file, height == 0);
                 notifyUser(id, "ডাউনলোড সম্পন্ন: " + files[0].getName(), false);
                 emit(true, "ডাউনলোড সম্পন্ন হয়েছে");
