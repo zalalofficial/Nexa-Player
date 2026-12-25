@@ -68,3 +68,42 @@
 @keyframes ntGrid{to{background-position:0 0,0 16px}}
 @media (prefers-reduced-motion:reduce){#playerScreen,#playerScreen *,#playerScreen::after,#playerScreen *::before,#playerScreen *::after{animation:none!important}}
 #playerScreen[data-player-theme="neon"] .nexa-immersive-layer{display:none!important}
+#playerScreen[data-player-theme="ocean"]{--player-bg:#111;--player-copy:#eafdff;--player-secondary:#9fd0da;--player-accent:#64e0e8;--player-accent-soft:#64e0e82b;--player-panel:#64e0e826;--player-panel-border:#64e0e840;--text:#eafdff;--track:#64e0e845;background:linear-gradient(#0a6c8a,#04364a 55%,#021c29)!important;color:#eafdff!important}
+#playerScreen[data-player-theme="ocean"] .player-art::before,#playerScreen[data-player-theme="ocean"] .player-art::after{content:none!important}
+#playerScreen[data-player-theme="ocean"] .player-deck .player-art{width:82%;height:82%;font-size:72px!important;filter:none!important;animation:none!important;border-radius:50%!important;border:6px solid #bff6fa55!important;background:linear-gradient(#64e0e8,#0a6c8a)!important;color:#eafdff!important}
+#playerScreen[data-player-theme="ocean"] .player-reference-controls #fullPlay{background:#64e0e8!important}
+#playerScreen[data-player-theme="ocean"] #fullPlay::before{border-left-color:#032a36!important}
+#playerScreen[data-player-theme="ocean"].is-playing #fullPlay::before{background:linear-gradient(to right,#032a36 0 6px,transparent 6px 11px,#032a36 11px 17px)!important}
+#playerScreen[data-player-theme="cassette2"]{--player-bg:#111;--player-copy:#f6ecd6;--player-secondary:#b9ad94;--player-accent:#e0552f;--player-accent-soft:#e0552f2b;--player-panel:#e0552f26;--player-panel-border:#e0552f40;--text:#f6ecd6;--track:#e0552f45;background:linear-gradient(#2b2b33,#18181e)!important;color:#f6ecd6!important}
+#playerScreen[data-player-theme="cassette2"] .player-art::before,#playerScreen[data-player-theme="cassette2"] .player-art::after{content:none!important}
+#playerScreen[data-player-theme="cassette2"] .player-deck .player-art{width:82%;height:82%;font-size:72px!important;filter:none!important;animation:none!important;width:80%!important;height:36%!important;margin-top:-8%!important;aspect-ratio:auto!important;border-radius:10px!important;border:3px solid #2b2b33!important;background:#e0552f!important;color:#f6ecd6!important}
+#playerScreen[data-player-theme="cassette2"] .player-deck{background:linear-gradient(#e6d6b4,#c9b48c);height:auto;aspect-ratio:1.4;border-radius:18px;box-shadow:0 18px 36px #0009}
+#playerScreen[data-player-theme="cassette2"] .player-reference-controls #fullPlay{background:#e0552f!important}
+#playerScreen[data-player-theme="cassette2"] #fullPlay::before{border-left-color:#fff6e6!important}
+#playerScreen[data-player-theme="cassette2"].is-playing #fullPlay::before{background:linear-gradient(to right,#fff6e6 0 6px,transparent 6px 11px,#fff6e6 11px 17px)!important}
+#playerScreen[data-player-theme="sakura"]{--player-bg:#fff1f5;--player-copy:#4a1e30;--player-secondary:#94596e;--player-accent:#d6457a;--player-accent-soft:#d6457a2b;--player-panel:#d6457a26;--player-panel-border:#d6457a40;--text:#4a1e30;--track:#d6457a45;background:linear-gradient(160deg,#fff1f5,#ffd3e0)!important;color:#4a1e30!important}
+#playerScreen[data-player-theme="sakura"] .player-art::before,#playerScreen[data-player-theme="sakura"] .player-art::after{content:none!important}
+#playerScreen[data-player-theme="sakura"] .player-deck .player-art{width:82%;height:82%;font-size:72px!important;filter:none!important;animation:none!important;border-radius:46% 54% 50% 50%/52% 46% 54% 48%!important;border:8px solid #fff!important;background:linear-gradient(135deg,#ffb3c9,#e0628f)!important;color:#fff!important;box-shadow:0 18px 40px #d6457a55!important}
+#playerScreen[data-player-theme="sakura"] .player-reference-controls #fullPlay{background:#d6457a!important}
+#playerScreen[data-player-theme="sakura"] #fullPlay::before{border-left-color:#ffffff!important}
+#playerScreen[data-player-theme="sakura"].is-playing #fullPlay::before{background:linear-gradient(to right,#ffffff 0 6px,transparent 6px 11px,#ffffff 11px 17px)!important}
+#playerScreen[data-player-theme="gold"]{--player-bg:#111;--player-copy:#fbf0d0;--player-secondary:#b7a576;--player-accent:#e9c46a;--player-accent-soft:#e9c46a2b;--player-panel:#e9c46a26;--player-panel-border:#e9c46a40;--text:#fbf0d0;--track:#e9c46a45;background:radial-gradient(120% 80% at 50% 10%,#2a2210,#0b0906 70%)!important;color:#fbf0d0!important}
+#playerScreen[data-player-theme="gold"] .player-art::before,#playerScreen[data-player-theme="gold"] .player-art::after{content:none!important}
+#playerScreen[data-player-theme="gold"] .player-deck .player-art{width:82%;height:82%;font-size:72px!important;filter:none!important;animation:none!important;border-radius:50% 50% 16px 16px!important;border:3px solid #e9c46a!important;background:linear-gradient(#2c2412,#100d07)!important;color:#e9c46a!important;box-shadow:0 0 0 8px #0b0906,0 0 0 10px #e9c46a66,0 20px 44px #e9c46a33!important}
+#playerScreen[data-player-theme="gold"] .player-reference-controls #fullPlay{background:#e9c46a!important}
+#playerScreen[data-player-theme="gold"] #fullPlay::before{border-left-color:#1d1606!important}
+#playerScreen[data-player-theme="gold"].is-playing #fullPlay::before{background:linear-gradient(to right,#1d1606 0 6px,transparent 6px 11px,#1d1606 11px 17px)!important}
+#playerScreen[data-player-theme="ocean"] .player-deck::after{content:"";position:absolute;z-index:2;left:0;right:0;bottom:0;height:30%;background:radial-gradient(circle at 50% 100%,#64e0e8aa 55%,#0000 58%) 0 100%/80px 70px repeat-x;pointer-events:none}
+#playerScreen[data-player-theme="ocean"].is-playing .player-deck::after{animation:ntWave 2.5s linear infinite}
+#playerScreen[data-player-theme="cassette2"] .player-deck::before,#playerScreen[data-player-theme="cassette2"] .player-deck::after{content:"";position:absolute;z-index:2;bottom:11%;width:19%;aspect-ratio:1;border-radius:50%;border:6px dashed #2b2b33;background:#f6ecd6}
+#playerScreen[data-player-theme="cassette2"] .player-deck::before{left:22%}
+#playerScreen[data-player-theme="cassette2"] .player-deck::after{right:22%}
+#playerScreen[data-player-theme="cassette2"].is-playing .player-deck::before,#playerScreen[data-player-theme="cassette2"].is-playing .player-deck::after{animation:nexaSpin 3s linear infinite}
+#playerScreen[data-player-theme="sakura"] .player-deck::after{content:"✿";position:absolute;z-index:2;top:2%;right:6%;font-size:46px;color:#e0628f;text-shadow:-230px 260px #ffb3c9,-250px 30px 0 #f48fb1}
+#playerScreen[data-player-theme="sakura"].is-playing .player-deck::after{animation:ntPetal 3s ease-in-out infinite alternate}
+#playerScreen[data-player-theme="sakura"] .nexa-immersive-layer{display:none!important}
+#playerScreen[data-player-theme="sakura"] .player-more-menu{background:#fff}
+@keyframes ntWave{to{background-position:80px 100%}}
+@keyframes ntPetal{to{translate:0 10px}}
+#playerScreen[data-player-theme="cassette2"] .player-deck .player-art{height:32%!important;margin-top:-22%!important;font-size:48px!important}
+#playerScreen[data-player-theme="cassette2"] .player-deck::before,#playerScreen[data-player-theme="cassette2"] .player-deck::after{bottom:8%}
