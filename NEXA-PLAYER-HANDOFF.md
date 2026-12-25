@@ -692,3 +692,14 @@ Updated `js/library-features.js` on `main`.
 - Reduced artwork size, removed excessive blank spacing, and rebuilt the bottom transport row with CSS-drawn simple controls to avoid duplicate text glyphs.
 - Kept existing player element IDs and JS click handlers; theme colors and playback logic remain unchanged.
 - Validation: JavaScript syntax and CSS brace balance to be checked after commit; Acode Preview/device verification still required.
+
+
+
+## Full audio player layout rebuild — 2026-12-26
+
+- Reviewed the actual Android screenshot and current cascade across `style.css`, `player-themes.css`, `3d-experience.css`, and the dynamically created player DOM in `js/app.js`.
+- Root cause: several historical player layout overrides were competing across stylesheets. The last-loaded 3D stylesheet set a large artwork width and a bottom-pushed seek row, while player theme rules also changed artwork sizing and control dimensions. The result was an oversized record, excessive vertical dead space, and inconsistent transport controls on the user's phone.
+- Added `css/audio-player-layout.css` as a single authoritative final layout layer and loaded it after all existing stylesheets in `index.html`.
+- The new layout uses a responsive full-height flex composition, bounded square artwork (with a preserved cassette aspect ratio), compact top actions, a two-line track title, a stable seek/time row, five evenly distributed transport controls, and compact secondary controls. It preserves existing element IDs, click handlers, theme variables/palettes, artwork treatments, and playback logic.
+- The stylesheet is scoped to `.player-screen`; no launcher icon, package ID, signing, downloader, video player, or native code was changed.
+- Validation: source review confirms the new stylesheet is loaded last and its selectors target the existing dynamically generated player IDs/classes. Browser rendering, Acode Preview, Android runtime, APK build, and device testing remain pending. Do not claim the visual issue is device-verified until the user tests the preview.
