@@ -70,3 +70,6 @@
   .nexa-download-entry { flex-direction:column; }
   .nexa-download-entry button { min-height:43px; }
 }
+
+.nexa-yt-list { display:flex; flex-direction:column; gap:8px; }
+.nexa-yt-option { min-height:44px; }
