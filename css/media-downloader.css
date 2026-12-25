@@ -103,3 +103,20 @@
   color:#173323;
   border-color:#0c6b3b25;
 }
+
+
+/* YouTube download queue and completed history */
+.nexa-yt-history-panel { margin-top:15px; padding-top:13px; border-top:1px solid #ffffff18; }
+.nexa-yt-history-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:9px; color:#dcebe1; font-size:12px; }
+.nexa-yt-history-heading span { color:#819889; font-size:9px; letter-spacing:.5px; text-transform:uppercase; }
+.nexa-yt-history-list { display:flex; flex-direction:column; gap:7px; }
+.nexa-yt-history-empty { margin:0; color:#819889; font-size:11px; }
+.nexa-yt-history-item { display:flex; align-items:center; gap:9px; padding:9px 10px; border:1px solid #ffffff12; border-radius:12px; background:#ffffff08; }
+.nexa-yt-history-info { min-width:0; flex:1; }
+.nexa-yt-history-info strong,.nexa-yt-history-info small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nexa-yt-history-info strong { color:#eaf5ed; font-size:11px; }
+.nexa-yt-history-info small { margin-top:3px; color:#92a99a; font-size:10px; }
+.nexa-yt-open { border:0; border-radius:9px; padding:7px 11px; background:#19d47b; color:#062012; font-size:10px; font-weight:800; }
+:root[data-theme="light"] .nexa-yt-history-heading,:root[data-theme="light"] .nexa-yt-history-info strong { color:#173323; }
+:root[data-theme="light"] .nexa-yt-history-item { background:#fff; border-color:#0c6b3b20; }
+:root[data-theme="light"] .nexa-yt-history-info small,:root[data-theme="light"] .nexa-yt-history-empty { color:#587363; }
