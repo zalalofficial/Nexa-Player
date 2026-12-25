@@ -599,3 +599,15 @@ Updated `js/library-features.js` on `main`.
 - Downloader now accepts valid HTTP/HTTPS URLs even when the media file URL has no recognizable filename extension. Android DownloadManager receives an octet-stream fallback for extensionless URLs and can use server response headers. YouTube hosts remain explicitly rejected; this does not extract webpage, HLS/DASH, or protected streams.
 - Static JS syntax and targeted source checks completed. Native Android compilation and on-device behavior remain unverified; build is not started.
 - Package ID, signing setup, launcher icon assets and workflow icon blocks unchanged.
+
+
+## YouTube Downloader reliability fixes (2026-12-26)
+
+- `native/YtDownloadPlugin.java`: yt-dlp initialization is separated from the one-time binary update. The updater runs on a single daemon thread; format inspection/download waits up to 20 seconds and refuses to use the binary while it is still being replaced. Concurrent calls wait on the same update rather than starting duplicate updater threads. If the update fails, the bundled version is used after the updater exits.
+- Fixed format-size estimation using two passes: audio-only size is collected before video estimates; combined audio/video formats are not charged an extra audio size; video-only formats add the separate audio estimate once.
+- Download now requests no info JSON, thumbnails, descriptions or subtitles, filters incomplete .part/.ytdl files, and saves only completed media outputs.
+- Notification now reports percentage and ETA from yt-dlp progress callbacks; UI status also receives live percentage updates.
+- Replaced `java.nio.file.Files.copy` with stream copying for Android API 24/25 compatibility.
+- `js/yt-download.js` displays the live percentage in the Home downloader status while the system notification shows percentage/ETA.
+- Commits: `63104f6`, `0b4eea2`, `93b3b38`, `3123a94`.
+- Static Java structure/import/feature checks and JavaScript syntax check passed. No Gradle build, APK build, or real-device download test has been run. Package ID, launcher icon assets/workflow sections, signing configuration, and audio player files were not changed.
