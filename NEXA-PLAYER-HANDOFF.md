@@ -638,3 +638,21 @@ Updated `js/library-features.js` on `main`.
 - Android 10+ completed files expose their MediaStore content URI; an Open action invokes Android ACTION_VIEW with the matching media MIME type so the user can choose a compatible player.
 - On Android versions below 10, the existing app-specific Downloads save path remains; direct in-app Open is not yet offered for those legacy files.
 - Source-only update. Verify multiple queued downloads execute in order, progress updates the correct row, app restart restores history, and Open launches a compatible player. Native compilation, APK build and device testing are still required. Package ID, signing, launcher icon assets/workflow and unrelated player features remain unchanged.
+
+
+## Premium 3D UI refresh (2026-12-26)
+
+### Files changed
+- `css/3d-experience.css` — added a UI-only premium 3D visual layer for the app shell, home cards, library, media rows, mini-player, bottom navigation, Settings sections, update card, developer profile, and light/dark theme surfaces.
+- `index.html` — loads the new stylesheet after the existing stylesheets so it acts as a final visual layer.
+
+### Design intent
+- Subtle layered gradients, raised surfaces, soft shadows, glass-like navigation, restrained depth and touch feedback.
+- Settings remain grouped by Playback, Appearance, Library & Storage, and App; existing update/version and developer information are visually elevated.
+- Light and dark theme styling is included. Existing application behavior and native/plugin code were not changed.
+
+### Validation / status
+- Confirmed the stylesheet is linked after the existing CSS files.
+- CSS brace balance: passed.
+- This is source-level verification only. No browser preview, native compilation, APK build, or Android device test has been performed yet.
+- Protected launcher icon assets and icon workflow were not changed.
