@@ -7,7 +7,13 @@
     if (el) el.textContent = text;
   };
 
-  Yt?.addListener?.("ytDownloadState", state => setStatus(state.message));
+  Yt?.addListener?.("ytDownloadState", state => {
+    if (state?.message) setStatus(state.message);
+    if (Number.isFinite(state?.progress)) {
+      const dialogStatus = document.querySelector("#nexaDownloadDialog .nexa-download-dialog-status");
+      if (dialogStatus) dialogStatus.textContent = "ডাউনলোড হচ্ছে… " + Math.max(0, Math.min(100, Math.round(state.progress))) + "%";
+    }
+  });
 
   window.NexaYtDownload = async url => {
     document.getElementById("nexaDownloadDialog")?.remove();
@@ -49,9 +55,12 @@
         button.textContent = label + "  •  " + mb(size);
         button.onclick = async () => {
           overlay.remove();
-          setStatus("ডাউনলোড শুরু হয়েছে — অ্যাপটি চালু রাখুন।");
-          try { await Yt.download({ url, height }); }
-          catch (error) { setStatus(error?.message || "ডাউনলোড শুরু করা যায়নি"); }
+          setStatus("ডাউনলোড শুরু হচ্ছে… নোটিফিকেশন বারে অগ্রগতি দেখা যাবে।");
+          try {
+            await Yt.download({ url, height });
+          } catch (error) {
+            setStatus(error?.message || "ডাউনলোড শুরু করা যায়নি");
+          }
         };
         list.appendChild(button);
       };
