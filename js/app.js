@@ -2295,7 +2295,11 @@ function createPlayer() {
     <div class="player-top">
       <button id="closePlayer" aria-label="Close">⌄</button>
       <span>NOW PLAYING</span>
-      <button id="queueBtn" aria-label="Queue">☷</button>
+      <span class="player-top-spacer" aria-hidden="true"></span>
+    </div>
+    <div class="player-extra player-toolbar-actions">
+      <button id="fullFav" aria-label="Favorite" title="Favorite">♡</button>
+      <button id="shuffleBtn" aria-label="Shuffle" title="Shuffle">⤨</button>
     </div>
     <div class="player-art">♫</div>
     <div class="player-track">
@@ -2312,15 +2316,12 @@ function createPlayer() {
         <span id="duration">0:00</span>
       </div>
     </div>
-    <div class="player-controls">
-      <button id="fullPrev" aria-label="Previous">|◀</button>
-      <button id="fullPlay" class="big-play" aria-label="Play">▶</button>
-      <button id="fullNext" aria-label="Next">▶|</button>
-    </div>
-    <div class="player-extra">
-      <button id="fullFav" aria-label="Favorite">♡</button>
-      <button id="shuffleBtn" aria-label="Shuffle">⤨</button>
-      <button id="repeatBtn" aria-label="Repeat">↻</button>
+    <div class="player-controls player-reference-controls">
+      <button id="repeatBtn" aria-label="Repeat" title="Repeat">↻</button>
+      <button id="fullPrev" aria-label="Previous" title="Previous">|◀</button>
+      <button id="fullPlay" class="big-play" aria-label="Play or pause" title="Play or pause">▶</button>
+      <button id="fullNext" aria-label="Next" title="Next">▶|</button>
+      <button id="queueBtn" aria-label="Queue" title="Playing queue">☷</button>
     </div>
   `;
 
