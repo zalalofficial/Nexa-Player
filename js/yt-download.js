@@ -31,9 +31,15 @@
 
     const status = overlay.querySelector(".nexa-download-dialog-status");
     const list = overlay.querySelector(".nexa-yt-list");
+    let stage = status.textContent;
+    let seconds = 0;
+    const clock = setInterval(() => { status.textContent = stage + " (" + (++seconds) + "s)"; }, 1000);
+    let listener;
     try {
       if (!Yt) throw new Error("Android অ্যাপ প্রয়োজন");
+      listener = await Yt.addListener("ytStage", data => { stage = data.message; });
       const info = await Yt.getFormats({ url });
+      clearInterval(clock);
       overlay.querySelector(".nexa-yt-title").textContent = info.title || "YouTube ভিডিও";
       status.textContent = "একটি অপশন বাছুন";
       const add = (label, size, height) => {
@@ -52,7 +58,11 @@
       info.formats.forEach(f => add(f.height + "p ভিডিও", f.size, f.height));
       add("শুধু অডিও", info.audioSize, 0);
     } catch (error) {
+      clearInterval(clock);
       status.textContent = error?.message || "তথ্য পাওয়া যায়নি";
+    } finally {
+      clearInterval(clock);
+      listener?.remove();
     }
   };
 })();
