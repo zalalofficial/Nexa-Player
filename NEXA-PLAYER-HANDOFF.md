@@ -676,3 +676,11 @@ Updated `js/library-features.js` on `main`.
 - Corrected the generated `android { }` configuration in `.github/workflows/build-android.yml` by removing the redundant `ndk { abiFilters ... }` line. The ABI split block remains authoritative for `arm64-v8a` and `armeabi-v7a`; FFmpeg and yt-dlp dependencies remain unchanged.
 - Signing, two-APK count verification, artifact upload and release steps remain in place.
 - Validation: inspected the failed run log and committed the targeted configuration fix. A new Actions build is still required to validate Gradle output and actual APKs.
+
+
+## Audio player reference-layout refresh — 2026-12-26
+- Reworked the full audio player structure to follow the user's supplied reference: compact top row, large square artwork, left-aligned title/artist, slim timeline and five-button transport row (Repeat, Previous, Play/Pause, Next, Queue).
+- Favorite, Shuffle and dynamically injected audio tools remain in the upper action strip; existing IDs and click handlers are retained.
+- Added refined, restrained icon/button styling while continuing to use the existing selected theme variables; no theme palettes or playback logic were changed.
+- Files changed: `js/app.js`, `css/style.css`, `index.html`, and this handoff.
+- Source-level validation is required; Acode Preview, Android runtime and APK build are pending. Do not claim visual/device testing until performed.
