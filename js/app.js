@@ -2294,19 +2294,22 @@ function createPlayer() {
   screen.innerHTML = `
     <div class="player-top player-reference-top">
       <button id="closePlayer" aria-label="Close">⌄</button>
-      <span>NOW PLAYING</span>
-      <div class="player-toolbar-actions">
-        <button id="fullFav" aria-label="Favorite" title="Favorite">♡</button>
-        <button id="shuffleBtn" aria-label="Shuffle" title="Shuffle">⤨</button>
-      </div>
+      <span></span>
+      <div class="player-toolbar-actions"></div>
     </div>
-    <div class="player-art">♫</div>
+    <div class="player-deck">
+      <div class="player-art">♫</div>
+    </div>
     <div class="player-track">
       <h2 id="fullTitle">Nothing Playing</h2>
-      <p>Nexa Player</p>
+      <div class="player-meta">
+        <p>Nexa Player</p>
+        <button id="fullFav" aria-label="Favorite" title="Favorite">☆</button>
+      </div>
     </div>
-    <div class="player-visualizer" aria-hidden="true">
-      <i></i><i></i><i></i><i></i><i></i>
+    <div class="player-lyrics">
+      <span id="lyricsText">No lyrics</span>
+      <button id="lyricsBtn" type="button">Add</button>
     </div>
     <div class="seek-wrap">
       <input id="seekBar" type="range" min="0" max="1000" value="0">
@@ -2321,6 +2324,9 @@ function createPlayer() {
       <button id="fullPlay" class="big-play" aria-label="Play or pause" title="Play or pause">▶</button>
       <button id="fullNext" aria-label="Next" title="Next"></button>
       <button id="queueBtn" aria-label="Queue" title="Playing queue"></button>
+    </div>
+    <div class="player-extra">
+      <button id="shuffleBtn" aria-label="Shuffle" title="Shuffle">⤨<small>Shuffle</small></button>
     </div>
   `;
 
@@ -2384,8 +2390,52 @@ function createPlayer() {
   };
 
   $("queueBtn").onclick = openQueue;
+  $("lyricsBtn").onclick = editLyrics;
 
   return screen;
+}
+
+/* Lyrics: saved on this phone, one entry per song. */
+const LYRICS_KEY = "nexaLyrics";
+
+function readLyrics() {
+  try { return JSON.parse(localStorage.getItem(LYRICS_KEY)) || {}; }
+  catch (_) { return {}; }
+}
+
+function syncLyrics(item, force = false) {
+  const box = $("lyricsText");
+  if (!box) return;
+  const key = item ? favoriteKey(item) : "";
+  if (!force && box.dataset.key === key) return;
+  box.dataset.key = key;
+  const text = key ? readLyrics()[key] : "";
+  box.textContent = text || "No lyrics";
+  box.scrollTop = 0;
+  $("lyricsBtn").textContent = text ? "Edit" : "Add";
+}
+
+function editLyrics() {
+  const item = getCurrentItem();
+  if (!item || !playerScreen || $("lyricsEditor")) return;
+  const key = favoriteKey(item);
+  const panel = document.createElement("div");
+  panel.id = "lyricsEditor";
+  panel.innerHTML = '<textarea aria-label="Lyrics" placeholder="এখানে লিরিক্স লিখুন বা পেস্ট করুন"></textarea>' +
+    '<div><button type="button" data-cancel>বাতিল</button><button type="button" data-save>সেভ করুন</button></div>';
+  const area = panel.querySelector("textarea");
+  area.value = readLyrics()[key] || "";
+  panel.querySelector("[data-cancel]").onclick = () => panel.remove();
+  panel.querySelector("[data-save]").onclick = () => {
+    const all = readLyrics();
+    if (area.value.trim()) all[key] = area.value.trim();
+    else delete all[key];
+    try { localStorage.setItem(LYRICS_KEY, JSON.stringify(all)); }
+    catch (_) { showToast("লিরিক্স সেভ করা যায়নি"); return; }
+    panel.remove();
+    syncLyrics(getCurrentItem(), true);
+  };
+  playerScreen.appendChild(panel);
 }
 
 function openPlayer() {
@@ -2501,7 +2551,7 @@ function syncPlayer(updateRows = true) {
   $("duration").textContent = formatTime(audio.duration);
 
   $("fullFav").textContent =
-    item && isFavorite(item) ? "♥" : "♡";
+    item && isFavorite(item) ? "★" : "☆";
 
   $("fullFav").classList.toggle(
     "on",
@@ -2511,8 +2561,8 @@ function syncPlayer(updateRows = true) {
   $("shuffleBtn").classList.toggle("on", shuffled);
   $("repeatBtn").classList.toggle("on", repeatMode !== "off");
 
-  $("repeatBtn").textContent =
-    repeatMode === "one" ? "↻¹" : "↻";
+  $("repeatBtn").classList.toggle("one", repeatMode === "one");
+  syncLyrics(item);
 
   if (updateRows) syncMediaRows();
 }
@@ -2813,19 +2863,24 @@ videoModal.onclick = event => {
 let videoLocked=false,videoGesture=null,videoGestureLastUpdate=0,videoGestureMoved=false,videoIgnoreClickUntil=0;
 function updateVideoControls(){
  if(!video)return;
- if($("videoPlayPause"))$("videoPlayPause").textContent=video.paused?"▶":"Ⅱ";
+ $("videoPlayPause").classList.toggle("playing",!video.paused);
  if($("videoCurrentTime"))$("videoCurrentTime").textContent=formatTime(video.currentTime);
  if($("videoDuration"))$("videoDuration").textContent=formatTime(video.duration);
  if(!videoSeekDragging&&$("videoSeekBar"))$("videoSeekBar").value=video.duration?Math.round(video.currentTime/video.duration*1000):0;
  if($("videoSpeedBtn"))$("videoSpeedBtn").textContent="x"+videoSpeed;
- if($("videoOrientationBtn"))$("videoOrientationBtn").textContent=videoOrientation?"↕":"↻";
+ $("videoOrientationBtn").textContent=videoOrientation?"Portrait":"Rotate";
  if($("videoRatioBtn"))$("videoRatioBtn").textContent=videoRatios[videoRatioIndex];
- if($("videoLockBtn"))$("videoLockBtn").textContent=videoLocked?"🔒":"🔓";
+ $("videoLockBtn").classList.toggle("on",videoLocked);
+ $("videoSeekBar").style.setProperty("--p",$("videoSeekBar").value/10+"%");
 }
 function hideVideoControls(){if(!videoModal||videoModal.hidden||videoLocked)return;videoModal.classList.add("controls-hidden");clearTimeout(videoControlsTimer);}
 function showVideoControls(){if(!videoModal||videoModal.hidden||videoLocked)return;videoModal.classList.remove("controls-hidden");clearTimeout(videoControlsTimer);if(!video.paused)videoControlsTimer=setTimeout(hideVideoControls,5000);}
+let videoPeekTimer=null;
+function peekVideoLock(){videoModal.classList.add("lock-peek");clearTimeout(videoPeekTimer);videoPeekTimer=setTimeout(()=>videoModal.classList.remove("lock-peek"),2500);}
+["waiting","seeking"].forEach(n=>video.addEventListener(n,()=>videoModal.classList.add("buffering")));
+["playing","seeked","canplay","pause","emptied","error"].forEach(n=>video.addEventListener(n,()=>videoModal.classList.remove("buffering")));
 function toggleVideoControls(){if(videoLocked)return;if(videoModal.classList.contains("controls-hidden"))showVideoControls();else hideVideoControls();}
-function setVideoLocked(v){videoLocked=!!v;videoModal.classList.toggle("video-locked",videoLocked);clearTimeout(videoControlsTimer);if(!videoLocked)showVideoControls();updateVideoControls();showToast(videoLocked?"ভিডিও কন্ট্রোল লক করা হয়েছে":"ভিডিও কন্ট্রোল আনলক হয়েছে");}
+function setVideoLocked(v){videoLocked=!!v;videoModal.classList.toggle("video-locked",videoLocked);if(videoLocked)peekVideoLock();clearTimeout(videoControlsTimer);if(!videoLocked)showVideoControls();updateVideoControls();showToast(videoLocked?"ভিডিও কন্ট্রোল লক করা হয়েছে":"ভিডিও কন্ট্রোল আনলক হয়েছে");}
 async function setVideoImmersive(v){if(NativeMediaScanner?.setVideoImmersive)await NativeMediaScanner.setVideoImmersive({enabled:!!v});}
 async function changeVideoOrientation(v){if(NativeMediaScanner?.setVideoOrientation)await NativeMediaScanner.setVideoOrientation({orientation:v?"landscape":"portrait"});else if(v&&screen.orientation?.lock)await screen.orientation.lock("landscape");else if(!v&&screen.orientation?.unlock)screen.orientation.unlock();await setVideoImmersive(v);videoOrientation=!!v;updateVideoControls();}
 $("videoPrevBtn").onclick=()=>{if(!videoLocked)previousVideo();};
@@ -2837,7 +2892,7 @@ $("videoSpeedBtn").onclick=()=>{if(videoLocked)return;let i=videoSpeeds.indexOf(
 $("videoOrientationBtn").onclick=async()=>{if(videoLocked)return;try{await changeVideoOrientation(!videoOrientation);showVideoControls();}catch(e){console.warn(e);showToast("Landscape চালু করা যায়নি");}};
 $("videoRatioBtn").onclick=()=>{if(videoLocked)return;videoRatioIndex=(videoRatioIndex+1)%videoRatios.length;const c=["ratio-16-9","ratio-4-3","ratio-1-1","ratio-fill"];videoStage.classList.remove(...c);videoStage.classList.add(c[videoRatioIndex]);updateVideoControls();showVideoControls();};
 $("videoLockBtn").onclick=e=>{e.stopPropagation();setVideoLocked(!videoLocked);};
-$("videoSeekBar").addEventListener("input",e=>{if(videoLocked)return;videoSeekDragging=true;if(video.duration)$("videoCurrentTime").textContent=formatTime(video.duration*Number(e.target.value)/1000);});
+$("videoSeekBar").addEventListener("input",e=>{if(videoLocked)return;videoSeekDragging=true;e.target.style.setProperty("--p",e.target.value/10+"%");clearTimeout(videoControlsTimer);if(video.duration)$("videoCurrentTime").textContent=formatTime(video.duration*Number(e.target.value)/1000);});
 $("videoSeekBar").addEventListener("change",e=>{if(videoLocked)return;if(video.duration)video.currentTime=video.duration*Number(e.target.value)/1000;videoSeekDragging=false;updateVideoControls();showVideoControls();});
 video.addEventListener("timeupdate",updateVideoControls);video.addEventListener("loadedmetadata",updateVideoControls);
 function syncPipActionState(){if(NativeMediaScanner?.updatePictureInPictureActions)NativeMediaScanner.updatePictureInPictureActions({playing:!video.paused}).catch(e=>console.warn(e));}
@@ -2890,7 +2945,7 @@ videoStage.addEventListener("touchstart",e=>{if(videoLocked||e.target.closest("b
 videoStage.addEventListener("touchmove",e=>{if(!videoGesture||videoLocked||e.touches.length!==1)return;const t=e.touches[0],g=videoGesture;g.lastX=t.clientX;g.lastY=t.clientY;const dx=g.lastX-g.startX,dy=g.lastY-g.startY;if(!g.kind&&Math.max(Math.abs(dx),Math.abs(dy))>12){g.kind=Math.abs(dx)>Math.abs(dy)?"seek":g.side==="left"?"brightness":"volume";videoGestureMoved=true;clearTimeout(videoControlsTimer);const getter=g.kind==="brightness"?"getVideoBrightness":g.kind==="volume"?"getMediaVolume":null;if(getter&&NativeMediaScanner?.[getter])NativeMediaScanner[getter]().then(v=>{if(videoGesture===g&&typeof v.level==="number")g.startValue=v.level;}).catch(()=>{});}if(g.kind){videoGestureMoved=true;e.preventDefault();applyVideoGesture();}},{passive:false});
 videoStage.addEventListener("touchend",()=>{if(!videoGesture)return;const g=videoGesture;if(g.kind&&videoGestureMoved){videoIgnoreClickUntil=Date.now()+450;if(g.kind==="seek")showSeekFeedback(g.lastX<g.startX?"left":"right",Math.abs((video.currentTime||0)-g.startTime).toFixed(0));else showToast(g.kind==="brightness"?"স্ক্রিনের উজ্জ্বলতা পরিবর্তন হয়েছে":"ভিডিওর ভলিউম পরিবর্তন হয়েছে");const p=$("videoGestureFeedback");if(p)setTimeout(()=>p.classList.remove("visible"),650);showVideoControls();}videoGesture=null;videoGestureMoved=false;},{passive:true});
 videoStage.addEventListener("touchcancel",()=>{videoGesture=null;videoGestureMoved=false;},{passive:true});
-videoStage.addEventListener("click",e=>{if(e.target.closest("button")||e.target.closest("input"))return;if(Date.now()<videoIgnoreClickUntil||videoLocked)return;toggleVideoControls();});
+videoStage.addEventListener("click",e=>{if(e.target.closest("button")||e.target.closest("input"))return;if(Date.now()<videoIgnoreClickUntil)return;if(videoLocked){peekVideoLock();return;}toggleVideoControls();});
 
 /* =========================================
    SEARCH
