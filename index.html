@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="css/media-downloader.css">
   <link rel="stylesheet" href="css/3d-experience.css">
   <link rel="stylesheet" href="css/audio-player-layout.css">
+  <link rel="stylesheet" href="css/player-redesign.css">
+  <link rel="stylesheet" href="css/video-redesign.css">
 <script src="capacitor.js"></script>
 <script src="js/app.js" defer></script>
 <script src="js/advanced-equalizer.js" defer></script>
@@ -220,7 +222,10 @@
 
   <div class="video-top-bar">
     <button class="close-video" id="closeVideoBtn">✕</button>
-    <span class="video-app-title" id="videoAppTitle">NEXA PLAYER</span>
+    <div class="video-heading">
+      <div class="video-title" id="videoTitle">Now Playing</div>
+      <span class="video-app-title" id="videoAppTitle">Nexa Player</span>
+    </div>
     <div class="video-window-actions">
       <button class="video-window-btn" id="videoPipBtn" aria-label="Floating window" title="Floating window">▣</button>
       <button class="video-window-btn video-lock-btn" id="videoLockBtn" aria-label="Lock controls" title="Lock controls">🔓</button>
@@ -246,37 +251,30 @@
   </div>
 </div>
     
+    <div class="video-spinner" aria-hidden="true"></div>
+
     <div class="video-controls" id="videoControls">
 
-      <div class="video-title" id="videoTitle">
-        Now Playing
+      <div class="video-control-buttons video-transport-controls">
+        <button id="videoPrevBtn" aria-label="Previous video" title="Previous video"></button>
+        <button id="videoBackward" aria-label="Back 10 seconds" title="Back 10 seconds">10</button>
+        <button id="videoPlayPause" class="video-main-play" aria-label="Play or pause"></button>
+        <button id="videoForward" aria-label="Forward 10 seconds" title="Forward 10 seconds">10</button>
+        <button id="videoNextBtn" aria-label="Next video" title="Next video"></button>
       </div>
 
-<div class="video-control-buttons video-transport-controls">
-  <button id="videoPrevBtn" aria-label="Previous video" title="Previous video">|◀</button>
-  <button id="videoBackward" aria-label="Back 10 seconds" title="Back 10 seconds">−10</button>
-  <button id="videoPlayPause" class="video-main-play" aria-label="Play or pause">▶</button>
-  <button id="videoForward" aria-label="Forward 10 seconds" title="Forward 10 seconds">+10</button>
-  <button id="videoNextBtn" aria-label="Next video" title="Next video">▶|</button>
-</div>
-<div class="video-control-buttons video-options-controls">
-  <button id="videoSpeedBtn" aria-label="Playback speed">x1</button>
-  <button id="videoOrientationBtn" aria-label="Screen orientation">↻</button>
-  <button id="videoRatioBtn" aria-label="Screen ratio">16:9</button>
-</div>
-
-      <input
-        type="range"
-        id="videoSeekBar"
-        min="0"
-        max="1000"
-        value="0">
-
-      <div class="video-time-row">
-        <span id="videoCurrentTime">0:00</span>
-        <span id="videoDuration">0:00</span>
+      <div class="video-bottom">
+        <div class="video-time-row">
+          <span id="videoCurrentTime">0:00</span>
+          <input type="range" id="videoSeekBar" min="0" max="1000" value="0" aria-label="Seek">
+          <span id="videoDuration">0:00</span>
+        </div>
+        <div class="video-control-buttons video-options-controls">
+          <button id="videoSpeedBtn" aria-label="Playback speed">x1</button>
+          <button id="videoRatioBtn" aria-label="Screen ratio">16:9</button>
+          <button id="videoOrientationBtn" aria-label="Screen orientation"></button>
+        </div>
       </div>
-
     </div>
   </div>
 </div>
