@@ -2292,14 +2292,13 @@ function createPlayer() {
   screen.className = "player-screen";
 
   screen.innerHTML = `
-    <div class="player-top">
+    <div class="player-top player-reference-top">
       <button id="closePlayer" aria-label="Close">⌄</button>
       <span>NOW PLAYING</span>
-      <span class="player-top-spacer" aria-hidden="true"></span>
-    </div>
-    <div class="player-extra player-toolbar-actions">
-      <button id="fullFav" aria-label="Favorite" title="Favorite">♡</button>
-      <button id="shuffleBtn" aria-label="Shuffle" title="Shuffle">⤨</button>
+      <div class="player-toolbar-actions">
+        <button id="fullFav" aria-label="Favorite" title="Favorite">♡</button>
+        <button id="shuffleBtn" aria-label="Shuffle" title="Shuffle">⤨</button>
+      </div>
     </div>
     <div class="player-art">♫</div>
     <div class="player-track">
@@ -2317,11 +2316,11 @@ function createPlayer() {
       </div>
     </div>
     <div class="player-controls player-reference-controls">
-      <button id="repeatBtn" aria-label="Repeat" title="Repeat">↻</button>
-      <button id="fullPrev" aria-label="Previous" title="Previous">|◀</button>
+      <button id="repeatBtn" aria-label="Repeat" title="Repeat"></button>
+      <button id="fullPrev" aria-label="Previous" title="Previous"></button>
       <button id="fullPlay" class="big-play" aria-label="Play or pause" title="Play or pause">▶</button>
-      <button id="fullNext" aria-label="Next" title="Next">▶|</button>
-      <button id="queueBtn" aria-label="Queue" title="Playing queue">☷</button>
+      <button id="fullNext" aria-label="Next" title="Next"></button>
+      <button id="queueBtn" aria-label="Queue" title="Playing queue"></button>
     </div>
   `;
 
