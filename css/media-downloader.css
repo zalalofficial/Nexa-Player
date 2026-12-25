@@ -89,3 +89,17 @@
   color: var(--text-primary, inherit) !important;
   font-weight: 800;
 }
+
+
+/* Audio format choices */
+.nexa-yt-list .nexa-yt-audio-option { text-align:left; }
+.nexa-yt-list .nexa-yt-option:not(.nexa-yt-audio-option) {
+  background:rgba(255,255,255,.07);
+  color:var(--text-primary,#eef8f1);
+  border:1px solid rgba(255,255,255,.12);
+}
+:root[data-theme="light"] .nexa-yt-list .nexa-yt-option:not(.nexa-yt-audio-option) {
+  background:#f0f6f2;
+  color:#173323;
+  border-color:#0c6b3b25;
+}
