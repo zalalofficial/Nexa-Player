@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(MediaScannerPlugin.class);
+        registerPlugin(YtDownloadPlugin.class);
         super.onCreate(savedInstanceState);
         MediaPlaybackService.markAppTaskStarted(this);
 
