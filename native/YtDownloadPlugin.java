@@ -22,8 +22,9 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.yausername.ffmpeg.FFmpeg;
 import com.yausername.youtubedl_android.YoutubeDL;
 import com.yausername.youtubedl_android.YoutubeDLRequest;
-import com.yausername.youtubedl_android.mapper.VideoFormat;
-import com.yausername.youtubedl_android.mapper.VideoInfo;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -36,6 +37,10 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @CapacitorPlugin(name = "YtDownload")
 public class YtDownloadPlugin extends Plugin {
@@ -47,13 +52,42 @@ public class YtDownloadPlugin extends Plugin {
     private synchronized void prepare() throws Exception {
         if (ready) return;
         Context app = getContext().getApplicationContext();
+        stage("ধাপ ১/৩: ডাউনলোডার চালু হচ্ছে…");
         YoutubeDL.getInstance().init(app);
         FFmpeg.getInstance().init(app);
-        try {
-            // YouTube প্রায়ই বদলায়, তাই নতুন yt-dlp নেওয়ার চেষ্টা
+        stage("ধাপ ২/৩: yt-dlp আপডেট হচ্ছে…");
+        ExecutorService updater = Executors.newSingleThreadExecutor();
+        Future<?> update = updater.submit(() -> {
             YoutubeDL.getInstance().updateYoutubeDL(app, YoutubeDL.UpdateChannel.STABLE.INSTANCE);
-        } catch (Exception ignored) { }
-        ready = true;
+            return null;
+        });
+        try {
+            update.get(60, TimeUnit.SECONDS);
+            ready = true;
+        } catch (Exception error) {
+            // আপডেট না হলেও চেষ্টা চলবে; পরেরবার আবার আপডেট হবে
+            stage("yt-dlp আপডেট করা যায়নি, পুরোনো সংস্করণ দিয়ে চেষ্টা চলছে…");
+        } finally {
+            updater.shutdown();
+        }
+    }
+
+    private void stage(String message) {
+        JSObject data = new JSObject();
+        data.put("message", message);
+        notifyListeners("ytStage", data);
+    }
+
+    private static String shortError(Throwable error) {
+        String text = String.valueOf(error.getMessage() == null ? error.toString() : error.getMessage());
+        return text.length() > 400 ? text.substring(text.length() - 400) : text;
+    }
+
+    private static void addNetworkOptions(YoutubeDLRequest request) {
+        request.addOption("--no-playlist");
+        request.addOption("--force-ipv4");
+        request.addOption("--socket-timeout", "15");
+        request.addOption("--retries", "2");
     }
 
     private boolean isAllowed(String url) {
@@ -65,30 +99,37 @@ public class YtDownloadPlugin extends Plugin {
         return host.equals("youtu.be") || host.equals("youtube.com") || host.endsWith(".youtube.com");
     }
 
-    private static long sizeOf(VideoFormat f) {
-        return f.getFileSize() > 0 ? f.getFileSize() : f.getFileSizeApproximate();
-    }
-
     @PluginMethod
     public void getFormats(PluginCall call) {
         String url = call.getString("url");
         if (!isAllowed(url)) { call.reject("সঠিক YouTube লিংক দিন"); return; }
         infoQueue.execute(() -> {
+            ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
+            AtomicBoolean timedOut = new AtomicBoolean(false);
             try {
                 prepare();
+                stage("ধাপ ৩/৩: ভিডিওর তথ্য আনা হচ্ছে…");
                 YoutubeDLRequest request = new YoutubeDLRequest(url);
-                request.addOption("--no-playlist");
-                VideoInfo info = YoutubeDL.getInstance().getInfo(request);
+                addNetworkOptions(request);
+                request.addOption("-J");
+                String processId = "nexa-info-" + System.currentTimeMillis();
+                timer.schedule(() -> {
+                    timedOut.set(true);
+                    YoutubeDL.getInstance().destroyProcessById(processId);
+                }, 90, TimeUnit.SECONDS);
+                JSONObject info = new JSONObject(YoutubeDL.getInstance().execute(request, processId).getOut());
 
                 long audioSize = 0;
                 Map<Integer, Long> sizes = new TreeMap<>(Collections.reverseOrder());
-                if (info.getFormats() != null) {
-                    for (VideoFormat f : info.getFormats()) {
-                        boolean video = f.getVcodec() != null && !"none".equals(f.getVcodec()) && f.getHeight() >= 144;
-                        boolean audioOnly = !video && f.getAcodec() != null && !"none".equals(f.getAcodec());
-                        if (audioOnly) audioSize = Math.max(audioSize, sizeOf(f));
-                        if (video) sizes.merge(f.getHeight(), sizeOf(f), Math::max);
-                    }
+                JSONArray formats = info.optJSONArray("formats");
+                for (int i = 0; formats != null && i < formats.length(); i++) {
+                    JSONObject f = formats.getJSONObject(i);
+                    long size = f.optLong("filesize", 0);
+                    if (size <= 0) size = f.optLong("filesize_approx", 0);
+                    int height = f.optInt("height", 0);
+                    boolean video = !"none".equals(f.optString("vcodec", "none")) && height >= 144;
+                    if (!video && !"none".equals(f.optString("acodec", "none"))) audioSize = Math.max(audioSize, size);
+                    if (video) sizes.merge(height, size, Math::max);
                 }
 
                 JSArray list = new JSArray();
@@ -99,12 +140,16 @@ public class YtDownloadPlugin extends Plugin {
                     list.put(item);
                 }
                 JSObject result = new JSObject();
-                result.put("title", info.getTitle());
+                result.put("title", info.optString("title", "YouTube ভিডিও"));
                 result.put("formats", list);
                 result.put("audioSize", audioSize);
                 call.resolve(result);
-            } catch (Exception error) {
-                call.reject("ভিডিওর তথ্য পাওয়া যায়নি: " + error.getMessage());
+            } catch (Throwable error) {
+                call.reject(timedOut.get()
+                    ? "৯০ সেকেন্ডেও YouTube থেকে সাড়া পাওয়া যায়নি"
+                    : "ভিডিওর তথ্য পাওয়া যায়নি: " + shortError(error));
+            } finally {
+                timer.shutdownNow();
             }
         });
     }
@@ -124,7 +169,7 @@ public class YtDownloadPlugin extends Plugin {
                 prepare();
                 work.mkdirs();
                 YoutubeDLRequest request = new YoutubeDLRequest(url);
-                request.addOption("--no-playlist");
+                addNetworkOptions(request);
                 request.addOption("--no-mtime");
                 request.addOption("-o", work.getAbsolutePath() + "/%(title).80B.%(ext)s");
                 if (height > 0) {
@@ -141,9 +186,9 @@ public class YtDownloadPlugin extends Plugin {
                 for (File file : files) save(file, height == 0);
                 notifyUser(id, "ডাউনলোড সম্পন্ন: " + files[0].getName(), false);
                 emit(true, "ডাউনলোড সম্পন্ন হয়েছে");
-            } catch (Exception error) {
+            } catch (Throwable error) {
                 notifyUser(id, "ডাউনলোড ব্যর্থ হয়েছে", false);
-                emit(false, "ডাউনলোড ব্যর্থ: " + error.getMessage());
+                emit(false, "ডাউনলোড ব্যর্থ: " + shortError(error));
             } finally {
                 File[] left = work.listFiles();
                 if (left != null) for (File file : left) file.delete();
