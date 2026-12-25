@@ -684,3 +684,11 @@ Updated `js/library-features.js` on `main`.
 - Added refined, restrained icon/button styling while continuing to use the existing selected theme variables; no theme palettes or playback logic were changed.
 - Files changed: `js/app.js`, `css/3d-experience.css`, and this handoff. The existing stylesheet load order already places `3d-experience.css` last, so no HTML or base stylesheet change was needed.
 - Source-level validation is required; Acode Preview, Android runtime and APK build are pending. Do not claim visual/device testing until performed.
+
+
+## Audio player layout correction — 2026-12-26
+- Follow-up repair after user reported the first reference-layout pass looked worse in Acode Preview.
+- Moved Favorite and Shuffle into the top bar's explicit right-hand action slot instead of absolutely positioning them over the screen.
+- Reduced artwork size, removed excessive blank spacing, and rebuilt the bottom transport row with CSS-drawn simple controls to avoid duplicate text glyphs.
+- Kept existing player element IDs and JS click handlers; theme colors and playback logic remain unchanged.
+- Validation: JavaScript syntax and CSS brace balance to be checked after commit; Acode Preview/device verification still required.
