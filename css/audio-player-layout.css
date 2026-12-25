@@ -1,0 +1,324 @@
+/* Nexa Player — final responsive full-screen audio layout.
+   Loaded after all theme and 3D styles so there is one authoritative layout. */
+.player-screen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 150 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: stretch !important;
+  gap: clamp(7px, 1.2vh, 13px) !important;
+  width: 100% !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  padding: calc(env(safe-area-inset-top) + 9px) clamp(20px, 6vw, 30px) calc(env(safe-area-inset-bottom) + 12px) !important;
+  box-sizing: border-box !important;
+}
+
+/* Compact header: back, centered label, favorite and shuffle. */
+.player-screen .player-top.player-reference-top {
+  position: relative !important;
+  z-index: 6 !important;
+  display: grid !important;
+  grid-template-columns: 40px minmax(0, 1fr) 80px !important;
+  align-items: center !important;
+  flex: 0 0 42px !important;
+  width: 100% !important;
+  min-height: 42px !important;
+  margin: 0 !important;
+  gap: 8px !important;
+}
+.player-screen .player-reference-top > #closePlayer {
+  position: static !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 40px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: transparent !important;
+  font-size: 0 !important;
+}
+.player-screen #closePlayer::before {
+  content: "" !important;
+  width: 13px !important;
+  height: 13px !important;
+  border-left: 2px solid var(--player-copy, var(--text)) !important;
+  border-bottom: 2px solid var(--player-copy, var(--text)) !important;
+  transform: rotate(-45deg) translateY(-3px) !important;
+}
+.player-screen .player-reference-top > span {
+  display: block !important;
+  min-width: 0 !important;
+  text-align: center !important;
+  color: var(--player-secondary, var(--muted)) !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 2px !important;
+  white-space: nowrap !important;
+}
+.player-screen .player-reference-top .player-toolbar-actions {
+  position: static !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  width: 80px !important;
+  max-width: none !important;
+  gap: 4px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+.player-screen .player-toolbar-actions button {
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  height: 38px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--player-secondary, var(--muted)) !important;
+  font-size: 21px !important;
+}
+.player-screen .player-toolbar-actions #fullFav.on {
+  color: #ff7898 !important;
+}
+
+/* Artwork stays square and scales to both the available width and height. */
+.player-screen > .player-art {
+  position: relative !important;
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 1 auto !important;
+  width: min(66vw, 31vh, 310px) !important;
+  height: min(66vw, 31vh, 310px) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: calc(100vw - 64px) !important;
+  max-height: min(31vh, 310px) !important;
+  aspect-ratio: 1 / 1 !important;
+  margin: 0 auto !important;
+  overflow: hidden !important;
+}
+.player-screen[data-player-theme="cassette"] > .player-art {
+  width: min(76vw, 310px) !important;
+  height: auto !important;
+  max-height: 25vh !important;
+  aspect-ratio: 1.55 / 1 !important;
+  flex: 0 1 auto !important;
+}
+.player-screen > .player-art.has-artwork img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+}
+
+/* Track title and artist remain directly below the artwork. */
+.player-screen .player-track {
+  position: relative !important;
+  z-index: 1 !important;
+  display: block !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 2px !important;
+  text-align: left !important;
+}
+.player-screen .player-track h2 {
+  display: -webkit-box !important;
+  overflow: hidden !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+  padding: 0 !important;
+  color: var(--player-copy, var(--text)) !important;
+  font-size: clamp(18px, 5vw, 23px) !important;
+  line-height: 1.3 !important;
+  font-weight: 700 !important;
+  overflow-wrap: anywhere !important;
+}
+.player-screen .player-track p {
+  margin: 5px 0 0 !important;
+  color: var(--player-secondary, var(--muted)) !important;
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+}
+.player-screen .player-visualizer {
+  display: none !important;
+}
+
+/* Timeline is kept above the transport controls, never pushed off-screen. */
+.player-screen .seek-wrap {
+  position: relative !important;
+  z-index: 1 !important;
+  display: block !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 1px !important;
+}
+.player-screen .seek-wrap input {
+  display: block !important;
+  width: 100% !important;
+  height: 5px !important;
+  margin: 0 0 13px !important;
+  border: 0 !important;
+  border-radius: 99px !important;
+  accent-color: var(--player-accent, var(--green)) !important;
+  touch-action: pan-x !important;
+}
+.player-screen .time-row {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  width: 100% !important;
+  color: var(--player-secondary, var(--muted)) !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+}
+
+/* Five evenly spaced controls; only Play/Pause receives a filled surface. */
+.player-screen .player-controls.player-reference-controls {
+  position: relative !important;
+  z-index: 2 !important;
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  align-items: center !important;
+  justify-items: center !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  gap: 2px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.player-screen .player-reference-controls button {
+  position: relative !important;
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 auto !important;
+  width: clamp(42px, 12vw, 54px) !important;
+  height: clamp(42px, 12vw, 54px) !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--player-copy, var(--text)) !important;
+  font-size: 0 !important;
+  line-height: 1 !important;
+}
+.player-screen .player-reference-controls button::before {
+  display: block !important;
+  color: currentColor !important;
+  font-family: Arial, sans-serif !important;
+  font-size: 25px !important;
+  font-weight: 400 !important;
+  line-height: 1 !important;
+}
+.player-screen #repeatBtn::before { content: "↻" !important; font-size: 29px !important; }
+.player-screen #fullPrev::before { content: "◀" !important; font-size: 22px !important; }
+.player-screen #fullPrev::after {
+  content: "" !important;
+  position: absolute !important;
+  width: 2px !important;
+  height: 20px !important;
+  background: currentColor !important;
+  transform: translateX(-12px) !important;
+}
+.player-screen #fullNext::before { content: "▶" !important; font-size: 22px !important; }
+.player-screen #fullNext::after {
+  content: "" !important;
+  position: absolute !important;
+  width: 2px !important;
+  height: 20px !important;
+  background: currentColor !important;
+  transform: translateX(12px) !important;
+}
+.player-screen #queueBtn::before {
+  content: "" !important;
+  width: 22px !important;
+  height: 20px !important;
+  background: repeating-linear-gradient(to bottom, currentColor 0 2px, transparent 2px 7px) !important;
+  -webkit-mask: linear-gradient(to right, transparent 0 4px, #000 4px 6px, transparent 6px 100%) !important;
+  mask: linear-gradient(to right, transparent 0 4px, #000 4px 6px, transparent 6px 100%) !important;
+}
+.player-screen #fullPlay {
+  width: clamp(70px, 19vw, 82px) !important;
+  height: clamp(70px, 19vw, 82px) !important;
+  border: 1px solid var(--player-panel-border, rgba(255,255,255,.15)) !important;
+  background: var(--player-panel, rgba(255,255,255,.10)) !important;
+  color: transparent !important;
+  box-shadow: 0 8px 22px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.08) !important;
+  backdrop-filter: blur(12px);
+}
+.player-screen #fullPlay::before {
+  content: "" !important;
+  width: 0 !important;
+  height: 0 !important;
+  border-top: 11px solid transparent !important;
+  border-bottom: 11px solid transparent !important;
+  border-left: 16px solid var(--player-copy, var(--text)) !important;
+  margin-left: 4px !important;
+}
+.player-screen.is-playing #fullPlay::before {
+  width: 17px !important;
+  height: 23px !important;
+  border: 0 !important;
+  margin: 0 !important;
+  background: linear-gradient(to right, var(--player-copy, var(--text)) 0 6px, transparent 6px 11px, var(--player-copy, var(--text)) 11px 17px) !important;
+  border-radius: 2px !important;
+}
+.player-screen .player-reference-controls button.on:not(#fullPlay) {
+  color: var(--player-accent, var(--green)) !important;
+}
+
+/* Keep secondary audio tools compact and reachable below the main controls. */
+.player-screen .player-extra {
+  position: relative !important;
+  z-index: 2 !important;
+  flex: 0 0 auto !important;
+  width: min(100%, 330px) !important;
+  max-width: 330px !important;
+  margin: 0 auto !important;
+  padding: 0 0 2px !important;
+  gap: 8px !important;
+}
+.player-screen .player-extra > button {
+  width: 42px !important;
+  height: 42px !important;
+}
+
+/* On shorter phones reduce artwork and control spacing instead of clipping. */
+@media (max-height: 740px) {
+  .player-screen { gap: 5px !important; padding-top: calc(env(safe-area-inset-top) + 5px) !important; padding-bottom: calc(env(safe-area-inset-bottom) + 7px) !important; }
+  .player-screen > .player-art {
+    width: min(58vw, 25vh, 250px) !important;
+    height: min(58vw, 25vh, 250px) !important;
+    max-height: 25vh !important;
+  }
+  .player-screen[data-player-theme="cassette"] > .player-art { height: auto !important; }
+  .player-screen .player-reference-controls { gap: 0 !important; }
+  .player-screen .player-reference-controls #fullPlay { width: 68px !important; height: 68px !important; }
+  .player-screen .player-extra { gap: 5px !important; }
+}
+@media (max-width: 360px) {
+  .player-screen { padding-left: 16px !important; padding-right: 16px !important; }
+  .player-screen .player-reference-controls button { width: 40px !important; height: 40px !important; }
+  .player-screen .player-reference-controls #fullPlay { width: 66px !important; height: 66px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player-screen .player-art { animation: none !important; }
+}
