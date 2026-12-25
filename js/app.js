@@ -96,9 +96,6 @@ function syncMiniPlayerVisibility() {
   const hasLoadedAudio = !!(audio && audio.src && getCurrentItem());
   const videoMode = !!(videoModal && !videoModal.hidden);
   const appVisible = document.visibilityState !== "hidden";
-  if (appVisible && !miniWasAppVisible && hasLoadedAudio && !videoMode) {
-    mini.dataset.dismissed = "false";
-  }
   miniWasAppVisible = appVisible;
   const visible = hasLoadedAudio && !videoMode && appVisible && mini.dataset.dismissed !== "true";
   mini.classList.toggle("is-visible", visible);
@@ -683,7 +680,6 @@ async function restorePlaybackState() {
     audio.pause();
     audio.src = url;
     audio.load();
-    $("miniPlayer").dataset.dismissed = "false";
     syncMiniPlayerVisibility();
     if (item.nativeUri && NativeMediaScanner?.setNativePlaybackSource) {
       NativeMediaScanner.setNativePlaybackSource({
@@ -1412,11 +1408,14 @@ function drawList(list, type, container) {
     const favoriteButton = document.createElement("button");
     favoriteButton.className = "fav-toggle";
     favoriteButton.textContent = isFavorite(item) ? "♥" : "♡";
+    favoriteButton.classList.toggle("on", isFavorite(item));
+    favoriteButton.setAttribute("aria-label", "Favorite");
 
     favoriteButton.onclick = event => {
       event.stopPropagation();
       toggleFavorite(item);
       favoriteButton.textContent = isFavorite(item) ? "♥" : "♡";
+      favoriteButton.classList.toggle("on", isFavorite(item));
 
       favoriteButton.animate(
         [
@@ -1603,7 +1602,7 @@ function renderSettings(root) {
           <button class="accent-dot" data-c="purple" aria-label="Purple accent" title="Purple" style="background:#ad82ff"></button>
         </div>
       </div>
-      <div class="nexa-settings-note"><span>♫</span><div><strong>Audio Player Themes</strong><small>অডিও প্লেয়ার খুলে Theme বাটন থেকে ৭টি ডিজাইনের যেকোনোটি বেছে নিন।</small></div></div>
+      <div class="nexa-settings-note"><span>♫</span><div><strong>Audio Player Themes</strong><small>অডিও প্লেয়ার খুলে Theme বাটন থেকে ১১টি ডিজাইনের যেকোনোটি বেছে নিন।</small></div></div>
     </section>
 
     <section class="nexa-settings-section">
@@ -2046,7 +2045,6 @@ async function playAudio(list, index) {
     audio.loop = repeatMode === "one";
     audio.src = url;
     audio.load();
-    $("miniPlayer").dataset.dismissed = "false";
     syncMiniPlayerVisibility();
 
     const titleElement = $("nowPlayingTitle");
@@ -2569,97 +2567,63 @@ function syncPlayer(updateRows = true) {
 
 $("miniPlayer").onclick = openPlayer;
 
-// Swipe down anywhere on the mini-player to dismiss it without stopping audio.
+// Swipe down hides only the mini-player. Audio keeps playing.
+function restoreMiniPlayer() {
+  $("miniPlayer").dataset.dismissed = "false";
+  syncMiniPlayerVisibility();
+}
+
 (() => {
   const mini = $("miniPlayer");
   if (!mini) return;
-  let startX = 0, startY = 0, tracking = false, moved = false, pointerId = null;
-  const finish = event => {
-    if (!tracking) return;
-    const dx = event.clientX - startX;
-    const dy = event.clientY - startY;
-    tracking = false;
-    if (dy > 42 && dy > Math.abs(dx) * 1.15) {
-      moved = true;
-      mini.dataset.dismissed = "true";
-      mini.classList.remove("is-visible");
-      mini.setAttribute("aria-hidden", "true");
-      mini.style.transform = "translateY(130%)";
-      setTimeout(() => { mini.style.transform = ""; }, 260);
-    }
+  let startX = 0, startY = 0, dy = 0, pointerId = null, moved = false;
+  const reset = () => {
     pointerId = null;
+    mini.classList.remove("dragging");
+    mini.style.translate = "";
+    mini.style.opacity = "";
   };
   mini.addEventListener("pointerdown", event => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    startX = event.clientX;
-    startY = event.clientY;
-    tracking = true;
-    moved = false;
+    startX = event.clientX; startY = event.clientY; dy = 0; moved = false;
     pointerId = event.pointerId;
-    try { mini.setPointerCapture(event.pointerId); } catch (_) {}
   });
   mini.addEventListener("pointermove", event => {
-    if (!tracking || (pointerId !== null && event.pointerId !== pointerId)) return;
-    const dy = event.clientY - startY;
-    const dx = event.clientX - startX;
-    if (dy > 12 && dy > Math.abs(dx)) {
+    if (event.pointerId !== pointerId) return;
+    dy = event.clientY - startY;
+    if (!moved && dy > 10 && dy > Math.abs(event.clientX - startX)) {
       moved = true;
-      mini.style.transform = `translateY(${Math.min(110, dy)}px)`;
+      mini.classList.add("dragging");
+      try { mini.setPointerCapture(pointerId); } catch (_) {}
+    }
+    if (moved) {
+      mini.style.translate = `0 ${Math.max(0, dy)}px`;
+      mini.style.opacity = String(Math.max(0.2, 1 - dy / 140));
     }
   });
-  mini.addEventListener("pointerup", finish);
-  mini.addEventListener("pointercancel", () => {
-    tracking = false;
-    pointerId = null;
-    mini.style.transform = "";
+  mini.addEventListener("pointerup", event => {
+    if (event.pointerId !== pointerId) return;
+    if (moved && dy > 40) {
+      mini.dataset.dismissed = "true";
+      syncMiniPlayerVisibility();
+    }
+    reset();
   });
-  // Android WebView touch fallback: do not depend solely on Pointer Events.
-  mini.addEventListener("touchstart", event => {
-    const touch = event.touches?.[0];
-    if (!touch) return;
-    startX = touch.clientX;
-    startY = touch.clientY;
-    tracking = true;
-    moved = false;
-  }, { passive: true });
-  mini.addEventListener("touchmove", event => {
-    if (!tracking) return;
-    const touch = event.touches?.[0];
-    if (!touch) return;
-    const dy = touch.clientY - startY;
-    const dx = touch.clientX - startX;
-    if (dy > 12 && dy > Math.abs(dx)) {
-      moved = true;
-      mini.style.transform = `translateY(${Math.min(110, dy)}px)`;
-    }
-  }, { passive: true });
-  mini.addEventListener("touchend", event => {
-    if (!tracking) return;
-    const touch = event.changedTouches?.[0];
-    tracking = false;
-    if (touch) {
-      const dy = touch.clientY - startY;
-      const dx = touch.clientX - startX;
-      if (dy > 42 && dy > Math.abs(dx) * 1.15) {
-        moved = true;
-        mini.dataset.dismissed = "true";
-        mini.classList.remove("is-visible");
-        mini.setAttribute("aria-hidden", "true");
-        mini.style.transform = "translateY(130%)";
-        setTimeout(() => { mini.style.transform = ""; }, 260);
-      } else {
-        mini.style.transform = "";
-      }
-    }
-  }, { passive: true });
+  mini.addEventListener("pointercancel", reset);
   mini.addEventListener("click", event => {
-    if (moved || mini.dataset.dismissed === "true") {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      moved = false;
-    }
+    if (!moved) return;
+    moved = false;
+    event.stopImmediatePropagation();
   }, true);
 })();
+
+// Tapping any song or resuming playback brings the mini-player back.
+document.addEventListener("click", event => {
+  const row = event.target.closest?.(".media-item, .queue-item");
+  if (row && row.dataset.mediaType !== "video" && !event.target.closest(".fav-toggle")) restoreMiniPlayer();
+}, true);
+audio.addEventListener("play", () => {
+  if (audio.currentTime > 0.5) restoreMiniPlayer();
+});
 document.addEventListener("visibilitychange", syncMiniPlayerVisibility);
 window.addEventListener("pageshow", syncMiniPlayerVisibility);
 

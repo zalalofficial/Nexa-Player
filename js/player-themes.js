@@ -9,7 +9,11 @@
     { id:"synthwave", name:"Synthwave", bn:"সিন্থওয়েভ", colors:["#2a0b4a","#ff4fa3","#ffb35c"] },
     { id:"glass", name:"Frosted Glass", bn:"গ্লাস", colors:["#3b4a63","#dfe9ff","#8aa0c8"] },
     { id:"paper", name:"Paper Light", bn:"পেপার", colors:["#eeece6","#e4572e","#1c1c1c"] },
-    { id:"neon", name:"Neon Ring", bn:"নিয়ন", colors:["#000000","#22e4ff","#ff2bd1"] }
+    { id:"neon", name:"Neon Ring", bn:"নিয়ন", colors:["#000000","#22e4ff","#ff2bd1"] },
+    { id:"ocean", name:"Ocean Wave", bn:"সমুদ্র", colors:["#04364a","#64e0e8","#0a6c8a"] },
+    { id:"cassette2", name:"Retro Cassette", bn:"রেট্রো ক্যাসেট", colors:["#d9c7a3","#e0552f","#2b2b33"] },
+    { id:"sakura", name:"Sakura", bn:"সাকুরা", colors:["#ffe4ec","#d6457a","#ffb3c9"] },
+    { id:"gold", name:"Royal Gold", bn:"রয়্যাল গোল্ড", colors:["#0f0d08","#e9c46a","#6b5320"] }
   ];
 
 
