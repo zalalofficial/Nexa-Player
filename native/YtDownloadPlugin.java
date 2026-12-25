@@ -36,7 +36,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -47,40 +46,54 @@ public class YtDownloadPlugin extends Plugin {
     private final ExecutorService infoQueue = Executors.newSingleThreadExecutor();
     private final ExecutorService downloadQueue = Executors.newSingleThreadExecutor();
     private volatile boolean ready = false;
+    private volatile boolean initialized = false;
+    private volatile boolean updateAttempted = false;
+    private volatile boolean updateInProgress = false;
 
     private synchronized void prepare() throws Exception {
-        if (ready) return;
         Context app = getContext().getApplicationContext();
-        stage("ধাপ ১/৩: ডাউনলোডার চালু হচ্ছে…");
-        YoutubeDL.getInstance().init(app);
-        FFmpeg.getInstance().init(app);
-
-        // একবারই update চেষ্টা হবে। Timeout হলে worker cancel করে bundled yt-dlp
-        // দিয়ে চলবে; একই process-এ দ্বিতীয় update thread শুরু হবে না।
-        stage("ধাপ ২/৩: yt-dlp প্রস্তুত হচ্ছে…");
-        ExecutorService updater = Executors.newSingleThreadExecutor(r -> {
-            Thread thread = new Thread(r, "Nexa-YtDlp-Updater");
-            thread.setDaemon(true);
-            return thread;
-        });
-        Future<?> update = updater.submit(() -> {
-            YoutubeDL.getInstance().updateYoutubeDL(app, YoutubeDL.UpdateChannel.STABLE.INSTANCE);
-            return null;
-        });
-        try {
-            update.get(25, TimeUnit.SECONDS);
-            stage("yt-dlp আপডেট সম্পন্ন");
-        } catch (java.util.concurrent.TimeoutException timeout) {
-            update.cancel(true);
-            stage("আপডেট বেশি সময় নিচ্ছে; বিল্ট-ইন সংস্করণ দিয়ে চালানো হচ্ছে…");
-        } catch (Exception error) {
-            update.cancel(true);
-            stage("আপডেট করা যায়নি; বিল্ট-ইন সংস্করণ দিয়ে চেষ্টা চলছে…");
-        } finally {
-            updater.shutdownNow();
-            // Update ব্যর্থ হলেও একই অ্যাপ সেশনে বারবার update শুরু হতে দেবে না।
-            ready = true;
+        if (!initialized) {
+            stage("ধাপ ১/৩: ডাউনলোডার চালু হচ্ছে…");
+            YoutubeDL.getInstance().init(app);
+            FFmpeg.getInstance().init(app);
+            initialized = true;
         }
+        if (ready) return;
+
+        // yt-dlp binary update চলাকালে একই binary দিয়ে info/download চালানো যাবে না।
+        // Update একবারই শুরু হয়; অপেক্ষার সময় শেষ হলেও thread চলতে থাকলে download reject
+        // হবে, পরের অনুরোধে update শেষ হলে bundled/updated binary ব্যবহার হবে।
+        if (!updateAttempted) {
+            updateAttempted = true;
+            updateInProgress = true;
+            stage("ধাপ ২/৩: yt-dlp প্রস্তুত হচ্ছে…");
+            Thread updater = new Thread(() -> {
+                try {
+                    YoutubeDL.getInstance().updateYoutubeDL(app, YoutubeDL.UpdateChannel.STABLE.INSTANCE);
+                    stage("yt-dlp আপডেট সম্পন্ন");
+                } catch (Throwable error) {
+                    stage("আপডেট করা যায়নি; বিল্ট-ইন সংস্করণ দিয়ে চেষ্টা চলছে…");
+                } finally {
+                    synchronized (YtDownloadPlugin.this) {
+                        updateInProgress = false;
+                        ready = true;
+                        YtDownloadPlugin.this.notifyAll();
+                    }
+                }
+            }, "Nexa-YtDlp-Updater");
+            updater.setDaemon(true);
+            updater.start();
+        }
+
+        long deadline = System.currentTimeMillis() + 20000L;
+        while (updateInProgress) {
+            long remaining = deadline - System.currentTimeMillis();
+            if (remaining <= 0) {
+                throw new Exception("yt-dlp প্রস্তুত হতে সময় লাগছে। ২০ সেকেন্ড পরে আবার চেষ্টা করুন।");
+            }
+            wait(remaining);
+        }
+        ready = true;
     }
 
     private void stage(String message) {
