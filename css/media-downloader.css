@@ -73,3 +73,19 @@
 
 .nexa-yt-list { display:flex; flex-direction:column; gap:8px; }
 .nexa-yt-option { min-height:44px; }
+
+
+/* YouTube downloader audio-first options */
+.nexa-yt-section-label {
+  margin: 12px 1px 2px;
+  color: var(--nexa-accent, #19d47b);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .5px;
+}
+.nexa-yt-audio-option {
+  border: 1px solid rgba(25,212,123,.55) !important;
+  background: rgba(25,212,123,.12) !important;
+  color: var(--text-primary, inherit) !important;
+  font-weight: 800;
+}
