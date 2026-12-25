@@ -70,7 +70,7 @@
     overlay.querySelector(".nexa-download-close").onclick = close;
     overlay.onclick = event => { if (event.target === overlay) close(); };
 
-    const add = (label, size, height, prominent = false) => {
+    const add = (label, size, height, prominent = false, audioFormat = "m4a", audioQuality = 192) => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "nexa-download-start nexa-yt-option" + (prominent ? " nexa-yt-audio-option" : "");
@@ -79,7 +79,7 @@
         close();
         setStatus("ডাউনলোড শুরু হচ্ছে… নোটিফিকেশন বারে অগ্রগতি দেখা যাবে।");
         try {
-          await Yt.download({ url, height });
+          await Yt.download({ url, height, audioFormat, audioQuality });
         } catch (error) {
           setStatus(error?.message || "ডাউনলোড শুরু করা যায়নি");
         }
@@ -99,7 +99,10 @@
       audioHeading.className = "nexa-yt-section-label";
       audioHeading.textContent = "অডিও";
       list.appendChild(audioHeading);
-      const audioButton = add("শুধু অডিও · M4A", 0, 0, true);
+      const audioButton = add("M4A · Original Quality", 0, 0, true, "m4a", 192);
+      add("MP3 · 128 kbps", 0, 0, false, "mp3", 128);
+      add("MP3 · 192 kbps", 0, 0, false, "mp3", 192);
+      add("MP3 · 320 kbps", 0, 0, false, "mp3", 320);
 
       const videoHeading = document.createElement("div");
       videoHeading.className = "nexa-yt-section-label";
@@ -113,7 +116,7 @@
       const info = await getFormatsCached(url);
       if (closed || !document.body.contains(overlay)) return;
       overlay.querySelector(".nexa-yt-title").textContent = info.title || "YouTube ভিডিও";
-      audioButton.textContent = "শুধু অডিও · M4A  •  " + mb(info.audioSize);
+      audioButton.textContent = "M4A · Original Quality  •  " + mb(info.audioSize);
       loading.remove();
 
       if (Array.isArray(info.formats) && info.formats.length) {
@@ -142,7 +145,10 @@
       heading.className = "nexa-yt-section-label";
       heading.textContent = "অডিও";
       list.prepend(heading);
-      add("শুধু অডিও · M4A", 0, 0, true);
+      add("M4A · Original Quality", 0, 0, true, "m4a", 192);
+      add("MP3 · 128 kbps", 0, 0, false, "mp3", 128);
+      add("MP3 · 192 kbps", 0, 0, false, "mp3", 192);
+      add("MP3 · 320 kbps", 0, 0, false, "mp3", 320);
     }
   };
 })();
