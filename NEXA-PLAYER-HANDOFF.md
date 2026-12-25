@@ -629,3 +629,12 @@ Updated `js/library-features.js` on `main`.
 - MP3 options are shown immediately with the existing audio-first UI; they remain available if YouTube format metadata lookup fails. The M4A size estimate is displayed when metadata arrives; MP3 output size is not fabricated because encoding changes it.
 - Files are saved using their actual output extension/MIME type. MP3 conversion takes additional processing time and output size depends on source duration and selected bitrate.
 - Source update only. Java compilation, APK build, and device download/playback checks are still required. Package ID, signing configuration, launcher icon assets/workflow, and unrelated player features were not changed.
+
+
+## YouTube download queue, history and open-file action — 2026-12-26
+
+- Native downloader now assigns a download ID before queue execution and emits per-download queued, downloading, progress, completed and failed events. The existing single-thread executor runs multiple submitted downloads sequentially in a FIFO queue, avoiding concurrent yt-dlp/FFmpeg jobs competing for resources.
+- Home Media Downloader now displays a persistent local queue/history list (last 25 records), including status/progress messages and completed file names. The list is stored in localStorage and restored when the app is reopened.
+- Android 10+ completed files expose their MediaStore content URI; an Open action invokes Android ACTION_VIEW with the matching media MIME type so the user can choose a compatible player.
+- On Android versions below 10, the existing app-specific Downloads save path remains; direct in-app Open is not yet offered for those legacy files.
+- Source-only update. Verify multiple queued downloads execute in order, progress updates the correct row, app restart restores history, and Open launches a compatible player. Native compilation, APK build and device testing are still required. Package ID, signing, launcher icon assets/workflow and unrelated player features remain unchanged.
