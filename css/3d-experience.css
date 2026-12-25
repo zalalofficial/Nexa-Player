@@ -1,0 +1,297 @@
+/* =========================================================
+   NEXA PLAYER — PREMIUM 3D EXPERIENCE
+   UI-only layer. Keeps existing controls and behavior intact.
+========================================================= */
+:root {
+  --nexa-depth-shadow: 0 16px 34px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.055);
+  --nexa-card-edge: rgba(255,255,255,.095);
+}
+body {
+  background:
+    radial-gradient(ellipse at 12% 4%, rgba(25,212,123,.105), transparent 34%),
+    radial-gradient(ellipse at 100% 38%, rgba(34,111,75,.09), transparent 36%),
+    linear-gradient(160deg,#080d0b 0%,#0a120d 52%,#080d0b 100%);
+}
+.app { isolation: isolate; }
+.header {
+  background: linear-gradient(180deg,rgba(13,25,18,.94),rgba(8,13,11,.76));
+  border-bottom: 1px solid rgba(255,255,255,.055);
+  box-shadow: 0 8px 24px rgba(0,0,0,.13);
+  backdrop-filter: blur(18px);
+}
+.brand-icon {
+  box-shadow: 0 7px 18px rgba(25,212,123,.22), inset 0 1px 0 rgba(255,255,255,.25);
+}
+.icon-btn {
+  border: 1px solid rgba(255,255,255,.09);
+  background: linear-gradient(145deg,#1b2b21,#101a14);
+  box-shadow: 0 6px 14px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.welcome {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(105,235,165,.19);
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 88% 12%,rgba(68,237,155,.22),transparent 34%),
+    linear-gradient(145deg,#1a4a31 0%,#10291c 48%,#0d1912 100%);
+  box-shadow: 0 18px 34px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.14), inset 0 -14px 28px rgba(0,0,0,.13);
+}
+.welcome::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(125deg,rgba(255,255,255,.10),transparent 34%,transparent 70%,rgba(255,255,255,.025));
+}
+.welcome-art {
+  filter: drop-shadow(0 10px 15px rgba(0,0,0,.25));
+  text-shadow: 0 7px 22px rgba(63,255,166,.28);
+}
+.quick-actions { gap:12px; }
+.action-card,.library-item {
+  position:relative; overflow:hidden;
+  border:1px solid var(--nexa-card-edge);
+  box-shadow: var(--nexa-depth-shadow);
+  transform:translateZ(0);
+  transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease,filter .22s ease;
+}
+.action-card::before,.library-item::before {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,.105),transparent 38%,transparent 76%,rgba(255,255,255,.025));
+}
+.action-card { border-radius:21px; }
+.music-card { background:linear-gradient(145deg,#174b32,#10271b 72%,#0d1a12); }
+.video-card { background:linear-gradient(145deg,#17433d,#102621 72%,#0c1917); }
+.action-icon,.library-icon {
+  box-shadow:0 7px 16px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.2);
+}
+.library-grid { gap:11px; }
+.library-item {
+  border-radius:19px;
+  background:linear-gradient(145deg,#17271d,#101a14);
+}
+.section-heading { align-items:flex-end; }
+.section-heading h2 { letter-spacing:-.45px; }
+.text-btn {
+  border:1px solid rgba(25,212,123,.18);
+  border-radius:12px; padding:8px 11px;
+  background:linear-gradient(145deg,rgba(25,212,123,.13),rgba(25,212,123,.045));
+  box-shadow:0 5px 12px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.07);
+}
+.media-item,.empty-state,.nexa-download-card {
+  border:1px solid rgba(255,255,255,.085);
+  border-radius:19px;
+  background:linear-gradient(145deg,rgba(24,39,29,.97),rgba(12,20,15,.98));
+  box-shadow:0 10px 24px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.055);
+}
+.media-cover {
+  box-shadow:0 6px 13px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.18);
+}
+.primary-btn,.nexa-download-entry button {
+  box-shadow:0 7px 17px rgba(25,212,123,.2),inset 0 1px 0 rgba(255,255,255,.3);
+}
+.bottom-nav {
+  background:linear-gradient(180deg,rgba(17,29,21,.93),rgba(7,12,9,.98));
+  border-top:1px solid rgba(255,255,255,.09);
+  box-shadow:0 -10px 30px rgba(0,0,0,.24);
+  backdrop-filter:blur(20px);
+}
+.nav-item.active {
+  border-radius:15px;
+  background:linear-gradient(145deg,rgba(25,212,123,.17),rgba(25,212,123,.045));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 5px 14px rgba(0,0,0,.12);
+}
+.mini-player {
+  border:1px solid rgba(25,212,123,.2);
+  background:linear-gradient(145deg,rgba(25,51,35,.98),rgba(11,20,14,.98));
+  box-shadow:0 14px 30px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.1);
+  backdrop-filter:blur(18px);
+}
+
+/* Settings: grouped preference panels with tactile depth */
+.nexa-settings-page .page-title { letter-spacing:-.8px; }
+.nexa-settings-page .page-subtitle { max-width:38rem; }
+.nexa-settings-page .settings-list,.nexa-settings-list { gap:13px; }
+.nexa-settings-section {
+  position:relative; overflow:hidden;
+  border:1px solid rgba(117,226,163,.14)!important;
+  border-radius:21px!important;
+  background:linear-gradient(150deg,rgba(24,42,30,.98),rgba(10,18,13,.99))!important;
+  box-shadow:0 13px 28px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.075),inset 0 -10px 22px rgba(0,0,0,.12)!important;
+  transform:translateZ(0);
+}
+.nexa-settings-section::before {
+  content:"";position:absolute;left:0;right:0;top:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);
+  pointer-events:none;
+}
+.nexa-settings-section-title {
+  min-height:62px;padding:14px 15px 12px!important;
+  background:linear-gradient(100deg,rgba(25,212,123,.075),transparent 75%);
+  border-bottom:1px solid rgba(255,255,255,.075)!important;
+}
+.nexa-settings-section-title>span {
+  width:37px!important;height:37px!important;border-radius:13px!important;
+  background:linear-gradient(145deg,rgba(67,239,155,.25),rgba(25,212,123,.075))!important;
+  border:1px solid rgba(105,235,165,.18);
+  box-shadow:0 6px 13px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.16);
+}
+.nexa-settings-section-title strong {font-size:13px!important;letter-spacing:.1px;}
+.nexa-settings-section-title small {font-size:10px!important;}
+.nexa-settings-section .nexa-setting-row {
+  min-height:62px!important;padding:11px 15px!important;
+  border-bottom-color:rgba(255,255,255,.055)!important;
+  transition:background .2s ease,padding .2s ease;
+}
+.nexa-settings-section .nexa-setting-row:active {background:rgba(25,212,123,.075)!important;}
+.nexa-settings-section .nexa-setting-row strong {font-size:12px!important;}
+.nexa-settings-section .nexa-setting-row small {font-size:10px!important;line-height:1.45!important;}
+.nexa-settings-section .accent-dot {
+  width:27px!important;height:27px!important;
+  box-shadow:0 4px 9px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.3);
+}
+.nexa-settings-stats {gap:9px!important;padding:12px 12px 0!important;}
+.nexa-settings-stats>div {
+  border:1px solid rgba(255,255,255,.075);
+  background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 5px 12px rgba(0,0,0,.12);
+}
+.nexa-settings-note,.nexa-setting-info {
+  border:1px solid rgba(25,212,123,.18)!important;
+  background:linear-gradient(145deg,rgba(25,212,123,.10),rgba(25,212,123,.035))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+}
+.nexa-update-card {
+  margin:11px 12px 5px;width:calc(100% - 24px)!important;
+  border-radius:17px!important;
+  background:linear-gradient(135deg,rgba(25,212,123,.16),rgba(15,29,20,.98))!important;
+  box-shadow:0 8px 17px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.1);
+}
+.nexa-update-icon {
+  border:1px solid rgba(255,255,255,.11);
+  box-shadow:0 5px 12px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.15);
+}
+.nexa-version-pill {
+  background:rgba(25,212,123,.09);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+.nexa-developer-card {
+  position:relative;
+  border:1px solid rgba(91,226,154,.28)!important;
+  border-radius:23px!important;
+  background:radial-gradient(circle at 92% 8%,rgba(70,235,150,.2),transparent 38%),linear-gradient(145deg,#19472f,#102219 62%,#0b160f)!important;
+  box-shadow:0 17px 32px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.15),inset 0 -10px 22px rgba(0,0,0,.12);
+}
+.nexa-dev-avatar {
+  border:2px solid rgba(255,255,255,.22)!important;
+  box-shadow:0 7px 18px rgba(0,0,0,.3),0 0 0 4px rgba(25,212,123,.09)!important;
+}
+.nexa-settings-actions button {
+  border:1px solid rgba(25,212,123,.17);
+  border-radius:14px;
+  background:linear-gradient(145deg,#1a3323,#101b14);
+  box-shadow:0 7px 15px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.08);
+}
+
+/* Light theme: retain contrast and subtle raised surfaces */
+:root[data-theme="light"] body {
+  background:radial-gradient(ellipse at 10% 0,rgba(25,212,123,.10),transparent 36%),linear-gradient(160deg,#f4faf6,#eaf3ed);
+}
+:root[data-theme="light"] .header {
+  background:rgba(249,253,250,.9);
+  border-bottom-color:#dce9df;
+  box-shadow:0 7px 20px rgba(35,75,48,.07);
+}
+:root[data-theme="light"] .icon-btn {
+  color:#1c3828;background:linear-gradient(145deg,#fff,#eaf3ed);
+  border-color:#d7e5db;box-shadow:0 5px 12px rgba(35,75,48,.09),inset 0 1px 0 #fff;
+}
+:root[data-theme="light"] .welcome {
+  background:radial-gradient(circle at 88% 12%,rgba(95,255,174,.3),transparent 35%),linear-gradient(145deg,#d7f7e4,#bcebd0 55%,#a7dfbd);
+  border-color:#b6e4c8;box-shadow:0 15px 30px rgba(28,93,54,.13),inset 0 1px 0 rgba(255,255,255,.85);
+}
+:root[data-theme="light"] .welcome,
+:root[data-theme="light"] .welcome h2,
+:root[data-theme="light"] .welcome p,
+:root[data-theme="light"] .welcome-label {color:#123b26;}
+:root[data-theme="light"] .music-card {background:linear-gradient(145deg,#d9f5e4,#c5ebd3 75%,#b8e4ca);}
+:root[data-theme="light"] .video-card {background:linear-gradient(145deg,#d9f1ed,#c4e8df 75%,#b5ddd2);}
+:root[data-theme="light"] .library-item,
+:root[data-theme="light"] .media-item,
+:root[data-theme="light"] .empty-state,
+:root[data-theme="light"] .nexa-download-card {
+  color:#1a3022;background:linear-gradient(145deg,#fff,#edf5ef);
+  border-color:#d8e6dc;box-shadow:0 9px 20px rgba(36,78,49,.09),inset 0 1px 0 #fff;
+}
+:root[data-theme="light"] .bottom-nav {
+  background:rgba(250,253,251,.94);border-top-color:#d9e7dd;
+  box-shadow:0 -8px 24px rgba(35,75,48,.09);
+}
+:root[data-theme="light"] .nav-item {color:#617267;}
+:root[data-theme="light"] .nav-item.active {
+  color:#087642;background:linear-gradient(145deg,#dcf7e7,#effaf3);
+  box-shadow:inset 0 1px 0 #fff,0 5px 12px rgba(35,75,48,.08);
+}
+:root[data-theme="light"] .mini-player {
+  background:linear-gradient(145deg,#fff,#e9f5ed);border-color:#c9e6d3;
+  box-shadow:0 12px 25px rgba(35,75,48,.16),inset 0 1px 0 #fff;
+  color:#173323;
+}
+:root[data-theme="light"] .nexa-settings-section {
+  background:linear-gradient(150deg,#fff,#f0f7f2)!important;
+  border-color:#d5e6da!important;
+  box-shadow:0 12px 25px rgba(31,75,45,.09),inset 0 1px 0 #fff!important;
+}
+:root[data-theme="light"] .nexa-settings-section-title {
+  background:linear-gradient(100deg,rgba(25,212,123,.09),transparent 80%);
+  border-bottom-color:#e1ece4!important;
+}
+:root[data-theme="light"] .nexa-settings-section-title>span {
+  color:#087743!important;background:linear-gradient(145deg,#d9f7e5,#eefaf2)!important;
+  border-color:#c8ead4;box-shadow:0 5px 12px rgba(35,75,48,.08),inset 0 1px 0 #fff;
+}
+:root[data-theme="light"] .nexa-settings-section .nexa-setting-row {
+  border-bottom-color:#e5eee7!important;
+}
+:root[data-theme="light"] .nexa-settings-section .nexa-setting-row strong {color:#20382a!important;}
+:root[data-theme="light"] .nexa-settings-section .nexa-setting-row small {color:#718076!important;}
+:root[data-theme="light"] .nexa-settings-stats>div {
+  background:linear-gradient(145deg,#fff,#f0f7f2)!important;border-color:#e0ebe3;
+  box-shadow:0 5px 12px rgba(35,75,48,.06),inset 0 1px 0 #fff;
+}
+:root[data-theme="light"] .nexa-settings-note,
+:root[data-theme="light"] .nexa-setting-info {
+  background:linear-gradient(145deg,#e6f8ec,#f5fbf7)!important;border-color:#cfe8d7!important;
+}
+:root[data-theme="light"] .nexa-settings-note strong,
+:root[data-theme="light"] .nexa-setting-info strong {color:#244330!important;}
+:root[data-theme="light"] .nexa-settings-note small,
+:root[data-theme="light"] .nexa-setting-info small {color:#66796c!important;}
+:root[data-theme="light"] .nexa-update-card {
+  color:#1b3927!important;background:linear-gradient(135deg,#e0f8e9,#f7fcf8)!important;
+  border-color:#cde8d6!important;box-shadow:0 7px 15px rgba(35,75,48,.08),inset 0 1px 0 #fff;
+}
+:root[data-theme="light"] .nexa-update-copy small {color:#68796e!important;}
+:root[data-theme="light"] .nexa-developer-card {
+  background:radial-gradient(circle at 92% 8%,rgba(25,212,123,.16),transparent 38%),linear-gradient(145deg,#e0f8e9,#c9efd7 65%,#bce7cc)!important;
+  border-color:#b8e1c5!important;box-shadow:0 14px 25px rgba(35,75,48,.12),inset 0 1px 0 #fff;
+}
+:root[data-theme="light"] .nexa-dev-kicker {color:#167746!important;}
+:root[data-theme="light"] .nexa-dev-copy strong {color:#163b26!important;}
+:root[data-theme="light"] .nexa-dev-copy small {color:#567061!important;}
+:root[data-theme="light"] .nexa-settings-actions button {
+  color:#1b3927;background:linear-gradient(145deg,#fff,#eaf4ed);
+  border-color:#d5e5da;box-shadow:0 6px 13px rgba(35,75,48,.08),inset 0 1px 0 #fff;
+}
+
+/* Desktop / tablet hover only; touch devices use the pressed state. */
+@media (hover:hover) and (pointer:fine) {
+  .action-card:hover,.library-item:hover {
+    transform:translateY(-3px);
+    box-shadow:0 19px 32px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.1);
+    border-color:rgba(91,226,154,.27);
+  }
+  .nexa-settings-section:hover {transform:translateY(-1px);}
+}
+.action-card:active,.library-item:active {transform:translateY(1px) scale(.985);}
+@media (prefers-reduced-motion:reduce) {
+  .action-card,.library-item,.nexa-settings-section {transition:none!important;animation:none!important;}
+}
