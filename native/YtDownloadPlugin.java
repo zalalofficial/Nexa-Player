@@ -136,6 +136,11 @@ public class YtDownloadPlugin extends Plugin {
                 YoutubeDLRequest request = new YoutubeDLRequest(url);
                 addNetworkOptions(request);
                 request.addOption("-J");
+                request.addOption("--no-warnings");
+                request.addOption("--no-check-formats");
+                request.addOption("--skip-download");
+                request.addOption("--no-call-home");
+                request.addOption("--extractor-retries", "1");
                 String processId = "nexa-info-" + System.currentTimeMillis();
                 timer.schedule(() -> {
                     timedOut.set(true);
