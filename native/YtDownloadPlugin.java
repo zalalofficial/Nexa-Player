@@ -28,10 +28,9 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.Collections;
 import java.util.Map;
 import java.util.TreeMap;
@@ -47,7 +46,7 @@ public class YtDownloadPlugin extends Plugin {
     private static final String CHANNEL = "nexa_yt_download";
     private final ExecutorService infoQueue = Executors.newSingleThreadExecutor();
     private final ExecutorService downloadQueue = Executors.newSingleThreadExecutor();
-    private boolean ready = false;
+    private volatile boolean ready = false;
 
     private synchronized void prepare() throws Exception {
         if (ready) return;
@@ -55,20 +54,32 @@ public class YtDownloadPlugin extends Plugin {
         stage("ধাপ ১/৩: ডাউনলোডার চালু হচ্ছে…");
         YoutubeDL.getInstance().init(app);
         FFmpeg.getInstance().init(app);
-        stage("ধাপ ২/৩: yt-dlp আপডেট হচ্ছে…");
-        ExecutorService updater = Executors.newSingleThreadExecutor();
+
+        // একবারই update চেষ্টা হবে। Timeout হলে worker cancel করে bundled yt-dlp
+        // দিয়ে চলবে; একই process-এ দ্বিতীয় update thread শুরু হবে না।
+        stage("ধাপ ২/৩: yt-dlp প্রস্তুত হচ্ছে…");
+        ExecutorService updater = Executors.newSingleThreadExecutor(r -> {
+            Thread thread = new Thread(r, "Nexa-YtDlp-Updater");
+            thread.setDaemon(true);
+            return thread;
+        });
         Future<?> update = updater.submit(() -> {
             YoutubeDL.getInstance().updateYoutubeDL(app, YoutubeDL.UpdateChannel.STABLE.INSTANCE);
             return null;
         });
         try {
-            update.get(60, TimeUnit.SECONDS);
-            ready = true;
+            update.get(25, TimeUnit.SECONDS);
+            stage("yt-dlp আপডেট সম্পন্ন");
+        } catch (java.util.concurrent.TimeoutException timeout) {
+            update.cancel(true);
+            stage("আপডেট বেশি সময় নিচ্ছে; বিল্ট-ইন সংস্করণ দিয়ে চালানো হচ্ছে…");
         } catch (Exception error) {
-            // আপডেট না হলেও চেষ্টা চলবে; পরেরবার আবার আপডেট হবে
-            stage("yt-dlp আপডেট করা যায়নি, পুরোনো সংস্করণ দিয়ে চেষ্টা চলছে…");
+            update.cancel(true);
+            stage("আপডেট করা যায়নি; বিল্ট-ইন সংস্করণ দিয়ে চেষ্টা চলছে…");
         } finally {
-            updater.shutdown();
+            updater.shutdownNow();
+            // Update ব্যর্থ হলেও একই অ্যাপ সেশনে বারবার update শুরু হতে দেবে না।
+            ready = true;
         }
     }
 
@@ -127,16 +138,32 @@ public class YtDownloadPlugin extends Plugin {
                     long size = f.optLong("filesize", 0);
                     if (size <= 0) size = f.optLong("filesize_approx", 0);
                     int height = f.optInt("height", 0);
-                    boolean video = !"none".equals(f.optString("vcodec", "none")) && height >= 144;
-                    if (!video && !"none".equals(f.optString("acodec", "none"))) audioSize = Math.max(audioSize, size);
-                    if (video) sizes.merge(height, size, Math::max);
+                    boolean hasVideo = !"none".equals(f.optString("vcodec", "none"));
+                    boolean hasAudio = !"none".equals(f.optString("acodec", "none"));
+                    boolean video = hasVideo && height >= 144;
+
+                    if (!hasVideo && hasAudio) {
+                        audioSize = Math.max(audioSize, size);
+                    } else if (video) {
+                        // Combined format-এর মধ্যে audio আগেই আছে; video-only format-এ
+                        // audio size যোগ হবে। একই height-এ সবচেয়ে বড় estimate রাখা হবে।
+                        long estimatedTotal = hasAudio ? size : (size > 0 && audioSize > 0 ? size + audioSize : size);
+                        sizes.merge(height, estimatedTotal, Math::max);
+                    }
+                }
+
+                // Audio-only format info না থাকলে top-level size fallback।
+                if (audioSize <= 0) {
+                    long fallbackAudio = info.optLong("filesize", 0);
+                    if (fallbackAudio <= 0) fallbackAudio = info.optLong("filesize_approx", 0);
+                    audioSize = fallbackAudio;
                 }
 
                 JSArray list = new JSArray();
                 for (Map.Entry<Integer, Long> e : sizes.entrySet()) {
                     JSObject item = new JSObject();
                     item.put("height", e.getKey().intValue());
-                    item.put("size", e.getValue() > 0 ? e.getValue() + audioSize : 0L);
+                    item.put("size", e.getValue());
                     list.put(item);
                 }
                 JSObject result = new JSObject();
@@ -175,11 +202,15 @@ public class YtDownloadPlugin extends Plugin {
                 if (height > 0) {
                     request.addOption("-f", "bv*[height<=" + height + "]+ba/b[height<=" + height + "]");
                     request.addOption("-S", "res,vcodec:h264,acodec:m4a");
-                    request.addOption("--merge-output-format", "mp4/mkv");
+                    request.addOption("--merge-output-format", "mp4");
                 } else {
                     request.addOption("-f", "ba[ext=m4a]/ba");
                 }
-                YoutubeDL.getInstance().execute(request, "nexa-" + id);
+                YoutubeDL.getInstance().execute(request, "nexa-" + id,
+                    (progress, etaSeconds, line) -> {
+                        int percent = Math.max(0, Math.min(100, Math.round(progress)));
+                        notifyProgress(id, percent, etaSeconds);
+                    });
 
                 File[] files = work.listFiles();
                 if (files == null || files.length == 0) throw new Exception("ফাইল তৈরি হয়নি");
@@ -218,8 +249,16 @@ public class YtDownloadPlugin extends Plugin {
                 while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
             }
         } else {
-            File target = new File(getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), name);
-            Files.copy(file.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            File directory = getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (directory == null) throw new Exception("ডাউনলোড ফোল্ডার পাওয়া যায়নি");
+            File target = new File(directory, name);
+            try (InputStream in = new FileInputStream(file);
+                 OutputStream out = new FileOutputStream(target, false)) {
+                byte[] buffer = new byte[65536];
+                int read;
+                while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+                out.flush();
+            }
             MediaScannerConnection.scanFile(getContext(), new String[]{target.getAbsolutePath()}, null, null);
         }
     }
@@ -234,9 +273,31 @@ public class YtDownloadPlugin extends Plugin {
             .setSmallIcon(running ? android.R.drawable.stat_sys_download : android.R.drawable.stat_sys_download_done)
             .setContentTitle("Nexa Player")
             .setContentText(text)
+            .setOnlyAlertOnce(true)
             .setOngoing(running)
             .setProgress(0, 0, running)
             .build());
+    }
+
+    private void notifyProgress(int id, int percent, long etaSeconds) {
+        String text = "ডাউনলোড হচ্ছে… " + percent + "%";
+        if (etaSeconds > 0) text += " · বাকি " + etaSeconds + " সেকেন্ড";
+        NotificationManager manager = (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null) return;
+        manager.notify(id, new NotificationCompat.Builder(getContext(), CHANNEL)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle("Nexa Player")
+            .setContentText(text)
+            .setOnlyAlertOnce(true)
+            .setOngoing(true)
+            .setProgress(100, percent, false)
+            .build());
+        JSObject data = new JSObject();
+        data.put("ok", true);
+        data.put("progress", percent);
+        data.put("etaSeconds", etaSeconds);
+        data.put("message", text);
+        notifyListeners("ytDownloadState", data);
     }
 
     private void emit(boolean ok, String message) {
