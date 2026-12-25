@@ -24,13 +24,77 @@
     return pending;
   };
 
+  const HISTORY_KEY = "nexaYtDownloadHistory";
+  let history = [];
+  try { history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch (_) {}
+  if (!Array.isArray(history)) history = [];
+
+  const saveHistory = () => {
+    history = history.slice(-25);
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch (_) {}
+  };
+  const renderHistory = () => {
+    const root = document.getElementById("nexaYtDownloadHistory");
+    if (!root) return;
+    root.replaceChildren();
+    if (!history.length) {
+      const empty = document.createElement("p");
+      empty.className = "nexa-yt-history-empty";
+      empty.textContent = "এখনো কোনো YouTube ডাউনলোড নেই।";
+      root.appendChild(empty);
+      return;
+    }
+    history.slice().reverse().forEach(item => {
+      const row = document.createElement("div");
+      row.className = "nexa-yt-history-item";
+      const info = document.createElement("div");
+      info.className = "nexa-yt-history-info";
+      const name = document.createElement("strong");
+      name.textContent = item.fileName || item.title || ("Download #" + item.id);
+      const state = document.createElement("small");
+      state.textContent = item.message || (item.status === "completed" ? "সম্পন্ন" : item.status === "failed" ? "ব্যর্থ" : item.status === "queued" ? "কিউতে আছে" : "ডাউনলোড হচ্ছে…");
+      info.append(name, state);
+      row.appendChild(info);
+      if (item.status === "completed" && item.uri) {
+        const open = document.createElement("button");
+        open.type = "button";
+        open.className = "nexa-yt-open";
+        open.textContent = "Open";
+        open.onclick = async () => {
+          try {
+            const ext = (item.fileName || "").split(".").pop().toLowerCase();
+            const mime = ext === "mp3" ? "audio/mpeg" : ext === "m4a" ? "audio/mp4" : ext === "mp4" ? "video/mp4" : ext === "webm" ? (item.fileName?.includes(".") ? "video/webm" : "*/*") : "*/*";
+            await Yt.openDownloaded({ uri: item.uri, mime });
+          } catch (error) { setStatus(error?.message || "ফাইল খোলা যায়নি"); }
+        };
+        row.appendChild(open);
+      }
+      root.appendChild(row);
+    });
+  };
+
   Yt?.addListener?.("ytDownloadState", state => {
     if (state?.message) setStatus(state.message);
     if (Number.isFinite(state?.progress)) {
       const dialogStatus = document.querySelector("#nexaDownloadDialog .nexa-download-dialog-status");
       if (dialogStatus) dialogStatus.textContent = "ডাউনলোড হচ্ছে… " + Math.max(0, Math.min(100, Math.round(state.progress))) + "%";
     }
+    if (state?.downloadId != null) {
+      let item = history.find(entry => entry.id === state.downloadId);
+      if (!item) {
+        item = { id: state.downloadId, status: "queued", title: "YouTube ডাউনলোড" };
+        history.push(item);
+      }
+      if (state.status) item.status = state.status;
+      if (state.message) item.message = state.message;
+      if (Number.isFinite(state.progress)) item.progress = state.progress;
+      if (state.fileName) item.fileName = state.fileName;
+      if (state.uri) item.uri = state.uri;
+      saveHistory();
+      renderHistory();
+    }
   });
+  renderHistory();
 
   window.NexaYtDownload = async url => {
     document.getElementById("nexaDownloadDialog")?.remove();
