@@ -76,6 +76,10 @@
   function openDialog(rawUrl) {
     closeDialog();
     const url = String(rawUrl || "").trim();
+    if (isYoutube(url) && window.NexaYtDownload) {
+      window.NexaYtDownload(url);
+      return;
+    }
     const overlay = document.createElement("div");
     overlay.className = "nexa-download-overlay";
     overlay.id = "nexaDownloadDialog";
