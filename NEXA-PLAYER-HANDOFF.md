@@ -667,3 +667,12 @@ Updated `js/library-features.js` on `main`.
 - No Java/Kotlin, JavaScript, FFmpeg, yt-dlp, player, icon, package ID, or dependency feature was removed or changed. Launcher icon generation/verification section was not edited.
 - Expected benefit: smaller per-device download and installation package because the unused ABI is excluded. Exact APK sizes must be measured from the next successful Actions build; no target size is guaranteed.
 - Validation status: workflow source changes only. Gradle build, APK signer verification, actual APK size comparison, and on-device installation/function tests remain pending.
+
+
+## ABI split build failure and correction (2026-12-26)
+
+- GitHub Actions run #132 (run ID 51840046384) failed during Gradle project configuration, before compilation.
+- Exact cause: Gradle rejects simultaneous `ndk.abiFilters` and `splits.abi` filters, even when both list the same two ABIs.
+- Corrected the generated `android { }` configuration in `.github/workflows/build-android.yml` by removing the redundant `ndk { abiFilters ... }` line. The ABI split block remains authoritative for `arm64-v8a` and `armeabi-v7a`; FFmpeg and yt-dlp dependencies remain unchanged.
+- Signing, two-APK count verification, artifact upload and release steps remain in place.
+- Validation: inspected the failed run log and committed the targeted configuration fix. A new Actions build is still required to validate Gradle output and actual APKs.
