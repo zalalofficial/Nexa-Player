@@ -656,3 +656,14 @@ Updated `js/library-features.js` on `main`.
 - CSS brace balance: passed.
 - This is source-level verification only. No browser preview, native compilation, APK build, or Android device test has been performed yet.
 - Protected launcher icon assets and icon workflow were not changed.
+
+
+## Android APK size optimization — ABI-specific APK outputs (2026-12-26)
+
+- Inspected the generated Android Gradle configuration in `.github/workflows/build-android.yml`. The YouTube downloader depends on both `library:0.18.1` and `ffmpeg:0.18.1`; FFmpeg is required for MP3 extraction/conversion and is intentionally retained.
+- The app already limits native packaging to `arm64-v8a` and `armeabi-v7a`, but the single APK previously contained both architectures.
+- Enabled Gradle ABI splits to produce two standalone APKs: one for `arm64-v8a`, one for `armeabi-v7a`. Universal APK output is disabled so each download contains only one architecture.
+- Updated signing verification to sign and verify both APKs with the same persistent Nexa signing key. Artifact upload and GitHub Release now include both APKs.
+- No Java/Kotlin, JavaScript, FFmpeg, yt-dlp, player, icon, package ID, or dependency feature was removed or changed. Launcher icon generation/verification section was not edited.
+- Expected benefit: smaller per-device download and installation package because the unused ABI is excluded. Exact APK sizes must be measured from the next successful Actions build; no target size is guaranteed.
+- Validation status: workflow source changes only. Gradle build, APK signer verification, actual APK size comparison, and on-device installation/function tests remain pending.
