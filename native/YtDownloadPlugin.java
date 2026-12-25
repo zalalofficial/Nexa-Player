@@ -231,6 +231,7 @@ public class YtDownloadPlugin extends Plugin {
                     (progress, etaSeconds, line) -> {
                         int percent = Math.max(0, Math.min(100, Math.round(progress)));
                         notifyProgress(id, percent, etaSeconds);
+                        return kotlin.Unit.INSTANCE;
                     });
 
                 File[] files = work.listFiles(file ->
