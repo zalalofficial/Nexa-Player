@@ -2472,3 +2472,199 @@ input, textarea, [contenteditable="true"], [contenteditable=""] {
   overscroll-behavior: contain;
 }
 .bottom-nav { z-index: 90; }
+
+
+/* =========================================================
+   NEXA AUDIO PLAYER — REFERENCE LAYOUT / REFINED CONTROLS
+   Layout and icon treatment only; theme palette and player logic stay intact.
+========================================================= */
+.player-screen {
+  --player-control-ink: var(--text);
+  padding: calc(env(safe-area-inset-top) + 14px) clamp(22px, 7vw, 42px) calc(env(safe-area-inset-bottom) + 26px) !important;
+  gap: 0;
+  justify-content: flex-start;
+}
+.player-screen .player-top {
+  position: relative;
+  z-index: 3;
+  min-height: 48px;
+  grid-template-columns: 42px 1fr 42px;
+  margin-bottom: clamp(14px, 3vh, 28px);
+}
+.player-screen .player-top button {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0;
+  color: transparent;
+}
+.player-screen #closePlayer::before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-left: 2px solid var(--text);
+  border-bottom: 2px solid var(--text);
+  transform: rotate(-45deg) translateY(-3px);
+}
+.player-screen .player-top span {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 700;
+}
+.player-screen .player-top-spacer { visibility: hidden; }
+.player-screen .player-art {
+  width: min(82vw, 440px);
+  margin: 0 auto clamp(22px, 4vh, 34px);
+  border-radius: 30px;
+  box-shadow: 0 18px 44px #0005, inset 0 1px 0 #ffffff18;
+}
+.player-screen.is-playing .player-art { border-radius: 50%; }
+.player-screen .player-track {
+  max-width: 100%;
+  margin: 0 auto clamp(24px, 4vh, 36px);
+  padding: 0 2px;
+  text-align: left;
+  position: relative;
+}
+.player-screen .player-track h2 {
+  padding-right: 48px;
+  font-size: clamp(21px, 5.5vw, 27px);
+  line-height: 1.35;
+  font-weight: 600;
+}
+.player-screen .player-track p {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.player-screen .player-visualizer { display: none; }
+.player-screen .seek-wrap {
+  max-width: none;
+  margin-top: auto;
+  padding: 0 1px;
+}
+.player-screen .seek-wrap input {
+  height: 4px;
+  margin: 12px 0 14px;
+  border: 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--muted) 38%, transparent);
+  accent-color: var(--player-accent, var(--green));
+}
+.player-screen .time-row { font-size: 12px; color: var(--muted); }
+.player-screen .player-reference-controls {
+  max-width: 100%;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(4px, 2vw, 14px);
+  margin: 22px auto 0;
+  padding: 0;
+}
+.player-screen .player-reference-controls button {
+  width: clamp(42px, 12vw, 58px);
+  height: clamp(42px, 12vw, 58px);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  color: var(--player-control-ink);
+  font-size: 0;
+  font-weight: 500;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.player-screen .player-reference-controls button::before {
+  display: block;
+  color: var(--player-control-ink);
+  font-family: Arial, sans-serif;
+  font-size: 27px;
+  line-height: 1;
+  font-weight: 400;
+}
+.player-screen #repeatBtn::before { content: "↻"; font-size: 29px; }
+.player-screen #fullPrev::before { content: "◀|"; font-size: 24px; letter-spacing: -5px; }
+.player-screen #fullNext::before { content: "|▶"; font-size: 24px; letter-spacing: -5px; }
+.player-screen #queueBtn::before { content: "☷"; font-size: 28px; }
+.player-screen #fullPlay {
+  width: clamp(76px, 19vw, 92px);
+  height: clamp(76px, 19vw, 92px);
+  background: color-mix(in srgb, var(--player-accent, var(--green)) 17%, #777 83%);
+  border: 1px solid color-mix(in srgb, var(--player-accent, var(--green)) 25%, transparent);
+  color: transparent;
+  box-shadow: none;
+}
+.player-screen #fullPlay::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-top: 13px solid transparent;
+  border-bottom: 13px solid transparent;
+  border-left: 19px solid var(--player-control-ink);
+  margin-left: 5px;
+}
+.player-screen.is-playing #fullPlay::before {
+  width: 19px;
+  height: 26px;
+  border: 0;
+  margin: 0;
+  background: linear-gradient(to right, var(--player-control-ink) 0 6px, transparent 6px 13px, var(--player-control-ink) 13px 19px);
+  border-radius: 2px;
+}
+.player-screen .player-reference-controls button.on:not(.big-play) { color: var(--player-accent, var(--green)); }
+.player-screen .player-reference-controls button.on:not(.big-play)::before { color: var(--player-accent, var(--green)); }
+.player-screen .player-toolbar-actions {
+  position: absolute;
+  z-index: 5;
+  top: calc(env(safe-area-inset-top) + 14px);
+  right: 66px;
+  width: auto;
+  max-width: calc(100vw - 145px);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.player-screen .player-toolbar-actions::-webkit-scrollbar { display: none; }
+.player-screen .player-toolbar-actions button {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 21px;
+  box-shadow: none;
+}
+.player-screen .player-toolbar-actions button.on {
+  color: var(--player-accent, var(--green));
+  background: var(--player-accent-soft, #19d47b18);
+  box-shadow: none;
+  transform: none;
+  animation: none;
+}
+.player-screen button { -webkit-tap-highlight-color: transparent; }
+.player-screen .player-reference-controls button:active,
+.player-screen .player-toolbar-actions button:active { transform: scale(.92); }
+@media (max-height: 720px) {
+  .player-screen .player-top { margin-bottom: 10px; }
+  .player-screen .player-art { width: min(66vw, 310px); margin-bottom: 16px; }
+  .player-screen .player-track { margin-bottom: 15px; }
+  .player-screen .player-reference-controls { margin-top: 14px; }
+}
+@media (max-width: 360px) {
+  .player-screen { padding-left: 16px !important; padding-right: 16px !important; }
+  .player-screen .player-art { width: min(78vw, 320px); }
+  .player-screen .player-track h2 { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player-screen .player-art { animation: none !important; }
+}
