@@ -293,6 +293,7 @@ jobs:
           cp native/MediaPlaybackService.java "$JAVA_DIR/MediaPlaybackService.java"
           cp native/VideoPipActionReceiver.java "$JAVA_DIR/VideoPipActionReceiver.java"
           cp native/MainActivity.java "$JAVA_DIR/MainActivity.java"
+          cp native/YtDownloadPlugin.java "$JAVA_DIR/YtDownloadPlugin.java"
           cp native/NexaPlayerWidgetProvider.java "$JAVA_DIR/NexaPlayerWidgetProvider.java"
           mkdir -p android/app/src/main/res/layout android/app/src/main/res/xml
           mkdir -p android/app/src/main/res/layout android/app/src/main/res/xml android/app/src/main/res/drawable
@@ -496,6 +497,21 @@ jobs:
           grep -q '@drawable/nexa_launcher_foreground' android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           grep -q '@drawable/nexa_launcher_foreground' android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
           test ! -e android/app/src/main/res/drawable-anydpi-v24/ic_launcher_foreground.xml
+
+      - name: Add YouTube Download Library
+        run: |
+          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/' android/variables.gradle
+          cat >> android/app/build.gradle <<'EOF'
+
+          android {
+              defaultConfig { ndk { abiFilters "arm64-v8a", "armeabi-v7a" } }
+              packagingOptions { jniLibs { useLegacyPackaging = true } }
+          }
+          dependencies {
+              implementation "io.github.junkfood02.youtubedl-android:library:0.18.1"
+              implementation "io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1"
+          }
+          EOF
 
       - name: Build APK
         working-directory: android
