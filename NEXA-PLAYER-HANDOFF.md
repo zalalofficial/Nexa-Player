@@ -611,3 +611,12 @@ Updated `js/library-features.js` on `main`.
 - `js/yt-download.js` displays the live percentage in the Home downloader status while the system notification shows percentage/ETA.
 - Commits: `63104f6`, `0b4eea2`, `93b3b38`, `3123a94`.
 - Static Java structure/import/feature checks and JavaScript syntax check passed. No Gradle build, APK build, or real-device download test has been run. Package ID, launcher icon assets/workflow sections, signing configuration, and audio player files were not changed.
+
+
+## YouTube Downloader faster options + audio-first UI (2026-12-26)
+
+- `native/YtDownloadPlugin.java`: format metadata request adds `--no-warnings`, `--no-check-formats`, `--skip-download`, `--no-call-home`, and one extractor retry to reduce unnecessary validation and metadata wait. Actual network/extractor latency still depends on YouTube/network and must be measured on device.
+- `js/yt-download.js`: the Audio Only (M4A) option is displayed immediately while video resolution metadata is loading, so users can start an audio download without waiting for the resolution list. If metadata fails, the audio option remains available. Video options appear when metadata returns.
+- Added a 5-minute in-memory per-URL format cache, including deduplication of concurrent metadata requests; repeated requests for the same URL should open options faster.
+- Added clear Audio and Video Resolution section labels and emphasized the audio option.
+- Static Java structure/option checks, JavaScript syntax and CSS brace checks passed. No Gradle/APK build or Android runtime benchmark/download test performed. Package ID, signing, launcher icon workflow/assets and audio-player code unchanged.
