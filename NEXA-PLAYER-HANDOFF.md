@@ -740,3 +740,5 @@ Updated `js/library-features.js` on `main`.
 - Forced the options sheet to render as a full-width block bottom sheet (up to 560px), and each option as a single horizontal row with icon left and label right. Added explicit flex-direction, ordering, alignment, and width rules to override inherited grid/column styles.
 - Files changed: `js/player-controls-menu.js`, `css/player-redesign.css`.
 - Existing player artwork/layout, theme colors, playback controls, and icon assets were not changed. Source-level inspection only; Acode Preview and Android device verification remain pending.
+
+- Follow-up toolbar fix after device screenshot: the generic toolbar pseudo-element styling rendered the Theme glyph as a solid square, and the legacy Equalizer button's `hidden` attribute was overridden by author CSS. Theme now uses its original inner span glyph (pseudo icon disabled), and the hidden Equalizer trigger is explicitly `display:none!important`; Equalizer remains available in the options sheet. Commit `d57675f9bcb204c94ec93ef6fd673384f330dc3f`. Still requires Acode Preview/device verification.
