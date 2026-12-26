@@ -4,6 +4,7 @@
   const esc = value => String(value || "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const style = document.createElement("style");
   style.textContent = `
+    #playerScreen .player-more-backdrop{position:fixed;inset:0;z-index:10039;background:rgba(0,0,0,.52);backdrop-filter:blur(3px)}
     #playerScreen .player-more-menu {
       position:absolute!important; z-index:10040!important;
       top:auto!important; right:14px!important; left:14px!important;
@@ -19,6 +20,7 @@
       -webkit-backdrop-filter:blur(22px)!important;
     }
     #playerScreen .player-more-menu[hidden]{display:none!important}
+    #playerScreen .player-more-menu-handle{width:38px;height:4px;margin:0 auto 10px;border-radius:8px;background:rgba(127,127,127,.45)}
     #playerScreen .player-more-menu-head{display:flex;align-items:center;justify-content:space-between;padding:3px 7px 11px;font-size:12px;font-weight:800;letter-spacing:.08em;opacity:.65}
     #playerScreen .player-more-menu-head button{width:32px;height:32px;border:0;border-radius:50%;background:rgba(127,127,127,.12);color:inherit;font-size:20px}
     #playerScreen .player-more-option{display:flex!important;align-items:center!important;gap:14px!important;width:100%!important;min-height:54px!important;padding:8px 10px!important;border:0!important;border-radius:13px!important;background:transparent!important;color:inherit!important;text-align:left!important;box-shadow:none!important;font-size:15px!important;font-weight:500!important;line-height:1.25!important}
@@ -112,6 +114,7 @@
   }
   function buildMenu(screen,menu){
     menu.innerHTML="";
+    const handle=document.createElement("div");handle.className="player-more-menu-handle";menu.appendChild(handle);
     const head=document.createElement("div");head.className="player-more-menu-head";head.innerHTML='<span>PLAYER OPTIONS</span><button type="button" aria-label="Close">×</button>';
     head.querySelector("button").onclick=()=>close(screen);menu.appendChild(head);
     addOption(menu,"sleep","Sleep timer","sleep",openSleep);
@@ -142,16 +145,17 @@
       menu.appendChild(row);
     }
   }
-  function close(screen){const menu=screen?.querySelector("#playerMoreMenu"),trigger=screen?.querySelector("#playerMoreBtn");if(menu)menu.hidden=true;if(trigger)trigger.setAttribute("aria-expanded","false")}
+  function close(screen){const menu=screen?.querySelector("#playerMoreMenu"),backdrop=screen?.querySelector(".player-more-backdrop"),trigger=screen?.querySelector("#playerMoreBtn");if(menu)menu.hidden=true;if(backdrop)backdrop.hidden=true;if(trigger)trigger.setAttribute("aria-expanded","false")}
   function setup(screen){
     if(!screen||screen.dataset.moreControlsReady==="2")return;
     const top=screen.querySelector(".player-top");if(!top||!screen.querySelector(".player-extra")||!screen.querySelector("#queueBtn"))return;
     screen.dataset.moreControlsReady="2";
     const trigger=document.createElement("button");trigger.type="button";trigger.id="playerMoreBtn";trigger.setAttribute("aria-label","More player options");trigger.setAttribute("aria-expanded","false");trigger.title="More options";trigger.textContent="⋮";top.appendChild(trigger);
+    const backdrop=document.createElement("div");backdrop.className="player-more-backdrop";backdrop.hidden=true;backdrop.addEventListener("click",()=>close(screen));screen.appendChild(backdrop);
     const menu=document.createElement("div");menu.className="player-more-menu";menu.id="playerMoreMenu";menu.hidden=true;screen.appendChild(menu);
     const refresh=()=>buildMenu(screen,menu);
     refresh();
-    trigger.addEventListener("click",e=>{e.stopPropagation();const opening=menu.hidden;if(opening)refresh();menu.hidden=!opening;trigger.setAttribute("aria-expanded",String(opening))});
+    trigger.addEventListener("click",e=>{e.stopPropagation();const opening=menu.hidden;if(opening)refresh();menu.hidden=!opening;backdrop.hidden=!opening;trigger.setAttribute("aria-expanded",String(opening))});
     menu.addEventListener("click",e=>{if(e.target.closest("button")&&!e.target.closest(".player-more-menu-head")){if(!e.target.closest(".player-more-option"))close(screen)}});
     document.addEventListener("click",e=>{if(!menu.hidden&&!menu.contains(e.target)&&e.target!==trigger)close(screen)});
     document.addEventListener("keydown",e=>{if(e.key==="Escape")close(screen)});
