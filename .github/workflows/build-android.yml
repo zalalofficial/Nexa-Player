@@ -484,6 +484,9 @@ jobs:
           tree.write(manifest, encoding="utf-8", xml_declaration=True)
           PY
 
+      - name: Add Extra Home Widgets
+        run: python3 native/widgets/setup.py
+
       - name: Final Launcher Icon Conflict Check
         run: |
           # Capacitor or a dependency may contribute its own robot vector
