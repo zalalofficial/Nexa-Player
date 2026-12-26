@@ -716,3 +716,15 @@ Updated `js/library-features.js` on `main`.
 - Files changed: `native/YtDownloadPlugin.java`, `js/yt-download.js`, `css/media-downloader.css`, `.github/workflows/build-android.yml`.
 - No visual redesign, player layout, app theme, package ID, signing configuration, icon assets, or downloader formats were intentionally changed.
 - Static review confirms ACTION_VIEW filters, MIME resolution, permission callback, and JS progress rendering are present. Native compilation, generated manifest verification, Android chooser behavior, notification permission prompt, background notification progress, and device testing remain pending. A new APK build is required before these Android manifest/native changes take effect.
+
+
+## Player Options menu and Crossfade behavior refinement — 2026-12-26
+
+- User supplied a reference screenshot for the audio player's three-dot menu and asked for a full icon-and-label options sheet plus working Immersive / track-transition behavior.
+- Rebuilt `js/player-controls-menu.js` as a rounded, scrollable options sheet with screenshot-style rows: Sleep Timer, Playback Speed, Ringtone Editor, Album, Artist, Edit Song Info, Current Album Cover, Share, Earphones, Remove from Queue, Home Screen Widget. Added links to the existing Player Theme, Advanced Equalizer, Immersive, Crossfade & Gapless, Bluetooth/audio and Ringtone controls where those controls are present.
+- Added functional actions: Sleep Timer opens its existing panel; playback speed cycles 0.75× to 2×; Album/Artist display current track metadata; Edit Song Info updates current in-memory metadata; Current Album Cover opens a large preview; Share uses Android/Web Share where available; Earphones opens the existing audio-device panel; Remove from Queue removes the current item from a copied queue list (does not delete the media library file); Home Screen Widget displays Android launcher instructions.
+- Exposed a small `NexaSleepTimer` API for opening/cancelling/starting the existing timer. Added `NexaPlaybackBridge.getCurrentItem`, `removeCurrentFromQueue`, and `updateCurrentMetadata` helpers.
+- Clarified behavior: Immersive is an artwork-reactive visual ambience effect, not an audio crossfade. Crossfade & Gapless is the audio transition feature. Updated next-track selection to respect Repeat One and fixed crossfade preloading so repeated time updates do not continually reload the same not-yet-ready standby deck; next-track preparation begins earlier.
+- Files changed: `js/player-controls-menu.js`, `js/app.js`, `js/sleep-timer.js`, `js/crossfade-gapless.js`.
+- No app-wide design, player artwork/layout, theme palette, icon, package ID, signing, video player, or downloader files were changed.
+- Validation is source-level only. Acode Preview, native compilation, actual audible crossfade, Android share sheet, and device behavior remain untested. Crossfade is automatic near the end of a track; manual Next remains immediate by design. No APK build started.
