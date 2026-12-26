@@ -146,3 +146,11 @@
 #nexaDlBar b{display:block;height:100%;background:#19d47b;transition:width .25s}
 #nexaDlBar.waiting b{width:35%!important;animation:dlWait 1.2s linear infinite}
 @keyframes dlWait{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+
+.nexa-yt-history-item{flex-wrap:wrap}
+.nexa-yt-history-info{flex:1;min-width:0}
+.nexa-yt-progress-track{height:7px!important;margin-top:8px;overflow:hidden;border-radius:9px;background:#ffffff1f}
+.nexa-yt-progress-fill{display:block;height:100%;border-radius:9px;background:#19d47b;transition:width .25s}
+.nexa-yt-actions{display:flex;gap:8px;width:100%;margin-top:10px}
+.nexa-yt-actions button{flex:1;min-height:38px;border:1px solid #ffffff1f;border-radius:12px;background:#ffffff12;color:inherit;font-weight:700;font-size:12.5px}
+.nexa-yt-actions button:first-child:not(:only-child){border-color:#19d47b66;color:#19d47b}
