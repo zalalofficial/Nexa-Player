@@ -55,6 +55,46 @@ public class YtDownloadPlugin extends Plugin {
     private static final String CHANNEL = "nexa_yt_download";
     private final ExecutorService infoQueue = Executors.newSingleThreadExecutor();
     private final ExecutorService downloadQueue = Executors.newSingleThreadExecutor();
+    // One flag per running download: "", "paused" or "cancelled".
+    private final java.util.Map<Integer, java.util.concurrent.atomic.AtomicReference<String>> runs =
+        new java.util.concurrent.ConcurrentHashMap<>();
+
+    @PluginMethod
+    public void pauseDownload(PluginCall call) { stopDownload(call, "paused"); }
+
+    @PluginMethod
+    public void cancelDownload(PluginCall call) { stopDownload(call, "cancelled"); }
+
+    private void stopDownload(PluginCall call, String state) {
+        int id = call.getInt("downloadId", 0);
+        java.util.concurrent.atomic.AtomicReference<String> flag = runs.get(id);
+        if (flag != null) flag.set(state);
+        YoutubeDL.getInstance().destroyProcessById("nexa-" + id);
+        if ("cancelled".equals(state)) removeWork(new File(getContext().getCacheDir(), "yt-" + id));
+        announceStopped(id, state);
+        call.resolve();
+    }
+
+    private void announceStopped(int id, String state) {
+        boolean paused = "paused".equals(state);
+        String text = paused ? "ডাউনলোড থামানো আছে" : "ডাউনলোড বাতিল হয়েছে";
+        if (paused) notifyUser(id, text, false);
+        else {
+            NotificationManager manager = (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+            if (manager != null) manager.cancel(id);
+        }
+        JSObject data = new JSObject();
+        data.put("downloadId", id);
+        data.put("status", state);
+        data.put("message", text);
+        notifyListeners("ytDownloadState", data);
+    }
+
+    private static void removeWork(File work) {
+        File[] left = work.listFiles();
+        if (left != null) for (File file : left) file.delete();
+        work.delete();
+    }
     private volatile boolean ready = false;
     private volatile boolean initialized = false;
     private volatile boolean updateAttempted = false;
@@ -243,7 +283,10 @@ public class YtDownloadPlugin extends Plugin {
         final int audioQuality = (requestedAudioQuality == 128 || requestedAudioQuality == 192 || requestedAudioQuality == 320)
             ? requestedAudioQuality : 192;
         if (!isAllowed(url)) { call.reject("সঠিক YouTube লিংক দিন"); return; }
-        final int id = (int) (System.currentTimeMillis() % 100000) + 5000;
+        int resumeId = call.getInt("resumeId", 0);
+        final int id = resumeId > 0 ? resumeId : (int) (System.currentTimeMillis() % 100000) + 5000;
+        final java.util.concurrent.atomic.AtomicReference<String> flag = new java.util.concurrent.atomic.AtomicReference<>("");
+        runs.put(id, flag);
         JSObject accepted = new JSObject();
         accepted.put("downloadId", id);
         call.resolve(accepted);
@@ -252,15 +295,18 @@ public class YtDownloadPlugin extends Plugin {
         downloadQueue.execute(() -> {
             File work = new File(getContext().getCacheDir(), "yt-" + id);
             try {
+                if (!flag.get().isEmpty()) return;
                 emitDownload(id, "downloading", "ডাউনলোড হচ্ছে…", 0, null, null);
                 notifyUser(id, "ডাউনলোড হচ্ছে…", true);
                 prepare();
+                if (!flag.get().isEmpty()) return;
                 work.mkdirs();
                 YoutubeDLRequest request = new YoutubeDLRequest(url);
                 addNetworkOptions(request);
                 request.addOption("--no-mtime");
                 request.addOption("--newline");
                 request.addOption("--progress");
+                request.addOption("--continue");
                 request.addOption("--no-write-info-json");
                 request.addOption("--no-write-thumbnail");
                 request.addOption("--no-write-description");
@@ -280,6 +326,10 @@ public class YtDownloadPlugin extends Plugin {
                 }
                 YoutubeDL.getInstance().execute(request, "nexa-" + id,
                     (progress, etaSeconds, line) -> {
+                        if (!flag.get().isEmpty()) {
+                            YoutubeDL.getInstance().destroyProcessById("nexa-" + id);
+                            return kotlin.Unit.INSTANCE;
+                        }
                         float value = progress;
                         // Read the percentage from the raw line when the library reports none.
                         java.util.regex.Matcher match = java.util.regex.Pattern
@@ -290,6 +340,7 @@ public class YtDownloadPlugin extends Plugin {
                         return kotlin.Unit.INSTANCE;
                     });
 
+                if (!flag.get().isEmpty()) return;
                 File[] files = work.listFiles(file ->
                     file.isFile() && file.length() > 0 &&
                     !file.getName().endsWith(".part") &&
@@ -300,12 +351,13 @@ public class YtDownloadPlugin extends Plugin {
                 emitDownload(id, "completed", "ডাউনলোড সম্পন্ন হয়েছে", 100, files[0].getName(),
                     savedUri == null ? null : savedUri.toString());
             } catch (Throwable error) {
+                if (!flag.get().isEmpty()) return;
                 notifyUser(id, "ডাউনলোড ব্যর্থ হয়েছে", false);
                 emitDownload(id, "failed", "ডাউনলোড ব্যর্থ: " + shortError(error), 0, null, null);
             } finally {
-                File[] left = work.listFiles();
-                if (left != null) for (File file : left) file.delete();
-                work.delete();
+                // A paused download keeps its partial file for Continue.
+                if (!"paused".equals(flag.get())) removeWork(work);
+                runs.remove(id, flag);
             }
         });
     }
