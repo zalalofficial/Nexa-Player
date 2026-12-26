@@ -153,3 +153,9 @@
 #playerScreen .player-theme-check{position:absolute;top:10px;right:10px}
 @keyframes isUp{from{opacity:0;transform:translateY(14px)}}
 #playerScreen .player-theme-heading{position:sticky;top:0;z-index:2;padding:6px 0 10px;background:#1b1a26}
+
+/* Seek bar: coloured up to the current time. */
+#playerScreen#playerScreen #seekBar{--fill:var(--player-accent,#35e39a)}
+#playerScreen#playerScreen[data-player-theme="default"] #seekBar{--fill:#35e39a}
+#playerScreen#playerScreen #seekBar::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:linear-gradient(90deg,var(--fill) var(--p,0%),var(--track,#ffffff40) var(--p,0%))}
+#playerScreen#playerScreen #seekBar::-webkit-slider-thumb{margin-top:-5px;width:15px;height:15px;background:var(--fill);box-shadow:0 0 0 4px #ffffff26}
