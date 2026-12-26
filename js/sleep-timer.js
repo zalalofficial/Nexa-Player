@@ -141,6 +141,14 @@
     if (modal) modal.classList.remove("open");
   }
 
+  window.NexaSleepTimer = {
+    open: openModal,
+    close: closeModal,
+    cancel: cancelTimer,
+    start: startTimer,
+    getDeadline: () => deadline
+  };
+
   function addSettingsButton() {
     const actions = document.querySelector(".settings-list + .page-actions");
     if (!actions || actions.querySelector(".sleep-timer-open")) return;
