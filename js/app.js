@@ -2383,6 +2383,7 @@ function createPlayer() {
 
   seekBar.addEventListener("input", event => {
     seekDragging = true;
+    event.target.style.setProperty("--p", event.target.value / 10 + "%");
 
     if (audio.duration) {
       $("elapsed").textContent =
@@ -2584,6 +2585,7 @@ function syncPlayer(updateRows = true) {
     $("seekBar").value = audio.duration
       ? Math.round(audio.currentTime / audio.duration * 1000)
       : 0;
+    $("seekBar").style.setProperty("--p", $("seekBar").value / 10 + "%");
 
     $("elapsed").textContent = formatTime(audio.currentTime);
   }
