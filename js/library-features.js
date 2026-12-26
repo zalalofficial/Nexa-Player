@@ -1748,6 +1748,8 @@
     }
   }
 
+  const openFolders = new Set();
+
   function renderFolders() {
     const root = pageRoot();
     root.innerHTML = "";
@@ -1850,14 +1852,31 @@
       }
 
       folders.forEach((items, folderName) => {
-        const folderTitle = document.createElement("div");
-        folderTitle.className = "nexa-folder-heading";
-        folderTitle.textContent = "📁 " + folderName + " • " + items.length;
+        // A card for each folder; tap it to show or hide the files.
+        const key = group.type + ":" + folderName;
+        const folderTitle = document.createElement("button");
+        folderTitle.type = "button";
+        folderTitle.className = "nexa-folder-card";
+        const name = document.createElement("strong");
+        name.textContent = folderName;
+        const count = document.createElement("small");
+        count.textContent = items.length + (group.type === "video" ? "টি ভিডিও" : "টি গান");
+        folderTitle.append(name, count);
         root.appendChild(folderTitle);
 
         const box = document.createElement("div");
         box.className = "media-list";
         box.dataset.nexaType = group.type;
+        const show = open => {
+          box.hidden = !open;
+          folderTitle.setAttribute("aria-expanded", String(open));
+        };
+        show(openFolders.has(key));
+        folderTitle.onclick = () => {
+          const open = box.hidden;
+          if (open) openFolders.add(key); else openFolders.delete(key);
+          show(open);
+        };
         root.appendChild(box);
         drawList(items, group.type, box);
       });
