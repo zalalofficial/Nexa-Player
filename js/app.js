@@ -2157,6 +2157,7 @@ window.NexaPlaybackBridge = {
     return true;
   },
   getNextTrack() {
+    if (repeatMode === "one") return null;
     if (!currentList.length || (currentIndex === currentList.length - 1 && !settings.autoplay && repeatMode !== "all")) return null;
     let index;
     if (shuffled && currentList.length > 1) {
