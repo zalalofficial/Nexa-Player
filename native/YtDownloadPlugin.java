@@ -5,6 +5,7 @@ import android.app.NotificationManager;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.Manifest;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
@@ -19,6 +20,8 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.yausername.ffmpeg.FFmpeg;
 import com.yausername.youtubedl_android.YoutubeDL;
@@ -41,7 +44,12 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-@CapacitorPlugin(name = "YtDownload")
+@CapacitorPlugin(
+    name = "YtDownload",
+    permissions = {
+        @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS })
+    }
+)
 public class YtDownloadPlugin extends Plugin {
     private static final String CHANNEL = "nexa_yt_download";
     private final ExecutorService infoQueue = Executors.newSingleThreadExecutor();
@@ -122,6 +130,24 @@ public class YtDownloadPlugin extends Plugin {
         if (host == null || !"https".equalsIgnoreCase(uri.getScheme())) return false;
         host = host.toLowerCase(java.util.Locale.ROOT);
         return host.equals("youtu.be") || host.equals("youtube.com") || host.endsWith(".youtube.com");
+    }
+
+    @PluginMethod
+    public void requestNotificationPermission(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 33 || getPermissionState("notifications") == PermissionState.GRANTED) {
+            JSObject result = new JSObject();
+            result.put("granted", true);
+            call.resolve(result);
+            return;
+        }
+        requestPermissionForAlias("notifications", call, "notificationPermissionCallback");
+    }
+
+    @PermissionCallback
+    private void notificationPermissionCallback(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("granted", getPermissionState("notifications") == PermissionState.GRANTED);
+        call.resolve(result);
     }
 
     @PluginMethod
@@ -323,8 +349,20 @@ public class YtDownloadPlugin extends Plugin {
             call.reject("ফাইলের URI পাওয়া যায়নি"); return;
         }
         try {
+            Uri uri = Uri.parse(uriText);
+            String resolvedMime = getContext().getContentResolver().getType(uri);
+            if (resolvedMime == null || resolvedMime.trim().isEmpty() || "*/*".equals(resolvedMime)) {
+                resolvedMime = mime;
+            }
+            if (resolvedMime == null || resolvedMime.trim().isEmpty() || "*/*".equals(resolvedMime)) {
+                String path = uri.getLastPathSegment();
+                String ext = path != null && path.contains(".")
+                    ? path.substring(path.lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT) : "";
+                resolvedMime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
+            }
+            if (resolvedMime == null || resolvedMime.trim().isEmpty()) resolvedMime = "*/*";
             Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setDataAndType(Uri.parse(uriText), mime);
+            intent.setDataAndType(uri, resolvedMime);
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(intent);
