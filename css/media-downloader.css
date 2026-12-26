@@ -120,3 +120,23 @@
 :root[data-theme="light"] .nexa-yt-history-heading,:root[data-theme="light"] .nexa-yt-history-info strong { color:#173323; }
 :root[data-theme="light"] .nexa-yt-history-item { background:#fff; border-color:#0c6b3b20; }
 :root[data-theme="light"] .nexa-yt-history-info small,:root[data-theme="light"] .nexa-yt-history-empty { color:#587363; }
+
+
+/* Live per-download progress indicator (keeps the existing downloader layout). */
+.nexa-yt-progress-track {
+  display:block;
+  width:100%;
+  height:4px;
+  margin-top:7px;
+  overflow:hidden;
+  border-radius:99px;
+  background:rgba(130,150,138,.22);
+}
+.nexa-yt-progress-fill {
+  display:block;
+  width:0;
+  height:100%;
+  border-radius:inherit;
+  background:var(--green, #19d47b);
+  transition:width .25s ease;
+}
