@@ -259,6 +259,8 @@ public class YtDownloadPlugin extends Plugin {
                 YoutubeDLRequest request = new YoutubeDLRequest(url);
                 addNetworkOptions(request);
                 request.addOption("--no-mtime");
+                request.addOption("--newline");
+                request.addOption("--progress");
                 request.addOption("--no-write-info-json");
                 request.addOption("--no-write-thumbnail");
                 request.addOption("--no-write-description");
@@ -278,7 +280,12 @@ public class YtDownloadPlugin extends Plugin {
                 }
                 YoutubeDL.getInstance().execute(request, "nexa-" + id,
                     (progress, etaSeconds, line) -> {
-                        int percent = Math.max(0, Math.min(100, Math.round(progress)));
+                        float value = progress;
+                        // Read the percentage from the raw line when the library reports none.
+                        java.util.regex.Matcher match = java.util.regex.Pattern
+                            .compile("(\\d+(?:\\.\\d+)?)%").matcher(String.valueOf(line));
+                        if (match.find()) value = Float.parseFloat(match.group(1));
+                        int percent = Math.max(0, Math.min(100, Math.round(value)));
                         notifyProgress(id, percent, etaSeconds);
                         return kotlin.Unit.INSTANCE;
                     });
@@ -339,6 +346,45 @@ public class YtDownloadPlugin extends Plugin {
             // Older Android versions save inside the app-specific Downloads folder.
             MediaScannerConnection.scanFile(getContext(), new String[]{target.getAbsolutePath()}, null, null);
             return null;
+        }
+    }
+
+    @PluginMethod
+    public void takeOpenedMedia(PluginCall call) {
+        JSObject result = new JSObject();
+        try {
+            Intent intent = getActivity().getIntent();
+            if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null
+                    && (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+                Uri uri = intent.getData();
+                String scheme = uri.getScheme();
+                if ("content".equals(scheme) || "file".equals(scheme)) {
+                    String name = uri.getLastPathSegment();
+                    long size = 0;
+                    if ("content".equals(scheme)) {
+                        try (android.database.Cursor cursor = getContext().getContentResolver()
+                                .query(uri, null, null, null, null)) {
+                            if (cursor != null && cursor.moveToFirst()) {
+                                int n = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+                                int z = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE);
+                                if (n >= 0) name = cursor.getString(n);
+                                if (z >= 0) size = cursor.getLong(z);
+                            }
+                        }
+                    }
+                    String mime = getContext().getContentResolver().getType(uri);
+                    if (mime == null) mime = intent.getType();
+                    result.put("uri", uri.toString());
+                    result.put("name", name);
+                    result.put("size", size);
+                    result.put("mime", mime == null ? "audio/*" : mime);
+                    intent.setAction(Intent.ACTION_MAIN);
+                    intent.setData(null);
+                }
+            }
+            call.resolve(result);
+        } catch (Throwable error) {
+            call.reject("ফাইল পড়া যায়নি: " + shortError(error));
         }
     }
 
