@@ -1,0 +1,42 @@
+/* Settings page redesign (style only; markup and behaviour unchanged) */
+.nexa-settings-list{display:block!important;padding:0!important;background:none!important;border:0!important}
+.nexa-settings-list .nexa-settings-section{margin:0 0 22px!important;padding:0!important;overflow:visible!important;background:none!important;border:0!important;box-shadow:none!important;animation:stIn .4s cubic-bezier(.2,.8,.2,1) both}
+.nexa-settings-list .nexa-settings-section:nth-of-type(2){animation-delay:.06s}
+.nexa-settings-list .nexa-settings-section:nth-of-type(3){animation-delay:.12s}
+.nexa-settings-list .nexa-settings-section:nth-of-type(4){animation-delay:.18s}
+.nexa-settings-list .nexa-settings-section-title{display:flex;align-items:center;padding:0 6px 9px!important;margin:0!important;background:none!important;border:0!important}
+.nexa-settings-list .nexa-settings-section-title>span,.nexa-settings-list .nexa-settings-section-title small{display:none!important}
+.nexa-settings-list .nexa-settings-section-title strong{font-size:14px;color:var(--green,#19d47b)}
+.nexa-settings-list .nexa-setting-row{display:flex!important;align-items:center;gap:13px;width:100%;min-height:68px;margin:0!important;padding:12px 14px!important;border:1px solid var(--border,#ffffff14)!important;border-top-width:0!important;border-radius:0!important;background:var(--surface,#111a16)!important;box-shadow:none!important;text-align:left}
+.nexa-settings-list .nexa-settings-section-title+.nexa-setting-row{border-top-width:1px!important;border-radius:20px 20px 0 0!important}
+.nexa-settings-list .nexa-settings-section>.nexa-setting-row:last-child{border-radius:0 0 20px 20px!important}
+.nexa-settings-list button.nexa-setting-row:active{filter:brightness(1.25)}
+.nexa-settings-list .nexa-setting-row>div:first-child{flex:1;min-width:0}
+.nexa-settings-list .nexa-setting-row strong{display:block;font-size:14px}
+.nexa-settings-list .nexa-setting-row small{display:block;margin-top:3px;font-size:11.5px;line-height:1.5;color:var(--muted,#8da096)}
+.nexa-settings-list .nexa-setting-row::before{content:"";flex:0 0 38px;height:38px;border-radius:12px;background:var(--ic-c,#19d47b);-webkit-mask:var(--i) center/20px no-repeat,linear-gradient(#0003,#0003);mask:var(--i) center/20px no-repeat,linear-gradient(#0003,#0003)}
+.nexa-settings-list #autoplaySetting{-webkit-appearance:none;appearance:none;flex:0 0 48px;width:48px;height:28px;margin:0;border-radius:99px;background:radial-gradient(circle,#fff 10px,#0000 11px) left center/28px 28px no-repeat,#7c8b8366;transition:background-position .25s,background-color .25s}
+.nexa-settings-list #autoplaySetting:checked{background-position:right center;background-color:var(--green,#19d47b)}
+.nexa-settings-list .accent-options{gap:9px}
+.nexa-settings-list .accent-dot{width:26px!important;height:26px!important}
+.nexa-settings-list .nexa-settings-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px!important;padding:0!important}
+.nexa-settings-list .nexa-settings-stats>div{padding:16px!important;border-radius:20px!important;text-align:center}
+.nexa-settings-list .nexa-settings-stats strong{font-size:28px}
+.nexa-settings-list .nexa-setting-info,.nexa-settings-list .nexa-settings-note{margin:0 0 10px!important;border-radius:16px!important}
+.nexa-settings-list .nexa-settings-note{margin:10px 0 0!important}
+.nexa-settings-list .nexa-update-card{width:100%;margin:0 0 10px!important;border-radius:20px!important}
+.nexa-settings-actions{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 20px!important}
+.nexa-settings-actions button{min-height:48px;margin:0!important;border-radius:16px!important}
+@keyframes stIn{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){.nexa-settings-list .nexa-settings-section{animation:none}}
+.nexa-settings-list .nexa-setting-row:has(#autoplaySetting){--ic-c:#19d47b;--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%204l12%208-12%208z%27/%3E%3C/svg%3E")}
+.nexa-settings-list #sleepTimerInfo{--ic-c:#8b7cff;--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M20%2014A8%208%200%201110%204a7%207%200%200010%2010z%27/%3E%3C/svg%3E")}
+.nexa-settings-list .nexa-setting-row:has(#appThemeSetting){--ic-c:#f0a63a;--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%274%27/%3E%3Cpath%20d%3D%27M12%202v2M12%2020v2M2%2012h2M20%2012h2M5%205l1%201M18%2018l1%201M19%205l-1%201M6%2018l-1%201%27/%3E%3C/svg%3E")}
+.nexa-settings-list .nexa-setting-row:has(.accent-options){--ic-c:#ff5d85;--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203s6%207%206%2011a6%206%200%2001-12%200c0-4%206-11%206-11z%27/%3E%3C/svg%3E")}
+.nexa-settings-list #clearRecentSetting{--ic-c:#ff7a59;--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%207h16M9%207V4h6v3M6%207l1%2013h10l1-13%27/%3E%3C/svg%3E")}
+.nexa-settings-list .nexa-setting-row:has(.nexa-version-pill){--ic-c:#4b9cff;--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27/%3E%3Cpath%20d%3D%27M12%2011v6M12%207v1%27/%3E%3C/svg%3E")}
+.nexa-settings-list #resetSettings{--ic-c:#ff5d5d;--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%204v6h6%27/%3E%3Cpath%20d%3D%27M5%2010a8%208%200%20111%207%27/%3E%3C/svg%3E")}
+.nexa-settings-list .nexa-settings-section::before,.nexa-settings-list .nexa-settings-section::after,.nexa-settings-list .nexa-settings-section-title::before,.nexa-settings-list .nexa-settings-section-title::after{content:none!important}
+.nexa-settings-list .nexa-settings-section-title,.nexa-settings-list .nexa-settings-section-title>div{background:none!important;box-shadow:none!important;backdrop-filter:none!important}
+.nexa-settings-list .nexa-setting-row:has(+.nexa-settings-note){border-radius:0 0 20px 20px!important}
+.nexa-settings-list .nexa-update-card{box-sizing:border-box;width:100%!important}
