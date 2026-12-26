@@ -13,7 +13,9 @@
     { id:"ocean", name:"Ocean Wave", bn:"সমুদ্র", colors:["#04364a","#64e0e8","#0a6c8a"] },
     { id:"cassette2", name:"Retro Cassette", bn:"রেট্রো ক্যাসেট", colors:["#d9c7a3","#e0552f","#2b2b33"] },
     { id:"sakura", name:"Sakura", bn:"সাকুরা", colors:["#ffe4ec","#d6457a","#ffb3c9"] },
-    { id:"gold", name:"Royal Gold", bn:"রয়্যাল গোল্ড", colors:["#0f0d08","#e9c46a","#6b5320"] }
+    { id:"gold", name:"Royal Gold", bn:"রয়্যাল গোল্ড", colors:["#0f0d08","#e9c46a","#6b5320"] },
+    { id:"masjid", name:"Emerald Masjid", bn:"মসজিদ", colors:["#063c33","#e8c877","#0b5c4b"] },
+    { id:"hilal", name:"Hilal Night", bn:"হিলাল রাত", colors:["#0b1438","#ffd98a","#2b3a7a"] }
   ];
 
 
