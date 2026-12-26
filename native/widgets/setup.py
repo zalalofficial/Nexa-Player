@@ -50,13 +50,15 @@ def labels(title, sub, gravity="start", w="match_parent", extra=""):
     return (f'<LinearLayout android:layout_width="{w}" android:layout_height="wrap_content" android:orientation="vertical" {extra}>'
             + one("title", title, "#FFFFFF", 'android:textStyle="bold"') + one("artist", sub, "#9FB5AA", "") + '</LinearLayout>')
 
-def controls(side, main, gap, extra=""):
-    pad = lambda size: f'android:padding="{size // 4}dp"'
-    return (f'<LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" {extra}>'
-            + image("previous", f"{side}dp", f"{side}dp", "ic_nw_prev", pad(side))
-            + image("play_pause", f"{main}dp", f"{main}dp", "ic_nw_play",
-                    f'android:background="@drawable/nw_play_bg" {pad(main)} android:layout_marginLeft="{gap}dp" android:layout_marginRight="{gap}dp"')
-            + image("next", f"{side}dp", f"{side}dp", "ic_nw_next", pad(side)) + '</LinearLayout>')
+def controls(side, main, extra="", width="match_parent"):
+    def cell(name, size, src, more=""):
+        return ('<FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">'
+                + image(name, f"{size}dp", f"{size}dp", src,
+                        f'android:layout_gravity="center" android:padding="{size // 4}dp" {more}') + '</FrameLayout>')
+    return (f'<LinearLayout android:layout_width="{width}" android:layout_height="wrap_content" android:gravity="center" {extra}>'
+            + cell("previous", side, "ic_nw_prev")
+            + cell("play_pause", main, "ic_nw_play", 'android:background="@drawable/nw_play_bg"')
+            + cell("next", side, "ic_nw_next") + '</LinearLayout>')
 
 def layout(name, body, bg="nw_bg", orientation="vertical", pad=14):
     write(RES / f"layout/{name}.xml",
@@ -68,24 +70,24 @@ row = lambda inner: ('<LinearLayout android:layout_width="match_parent" android:
                      f'android:gravity="center_vertical">{inner}</LinearLayout>')
 grow = 'android:layout_weight="1" android:layout_marginLeft="10dp"'
 
-layout("nexa_w_capsule", art("44dp", "44dp") + labels(13, 10, w="0dp", extra=grow) + controls(34, 42, 2),
-       "nw_capsule_bg", "horizontal", 8)
-layout("nexa_w_medium", row(art("56dp", "56dp") + labels(15, 12, w="0dp", extra=grow))
-       + controls(46, 50, 22, 'android:layout_marginTop="10dp"'))
+layout("nexa_w_capsule", art("34dp", "34dp") + labels(12, 9, w="0dp", extra=grow) + controls(30, 34, width="104dp"),
+       "nw_capsule_bg", "horizontal", 4)
+layout("nexa_w_medium", row(art("40dp", "40dp") + labels(14, 11, w="0dp", extra=grow))
+       + controls(34, 40, 'android:layout_marginTop="6dp"'), pad=10)
 layout("nexa_w_large", art("match_parent", "0dp", 'android:layout_weight="1"')
-       + labels(18, 13, "center", extra='android:layout_marginTop="10dp"')
-       + controls(52, 60, 26, 'android:layout_marginTop="10dp"'))
+       + labels(16, 12, "center", extra='android:layout_marginTop="8dp"')
+       + controls(44, 52, 'android:layout_marginTop="8dp"'), pad=12)
 layout("nexa_w_portrait", art("match_parent", "0dp", 'android:layout_weight="1"')
-       + labels(13, 10, "center", extra='android:layout_marginTop="8dp"')
-       + controls(34, 44, 6, 'android:layout_marginTop="8dp"'), pad=10)
+       + labels(12, 10, "center", extra='android:layout_marginTop="6dp"')
+       + controls(30, 36, 'android:layout_marginTop="6dp"'), pad=8)
 
-widgets = [("NexaCapsuleWidget", "nexa_w_capsule", "Nexa Capsule", 250, 60),
+widgets = [("NexaCapsuleWidget", "nexa_w_capsule", "Nexa Capsule", 250, 40),
            ("NexaLargeWidget", "nexa_w_large", "Nexa Large", 250, 250),
-           ("NexaPortraitWidget", "nexa_w_portrait", "Nexa Portrait", 130, 200)]
+           ("NexaPortraitWidget", "nexa_w_portrait", "Nexa Portrait", 110, 180)]
 
 # The original widget (declared by the workflow) becomes the Medium size.
 write(RES / "xml/nexa_player_widget_info.xml",
-      f'<appwidget-provider xmlns:android="{NS}" android:minWidth="250dp" android:minHeight="130dp" '
+      f'<appwidget-provider xmlns:android="{NS}" android:minWidth="250dp" android:minHeight="110dp" android:targetCellWidth="4" android:targetCellHeight="2" '
       'android:updatePeriodMillis="0" android:initialLayout="@layout/nexa_w_medium" '
       'android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>')
 
@@ -95,6 +97,7 @@ app = tree.getroot().find("application")
 for receiver in app.findall("receiver"):
     if receiver.get(A + "name") == ".NexaPlayerWidgetProvider":
         receiver.set(A + "label", "Nexa Medium")
+cells = {"nexa_w_capsule": (4, 1), "nexa_w_large": (4, 4), "nexa_w_portrait": (2, 3)}
 for cls, name, label, width, height in widgets:
     write(JAVA / f"{cls}.java",
           "package com.nexaplayer.app;\n\n"
@@ -102,6 +105,7 @@ for cls, name, label, width, height in widgets:
           f"    @Override protected int fixedLayout() {{ return R.layout.{name}; }}\n}}\n")
     write(RES / f"xml/{name}_info.xml",
           f'<appwidget-provider xmlns:android="{NS}" android:minWidth="{width}dp" android:minHeight="{height}dp" '
+          f'android:targetCellWidth="{cells[name][0]}" android:targetCellHeight="{cells[name][1]}" '
           f'android:updatePeriodMillis="0" android:initialLayout="@layout/{name}" '
           'android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>')
     receiver = ET.SubElement(app, "receiver", {A + "name": "." + cls, A + "exported": "true", A + "label": label})
