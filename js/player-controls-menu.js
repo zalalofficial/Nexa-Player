@@ -6,6 +6,8 @@
   style.textContent = `
     #playerScreen .player-more-backdrop{position:fixed;inset:0;z-index:10039;background:rgba(0,0,0,.52);backdrop-filter:blur(3px)}
     #playerScreen .player-more-menu {
+      display:block!important; box-sizing:border-box!important; width:calc(100% - 28px)!important;
+      max-width:560px!important; min-width:0!important; margin:0 auto!important;
       position:absolute!important; z-index:10040!important;
       top:auto!important; right:14px!important; left:14px!important;
       bottom:calc(env(safe-area-inset-bottom) + 12px)!important;
@@ -23,14 +25,15 @@
     #playerScreen .player-more-menu-handle{width:38px;height:4px;margin:0 auto 10px;border-radius:8px;background:rgba(127,127,127,.45)}
     #playerScreen .player-more-menu-head{display:flex;align-items:center;justify-content:space-between;padding:3px 7px 11px;font-size:12px;font-weight:800;letter-spacing:.08em;opacity:.65}
     #playerScreen .player-more-menu-head button{width:32px;height:32px;border:0;border-radius:50%;background:rgba(127,127,127,.12);color:inherit;font-size:20px}
-    #playerScreen .player-more-option{display:flex!important;align-items:center!important;gap:14px!important;width:100%!important;min-height:54px!important;padding:8px 10px!important;border:0!important;border-radius:13px!important;background:transparent!important;color:inherit!important;text-align:left!important;box-shadow:none!important;font-size:15px!important;font-weight:500!important;line-height:1.25!important}
+    #playerScreen .player-more-option{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:14px!important;width:100%!important;min-height:54px!important;padding:8px 10px!important;border:0!important;border-radius:13px!important;background:transparent!important;color:inherit!important;text-align:left!important;box-shadow:none!important;font-size:15px!important;font-weight:500!important;line-height:1.25!important}
     #playerScreen .player-more-option:active{background:rgba(127,127,127,.14)!important}
     #playerScreen .player-more-option-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid rgba(127,127,127,.22);border-radius:50%;font-size:18px}
-    #playerScreen .player-more-option-label{flex:1;min-width:0}
+    #playerScreen .player-more-option-label{display:block!important;flex:1 1 auto!important;min-width:0!important;text-align:left!important;white-space:normal!important}
+    #playerScreen .player-more-option-icon{order:0!important}
+    #playerScreen .player-more-option-label{order:1!important}
     #playerScreen .player-more-option small{display:block;margin-top:3px;font-size:10px;opacity:.58}
     #playerScreen .player-more-divider{height:1px;margin:7px 5px;background:rgba(127,127,127,.2)}
     #playerScreen #playerMoreBtn{font-size:28px!important}
-    #playerScreen .player-more-menu .player-theme-trigger,
     #playerScreen .player-more-menu .nexa-eq-trigger,
     #playerScreen .player-more-menu .nexa-immersive-trigger,
     #playerScreen .player-more-menu .nexa-crossfade-trigger,
@@ -43,15 +46,19 @@
       background:transparent!important;color:inherit!important;box-shadow:none!important;
       font-size:0!important;flex-direction:row!important;
     }
-    #playerScreen .player-more-menu .player-theme-trigger::before,
     #playerScreen .player-more-menu .nexa-eq-trigger::before,
     #playerScreen .player-more-menu .nexa-immersive-trigger::before,
     #playerScreen .player-more-menu .nexa-crossfade-trigger::before,
     #playerScreen .player-more-menu .nexa-audio-trigger::before,
     #playerScreen .player-more-menu #nexaRingtoneBtn::before{content:"";width:34px;height:34px;flex:0 0 34px;border:1px solid rgba(127,127,127,.22);border-radius:50%;background:currentColor;opacity:.8}
     #playerScreen .player-more-menu button small{font-size:14px!important;font-weight:500!important;letter-spacing:0!important}
-    #playerScreen .player-more-menu .player-theme-trigger span,
     #playerScreen .player-more-menu .nexa-audio-trigger span{display:none!important}
+    #playerScreen .player-toolbar-actions .player-theme-trigger{display:grid!important;place-items:center!important;width:40px!important;height:40px!important;flex:0 0 40px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:var(--player-copy,#fff)!important;box-shadow:none!important}
+    #playerScreen .player-toolbar-actions .player-theme-trigger::before{content:"◐"!important;display:block!important;width:auto!important;height:auto!important;background:none!important;font-size:25px!important;line-height:1!important}
+    #playerScreen .player-toolbar-actions .player-theme-trigger span,#playerScreen .player-toolbar-actions .player-theme-trigger small{display:none!important}
+    #playerScreen .player-toolbar-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important}
+    #playerScreen .player-toolbar-actions #playerMoreBtn{order:2!important}
+    #playerScreen .player-toolbar-actions .player-theme-trigger{order:1!important}
     @media(prefers-color-scheme:dark){#playerScreen .player-more-menu{--player-menu-bg:#fdfdfd;--player-menu-text:#101412}}
     `;
   document.head.appendChild(style);
@@ -130,8 +137,7 @@
     addOption(menu,"widget","Home screen widget","widget",()=>notify("ফোনের Home Screen-এ খালি জায়গায় long-press করে Widgets → Nexa Player নির্বাচন করুন"));
     const divider=document.createElement("div");divider.className="player-more-divider";menu.appendChild(divider);
     const dynamic=[
-      [".player-theme-trigger","Player theme","theme","Change the player appearance"],
-      [".nexa-eq-trigger","Advanced Equalizer","equalizer","Tune bass, mids and treble"],
+      [".nexa-eq-trigger","Equalizer","equalizer","Tune bass, mids and treble"],
       [".nexa-immersive-trigger","Immersive","immersive","Artwork-reactive visual ambience"],
       [".nexa-crossfade-trigger","Crossfade & Gapless","crossfade","Fade between tracks automatically"]
     ];
@@ -150,7 +156,12 @@
     if(!screen||screen.dataset.moreControlsReady==="2")return;
     const top=screen.querySelector(".player-top");if(!top||!screen.querySelector(".player-extra")||!screen.querySelector("#queueBtn"))return;
     screen.dataset.moreControlsReady="2";
-    const trigger=document.createElement("button");trigger.type="button";trigger.id="playerMoreBtn";trigger.setAttribute("aria-label","More player options");trigger.setAttribute("aria-expanded","false");trigger.title="More options";trigger.textContent="⋮";top.appendChild(trigger);
+    const actions=top.querySelector(".player-toolbar-actions")||top;
+    const themeButton=screen.querySelector(".player-theme-trigger");
+    if(themeButton&&themeButton.parentElement!==actions)actions.appendChild(themeButton);
+    const eqButton=screen.querySelector(".nexa-eq-trigger");
+    if(eqButton){eqButton.hidden=true;eqButton.setAttribute("aria-hidden","true");}
+    const trigger=document.createElement("button");trigger.type="button";trigger.id="playerMoreBtn";trigger.setAttribute("aria-label","More player options");trigger.setAttribute("aria-expanded","false");trigger.title="More options";trigger.textContent="⋮";actions.appendChild(trigger);
     const backdrop=document.createElement("div");backdrop.className="player-more-backdrop";backdrop.hidden=true;backdrop.addEventListener("click",()=>close(screen));screen.appendChild(backdrop);
     const menu=document.createElement("div");menu.className="player-more-menu";menu.id="playerMoreMenu";menu.hidden=true;screen.appendChild(menu);
     const refresh=()=>buildMenu(screen,menu);
