@@ -52,8 +52,20 @@
       const name = document.createElement("strong");
       name.textContent = item.fileName || item.title || ("Download #" + item.id);
       const state = document.createElement("small");
-      state.textContent = item.message || (item.status === "completed" ? "সম্পন্ন" : item.status === "failed" ? "ব্যর্থ" : item.status === "queued" ? "কিউতে আছে" : "ডাউনলোড হচ্ছে…");
+      const percent = Math.max(0, Math.min(100, Math.round(Number(item.progress) || 0)));
+      state.textContent = item.status === "downloading"
+        ? "ডাউনলোড হচ্ছে… " + percent + "%"
+        : (item.message || (item.status === "completed" ? "সম্পন্ন" : item.status === "failed" ? "ব্যর্থ" : item.status === "queued" ? "কিউতে আছে" : "ডাউনলোড হচ্ছে…"));
       info.append(name, state);
+      if (item.status === "downloading" || item.status === "queued") {
+        const track = document.createElement("div");
+        track.className = "nexa-yt-progress-track";
+        const fill = document.createElement("span");
+        fill.className = "nexa-yt-progress-fill";
+        fill.style.width = percent + "%";
+        track.appendChild(fill);
+        info.appendChild(track);
+      }
       row.appendChild(info);
       if (item.status === "completed" && item.uri) {
         const open = document.createElement("button");
@@ -143,6 +155,9 @@
         close();
         setStatus("ডাউনলোড শুরু হচ্ছে… নোটিফিকেশন বারে অগ্রগতি দেখা যাবে।");
         try {
+          if (typeof Yt.requestNotificationPermission === "function") {
+            try { await Yt.requestNotificationPermission(); } catch (_) { /* In-app progress remains available if notifications are denied. */ }
+          }
           await Yt.download({ url, height, audioFormat, audioQuality });
         } catch (error) {
           setStatus(error?.message || "ডাউনলোড শুরু করা যায়নি");
