@@ -116,7 +116,7 @@
     head.querySelector("button").onclick=()=>close(screen);menu.appendChild(head);
     addOption(menu,"sleep","Sleep timer","sleep",openSleep);
     addOption(menu,"speed","Playback speed","speed",changeSpeed);
-    addOption(menu,"ringtone","Ringtone editor","ringtone",()=>screen.querySelector("#nexaRingtoneBtn")?.click()||notify("Ringtone Editor লোড হচ্ছে"));
+    addOption(menu,"ringtone","Ringtone editor","ringtone",()=>{const b=screen.querySelector("#nexaRingtoneBtn");if(b)b.click();else notify("Ringtone Editor এখনো প্রস্তুত নয়")});
     addOption(menu,"album","Album","album",()=>showInfo("album"));
     addOption(menu,"artist","Artist","artist",()=>showInfo("artist"));
     addOption(menu,"edit","Edit song info","edit",editInfo);
@@ -127,19 +127,17 @@
     addOption(menu,"widget","Home screen widget","widget",()=>notify("ফোনের Home Screen-এ খালি জায়গায় long-press করে Widgets → Nexa Player নির্বাচন করুন"));
     const divider=document.createElement("div");divider.className="player-more-divider";menu.appendChild(divider);
     const dynamic=[
-      [".player-theme-trigger","Player theme","theme"],
-      [".nexa-eq-trigger","Advanced Equalizer","equalizer"],
-      [".nexa-immersive-trigger","Immersive experience","immersive"],
-      [".nexa-crossfade-trigger","Crossfade & Gapless","crossfade"],
-      [".nexa-audio-trigger","Earphones & audio devices","audio"],
-      ["#nexaRingtoneBtn","Ringtone editor","ringtone"]
+      [".player-theme-trigger","Player theme","theme","Change the player appearance"],
+      [".nexa-eq-trigger","Advanced Equalizer","equalizer","Tune bass, mids and treble"],
+      [".nexa-immersive-trigger","Immersive","immersive","Artwork-reactive visual ambience"],
+      [".nexa-crossfade-trigger","Crossfade & Gapless","crossfade","Fade between tracks automatically"]
     ];
-    for(const [selector,label,icon] of dynamic){
+    for(const [selector,label,icon,sub] of dynamic){
       const button=screen.querySelector(selector);
       if(!button||menu.contains(button)||button.dataset.menuMoved==="1")continue;
       button.dataset.menuMoved="1";
       const row=document.createElement("button");row.type="button";row.className="player-more-option";
-      row.innerHTML='<span class="player-more-option-icon">'+icons[icon]+'</span><span class="player-more-option-label">'+esc(label)+'</span>';
+      row.innerHTML='<span class="player-more-option-icon">'+icons[icon]+'</span><span class="player-more-option-label">'+esc(label)+'<small>'+esc(sub)+'</small></span>';
       row.addEventListener("click",()=>{close(screen);button.click()});
       menu.appendChild(row);
     }
