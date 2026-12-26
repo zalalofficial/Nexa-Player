@@ -730,3 +730,13 @@ Updated `js/library-features.js` on `main`.
 - Validation is source-level only. Acode Preview, native compilation, actual audible crossfade, Android share sheet, and device behavior remain untested. Crossfade is automatic near the end of a track; manual Next remains immediate by design. No APK build started.
 
 - Final menu polish: added a dimmed backdrop, drag-handle-style top marker, outside-tap dismissal, and made all option actions close the sheet before opening their destination. Latest menu commit: `95e158d9f4a20c16ecb57bea2c22e708bbec6efc`.
+
+
+## Player toolbar and options menu correction — 2026-12-26
+
+- User reported the Theme and Equalizer top controls disappeared and the options sheet rendered as a narrow two-column grid.
+- Restored the existing Theme picker trigger to the top toolbar immediately before the three-dot button. Equalizer remains accessible as a menu row; its legacy trigger is hidden but retained for its existing click handler.
+- Corrected player top grid from a four-column template (which left an empty slot) to the original three-slot structure: close, flexible spacer, toolbar actions.
+- Forced the options sheet to render as a full-width block bottom sheet (up to 560px), and each option as a single horizontal row with icon left and label right. Added explicit flex-direction, ordering, alignment, and width rules to override inherited grid/column styles.
+- Files changed: `js/player-controls-menu.js`, `css/player-redesign.css`.
+- Existing player artwork/layout, theme colors, playback controls, and icon assets were not changed. Source-level inspection only; Acode Preview and Android device verification remain pending.
