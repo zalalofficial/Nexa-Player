@@ -1602,7 +1602,7 @@ function renderSettings(root) {
           <button class="accent-dot" data-c="purple" aria-label="Purple accent" title="Purple" style="background:#ad82ff"></button>
         </div>
       </div>
-      <div class="nexa-settings-note"><span>♫</span><div><strong>Audio Player Themes</strong><small>অডিও প্লেয়ার খুলে Theme বাটন থেকে ১৩টি ডিজাইনের যেকোনোটি বেছে নিন।</small></div></div>
+      <div class="nexa-settings-note"><span>♫</span><div><strong>Audio Player Themes</strong><small>অডিও প্লেয়ার খুলে Theme বাটন থেকে ১৪টি ডিজাইনের যেকোনোটি বেছে নিন।</small></div></div>
     </section>
 
     <section class="nexa-settings-section">

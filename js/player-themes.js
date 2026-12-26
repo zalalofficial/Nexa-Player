@@ -15,7 +15,8 @@
     { id:"sakura", name:"Sakura", bn:"সাকুরা", colors:["#ffe4ec","#d6457a","#ffb3c9"] },
     { id:"gold", name:"Royal Gold", bn:"রয়্যাল গোল্ড", colors:["#0f0d08","#e9c46a","#6b5320"] },
     { id:"masjid", name:"Emerald Masjid", bn:"মসজিদ", colors:["#063c33","#e8c877","#0b5c4b"] },
-    { id:"hilal", name:"Hilal Night", bn:"হিলাল রাত", colors:["#0b1438","#ffd98a","#2b3a7a"] }
+    { id:"makkah", name:"Makkah", bn:"মক্কা", colors:["#15120f","#e9c46a","#4a3b22"] },
+    { id:"madinah", name:"Madinah", bn:"মদিনা", colors:["#0d3a52","#35b37a","#f3d58a"] }
   ];
 
 
