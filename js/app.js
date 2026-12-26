@@ -1493,9 +1493,11 @@ async function setupAppUpdateCard() {
     try {
       const native = NativeMediaScanner;
       let installed = "";
+      let abi = "";
       if (native?.getAppVersion) {
         const info = await native.getAppVersion();
         installed = String(info?.versionName || "");
+        abi = String(info?.abi || "");
       }
       if (!installed) throw new Error("Installed version unavailable");
       if (installedLabel) installedLabel.textContent = "Installed: " + installed;
@@ -1506,9 +1508,13 @@ async function setupAppUpdateCard() {
       });
       if (!response.ok) throw new Error(response.status === 404 ? "No release published yet" : "Update check failed");
       const release = await response.json();
-      const asset = (release.assets || []).find(item =>
-        item.name === "app-debug.apk" && item.browser_download_url
+      // Releases carry one APK per processor type; take the one for this phone.
+      const apks = (release.assets || []).filter(item =>
+        /\.apk$/i.test(item.name) && item.browser_download_url
       );
+      const named = part => apks.find(item => item.name.includes(part));
+      const asset = (abi && named(abi)) || named("universal") ||
+        apks.find(item => item.name === "app-debug.apk") || named("arm64-v8a") || apks[0];
       if (!asset) throw new Error("APK asset not found in latest release");
 
       const latest = String(release.tag_name || release.name || "").replace(/^v/i, "").trim();
