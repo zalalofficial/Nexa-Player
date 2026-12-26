@@ -21,7 +21,7 @@
     #playerScreen .player-more-menu[hidden]{display:none!important}
     #playerScreen .player-more-menu-head{display:flex;align-items:center;justify-content:space-between;padding:3px 7px 11px;font-size:12px;font-weight:800;letter-spacing:.08em;opacity:.65}
     #playerScreen .player-more-menu-head button{width:32px;height:32px;border:0;border-radius:50%;background:rgba(127,127,127,.12);color:inherit;font-size:20px}
-    #playerScreen .player-more-option{display:flex!important;align-items:center!important;gap:14px!important;width:100%!important;min-height:54px!important;padding:8px 10px!important;border:0!important;border-radius:13px!important;background:transparent!important;color:inherit!important;text-align:left!important;box-shadow:none!important;font:500 15px/1.25 inherit!important}
+    #playerScreen .player-more-option{display:flex!important;align-items:center!important;gap:14px!important;width:100%!important;min-height:54px!important;padding:8px 10px!important;border:0!important;border-radius:13px!important;background:transparent!important;color:inherit!important;text-align:left!important;box-shadow:none!important;font-size:15px!important;font-weight:500!important;line-height:1.25!important}
     #playerScreen .player-more-option:active{background:rgba(127,127,127,.14)!important}
     #playerScreen .player-more-option-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid rgba(127,127,127,.22);border-radius:50%;font-size:18px}
     #playerScreen .player-more-option-label{flex:1;min-width:0}
@@ -65,7 +65,7 @@
   function addOption(menu,id,label,icon,action,sub){
     const b=document.createElement("button");b.type="button";b.className="player-more-option";b.dataset.option=id;
     b.innerHTML='<span class="player-more-option-icon">'+icons[icon]+'</span><span class="player-more-option-label">'+esc(label)+(sub?'<small>'+esc(sub)+'</small>':"")+'</span>';
-    b.addEventListener("click",()=>{try{action()}catch(e){console.warn("Player menu action failed:",e);notify("এই অপশনটি চালু করা যায়নি")}});
+    b.addEventListener("click",()=>{const owner=menu.closest("#playerScreen");close(owner);try{action()}catch(e){console.warn("Player menu action failed:",e);notify("এই অপশনটি চালু করা যায়নি")}});
     menu.appendChild(b);return b;
   }
   function showInfo(which){
