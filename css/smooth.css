@@ -1,0 +1,13 @@
+/* App-wide polish: smoother scrolling, lighter rendering, soft feedback. */
+*{-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior-y:none;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button{touch-action:manipulation}
+button:not([id^="video"]):active{filter:brightness(1.15)}
+/* Rows outside the screen are not rendered, so long libraries scroll lightly. */
+.media-list .media-item{content-visibility:auto;contain-intrinsic-size:auto 74px}
+.media-list{animation:smIn .28s cubic-bezier(.2,.8,.2,1)}
+/* Live blur is expensive on phones; the bars are solid enough without it. */
+.mini-player,.bottom-nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+::-webkit-scrollbar{width:0;height:0}
+@keyframes smIn{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.media-list{animation:none}}
