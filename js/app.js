@@ -1104,7 +1104,7 @@ function handleNativeMediaAction(event = {}) {
 
   // A cold launch may deliver the notification intent before MediaStore
   // scanning has finished. Keep the command until the library is ready.
-  if (audioActions.includes(action) && !musicFiles.length) {
+  if (audioActions.includes(action) && !musicFiles.length && !currentList.length) {
     queuedNativeMediaAction = { ...event, action };
     return;
   }

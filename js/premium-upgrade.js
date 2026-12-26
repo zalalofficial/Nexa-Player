@@ -370,115 +370,31 @@
 
     list.dataset.premiumReady = "true";
 
-    const rows = [...list.querySelectorAll(".setting-row")];
+    // Rows live inside sections, so each toggle is added to its own section.
+    const addToggle = (anchor, id, title, note, key, onChange) => {
+      const section = anchor?.closest(".nexa-settings-section");
+      if (!section) return;
+      const row = document.createElement("div");
+      row.className = "setting-row nexa-setting-row";
+      row.innerHTML = `<div><strong>${title}</strong><small>${note}</small></div>
+        <input type="checkbox" class="nexa-switch" id="${id}" aria-label="${title}">`;
+      anchor.closest(".setting-row").after(row);
+      const input = row.querySelector("input");
+      input.checked = premiumSettings[key];
+      input.addEventListener("change", () => {
+        premiumSettings[key] = input.checked;
+        saveSettings();
+        onChange();
+      });
+    };
 
-    // Existing settings remain active.
-    // Add a premium heading before the existing player settings.
-    if (rows[0]) {
-      list.insertBefore(
-        createHeading("PLAYER SETTINGS"),
-        rows[0]
-      );
-    }
+    addToggle(list.querySelector("#autoplaySetting"), "nexaPreloadSetting",
+      "Fast Playback Preparation", "চালু করলে অতিরিক্ত Storage ব্যবহার হতে পারে",
+      "preload", () => { if (premiumSettings.preload) warmupMedia(); });
 
-    // Theme heading before the existing accent selector.
-    const accentRow = list.querySelector(".accent-options");
-
-    if (accentRow) {
-      const themeRow = accentRow.closest(".setting-row");
-
-      list.insertBefore(
-        createHeading("APPEARANCE & THEME"),
-        themeRow
-      );
-    }
-
-    // Premium animation setting.
-    const animationRow = document.createElement("div");
-    animationRow.className = "setting-row";
-
-    animationRow.innerHTML = `
-      <div>
-        <strong>Smooth Animations</strong>
-        <small>সুন্দর ও মসৃণ UI Animation</small>
-      </div>
-      <label class="nexa-premium-switch">
-        <input type="checkbox" id="nexaAnimationSetting">
-        <span></span>
-      </label>
-    `;
-
-    list.appendChild(animationRow);
-
-    const animationInput = $("nexaAnimationSetting");
-
-    animationInput.checked = premiumSettings.animations;
-
-    animationInput.addEventListener("change", () => {
-      premiumSettings.animations = animationInput.checked;
-      saveSettings();
-      applyAnimationPreference();
-    });
-
-    // Playback preparation setting.
-    const preloadRow = document.createElement("div");
-    preloadRow.className = "setting-row";
-
-    preloadRow.innerHTML = `
-      <div>
-        <strong>Fast Playback Preparation</strong>
-        <small>ঐচ্ছিক Background Cache — চালু করলে অতিরিক্ত Storage ব্যবহার হতে পারে</small>
-      </div>
-      <label class="nexa-premium-switch">
-        <input type="checkbox" id="nexaPreloadSetting">
-        <span></span>
-      </label>
-    `;
-
-    list.appendChild(preloadRow);
-
-    const preloadInput = $("nexaPreloadSetting");
-
-    preloadInput.checked = premiumSettings.preload;
-
-    preloadInput.addEventListener("change", () => {
-      premiumSettings.preload = preloadInput.checked;
-      saveSettings();
-
-      if (premiumSettings.preload) {
-        warmupMedia();
-      }
-    });
-
-    list.appendChild(createHeading("ABOUT NEXA PLAYER"));
-
-    const aboutRow = document.createElement("div");
-    aboutRow.className = "setting-row";
-
-    aboutRow.innerHTML = `
-      <div>
-        <strong>Nexa Player</strong>
-        <small>Audio • Video • Your Media</small>
-      </div>
-      <span style="color:#19d47b;font-size:12px;font-weight:800">
-        PREMIUM
-      </span>
-    `;
-
-    list.appendChild(aboutRow);
-
-    // Developer card must remain at the bottom.
-    const developer = document.createElement("div");
-
-    developer.className = "nexa-developer-card";
-
-    developer.innerHTML = `
-      <span class="developer-label">Developed by</span>
-      <strong>Zalal Khan Rony</strong>
-      <small>Nexa Player • Crafted with care</small>
-    `;
-
-    list.appendChild(developer);
+    addToggle(list.querySelector(".accent-options"), "nexaAnimationSetting",
+      "Smooth Animations", "সুন্দর ও মসৃণ UI Animation",
+      "animations", applyAnimationPreference);
 
     applyAnimationPreference();
   }
@@ -500,10 +416,10 @@
     style.textContent = premiumSettings.animations
       ? ""
       : `
-        .nexa-premium-heading,
-        .nexa-developer-card,
-        .settings-list {
-          animation: none !important;
+        *, *::before, *::after {
+          animation-duration: .01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: .01ms !important;
         }
       `;
   }
