@@ -389,6 +389,83 @@ public class YtDownloadPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void shareFile(PluginCall call) {
+        try {
+            Uri uri = Uri.parse(call.getString("uri", ""));
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType(call.getString("mime", "audio/*"));
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            send.setClipData(android.content.ClipData.newRawUri("audio", uri));
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getActivity().startActivity(Intent.createChooser(send, "গান শেয়ার করুন"));
+            call.resolve();
+        } catch (Throwable error) {
+            call.reject("শেয়ার করা যায়নি: " + shortError(error));
+        }
+    }
+
+    /** Writes title, artist and album into the audio file itself. */
+    @PluginMethod
+    public void editTags(PluginCall call) {
+        Uri uri = Uri.parse(call.getString("uri", ""));
+        String name = call.getString("name", "audio.mp3");
+        infoQueue.execute(() -> {
+            String ext = name.substring(name.lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT);
+            File work = new File(getContext().getCacheDir(), "tag-edit." + ext);
+            File backup = new File(getContext().getCacheDir(), "tag-backup." + ext);
+            try {
+                copy(getContext().getContentResolver().openInputStream(uri), new FileOutputStream(backup));
+                copy(new FileInputStream(backup), new FileOutputStream(work));
+                org.jaudiotagger.tag.TagOptionSingleton.getInstance().setAndroid(true);
+                org.jaudiotagger.audio.AudioFile audio = org.jaudiotagger.audio.AudioFileIO.read(work);
+                org.jaudiotagger.tag.Tag tag = audio.getTagOrCreateAndSetDefault();
+                set(tag, org.jaudiotagger.tag.FieldKey.TITLE, call.getString("title", ""));
+                set(tag, org.jaudiotagger.tag.FieldKey.ARTIST, call.getString("artist", ""));
+                set(tag, org.jaudiotagger.tag.FieldKey.ALBUM, call.getString("album", ""));
+                audio.commit();
+                OutputStream target = getContext().getContentResolver().openOutputStream(uri, "wt");
+                try {
+                    copy(new FileInputStream(work), target);
+                } catch (Exception failed) {
+                    // Put the original back if writing stops halfway.
+                    copy(new FileInputStream(backup), getContext().getContentResolver().openOutputStream(uri, "wt"));
+                    throw failed;
+                }
+                call.resolve();
+            } catch (SecurityException denied) {
+                if (Build.VERSION.SDK_INT >= 30 && "media".equals(uri.getAuthority())) {
+                    try {
+                        getActivity().startIntentSenderForResult(MediaStore.createWriteRequest(
+                            getContext().getContentResolver(), Collections.singletonList(uri)).getIntentSender(),
+                            7601, null, 0, 0, 0);
+                        call.reject("অনুমতি দিন, তারপর আবার সেভ চাপুন");
+                        return;
+                    } catch (Exception ignored) {}
+                }
+                call.reject("এই ফাইল বদলানোর অনুমতি নেই");
+            } catch (Throwable error) {
+                call.reject("সেভ করা যায়নি: " + shortError(error));
+            } finally {
+                work.delete();
+                backup.delete();
+            }
+        });
+    }
+
+    private static void set(org.jaudiotagger.tag.Tag tag, org.jaudiotagger.tag.FieldKey key, String value) throws Exception {
+        if (value == null || value.isEmpty()) tag.deleteField(key);
+        else tag.setField(key, value);
+    }
+
+    private static void copy(InputStream input, OutputStream output) throws Exception {
+        try (InputStream in = input; OutputStream out = output) {
+            byte[] buffer = new byte[65536];
+            int read;
+            while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+        }
+    }
+
+    @PluginMethod
     public void openDownloaded(PluginCall call) {
         String uriText = call.getString("uri");
         String mime = call.getString("mime", "*/*");
