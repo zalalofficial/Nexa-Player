@@ -703,3 +703,16 @@ Updated `js/library-features.js` on `main`.
 - The new layout uses a responsive full-height flex composition, bounded square artwork (with a preserved cassette aspect ratio), compact top actions, a two-line track title, a stable seek/time row, five evenly distributed transport controls, and compact secondary controls. It preserves existing element IDs, click handlers, theme variables/palettes, artwork treatments, and playback logic.
 - The stylesheet is scoped to `.player-screen`; no launcher icon, package ID, signing, downloader, video player, or native code was changed.
 - Validation: source review confirms the new stylesheet is loaded last and its selectors target the existing dynamically generated player IDs/classes. Browser rendering, Acode Preview, Android runtime, APK build, and device testing remain pending. Do not claim the visual issue is device-verified until the user tests the preview.
+
+
+
+## Media Downloader: Open-with integration and visible progress — 2026-12-26
+
+- User reported that tapping Open in the downloader history did not list Nexa Player in Android's app chooser, and download progress was not visible.
+- Workflow manifest generation now registers MainActivity for `ACTION_VIEW` with `audio/*` and `video/*` MIME types, in addition to the existing `SEND text/plain` share target. This advertises Nexa Player as a compatible handler for downloaded audio/video files without changing the app UI.
+- `YtDownloadPlugin.openDownloaded()` now prefers the actual MIME type returned by Android ContentResolver for the saved MediaStore URI, then falls back to the supplied MIME and file extension. It retains `ACTION_VIEW` and read-URI permission grant.
+- Native plugin declares the Android 13+ notification permission and exposes `requestNotificationPermission`; the downloader requests it before starting. If permission is denied, download continues and in-app progress remains available.
+- Download history rows now display a live percent and compact progress bar for queued/downloading items. Existing native yt-dlp progress callbacks continue to update Android notifications and emit `ytDownloadState`.
+- Files changed: `native/YtDownloadPlugin.java`, `js/yt-download.js`, `css/media-downloader.css`, `.github/workflows/build-android.yml`.
+- No visual redesign, player layout, app theme, package ID, signing configuration, icon assets, or downloader formats were intentionally changed.
+- Static review confirms ACTION_VIEW filters, MIME resolution, permission callback, and JS progress rendering are present. Native compilation, generated manifest verification, Android chooser behavior, notification permission prompt, background notification progress, and device testing remain pending. A new APK build is required before these Android manifest/native changes take effect.
