@@ -15,8 +15,8 @@
 .nexa-settings-list .nexa-setting-row strong{display:block;font-size:14px}
 .nexa-settings-list .nexa-setting-row small{display:block;margin-top:3px;font-size:11.5px;line-height:1.5;color:var(--muted,#8da096)}
 .nexa-settings-list .nexa-setting-row::before{content:"";flex:0 0 38px;height:38px;border-radius:12px;background:var(--ic-c,#19d47b);-webkit-mask:var(--i) center/20px no-repeat,linear-gradient(#0003,#0003);mask:var(--i) center/20px no-repeat,linear-gradient(#0003,#0003)}
-.nexa-settings-list #autoplaySetting{-webkit-appearance:none;appearance:none;flex:0 0 48px;width:48px;height:28px;margin:0;border-radius:99px;background:radial-gradient(circle,#fff 10px,#0000 11px) left center/28px 28px no-repeat,#7c8b8366;transition:background-position .25s,background-color .25s}
-.nexa-settings-list #autoplaySetting:checked{background-position:right center;background-color:var(--green,#19d47b)}
+.nexa-settings-list #autoplaySetting,.nexa-settings-list .nexa-switch{-webkit-appearance:none;appearance:none;flex:0 0 48px;width:48px;height:28px;margin:0;border-radius:99px;background:radial-gradient(circle,#fff 10px,#0000 11px) left center/28px 28px no-repeat,#7c8b8366;transition:background-position .25s,background-color .25s}
+.nexa-settings-list #autoplaySetting:checked,.nexa-settings-list .nexa-switch:checked{background-position:right center;background-color:var(--green,#19d47b)}
 .nexa-settings-list .accent-options{gap:9px}
 .nexa-settings-list .accent-dot{width:26px!important;height:26px!important}
 .nexa-settings-list .nexa-settings-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px!important;padding:0!important}
@@ -40,3 +40,5 @@
 .nexa-settings-list .nexa-settings-section-title,.nexa-settings-list .nexa-settings-section-title>div{background:none!important;box-shadow:none!important;backdrop-filter:none!important}
 .nexa-settings-list .nexa-setting-row:has(+.nexa-settings-note){border-radius:0 0 20px 20px!important}
 .nexa-settings-list .nexa-update-card{box-sizing:border-box;width:100%!important}
+.nexa-settings-list .nexa-setting-row:has(#nexaPreloadSetting){--ic-c:#22c3e6;--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27black%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M13%203L5%2014h6l-1%207%208-11h-6z%27/%3E%3C/svg%3E")}
+.nexa-settings-list .nexa-setting-row:has(#nexaAnimationSetting){--ic-c:#d477ff;--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27black%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203l2%207%207%202-7%202-2%207-2-7-7-2%207-2z%27/%3E%3C/svg%3E")}
