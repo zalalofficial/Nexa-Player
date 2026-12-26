@@ -2583,7 +2583,7 @@ function syncPlayer(updateRows = true) {
   $("duration").textContent = formatTime(audio.duration);
 
   $("fullFav").textContent =
-    item && isFavorite(item) ? "★" : "☆";
+    item && isFavorite(item) ? "♥" : "♡";
 
   $("fullFav").classList.toggle(
     "on",
