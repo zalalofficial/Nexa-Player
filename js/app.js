@@ -2533,6 +2533,8 @@ function syncPlayer(updateRows = true) {
 
   if ($("playPauseBtn")) {
     $("playPauseBtn").textContent = audio.paused ? "▶" : "Ⅱ";
+    $("miniPlayer").classList.toggle("playing", !audio.paused && !!audio.src);
+    $("miniPlayer").style.setProperty("--p", (audio.duration ? audio.currentTime / audio.duration * 100 : 0) + "%");
   }
 
   if ("mediaSession" in navigator) {
@@ -3149,3 +3151,28 @@ console.log("Nexa Player Premium Animation System initialized.");
 if (NativeMediaScanner) {
   scanNativeMedia();
 }
+
+/* "Open with Nexa Player": play the file Android handed to the app. */
+(() => {
+  const plugin = window.Capacitor?.registerPlugin?.("YtDownload");
+  if (!plugin) return;
+  async function playOpened() {
+    try {
+      const data = await plugin.takeOpenedMedia();
+      if (!data?.uri) return;
+      const isVideo = String(data.mime).startsWith("video/");
+      const media = makeMediaItem({ uri: data.uri, name: data.name, size: data.size, mimeType: data.mime }, isVideo ? "video" : "audio");
+      if (isVideo) await playVideo(media);
+      else {
+        $("miniPlayer").dataset.dismissed = "false";
+        await playAudio([media], 0);
+        openPlayer();
+      }
+    } catch (error) {
+      console.warn("Open with failed:", error);
+      showToast("ফাইলটি চালানো যায়নি");
+    }
+  }
+  window.addEventListener("nexaMediaActionIntent", playOpened);
+  setTimeout(playOpened, 900);
+})();

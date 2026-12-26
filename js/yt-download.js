@@ -85,6 +85,26 @@
     });
   };
 
+  // Floating progress bar, visible on every page while a download runs.
+  const showBar = state => {
+    let bar = document.getElementById("nexaDlBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "nexaDlBar";
+      bar.innerHTML = "<small></small><i><b></b></i>";
+      document.body.appendChild(bar);
+    }
+    const percent = Math.max(0, Math.min(100, Math.round(Number(state.progress) || 0)));
+    const active = state.status === "downloading" || state.status === "queued";
+    bar.firstChild.textContent = active
+      ? (percent > 0 ? "ডাউনলোড হচ্ছে… " + percent + "%" : "ডাউনলোড প্রস্তুত হচ্ছে…")
+      : state.message || "";
+    bar.classList.toggle("waiting", active && percent === 0);
+    bar.querySelector("b").style.width = (active ? percent : state.status === "completed" ? 100 : 0) + "%";
+    clearTimeout(bar.timer);
+    if (!active) bar.timer = setTimeout(() => bar.remove(), 4000);
+  };
+
   Yt?.addListener?.("ytDownloadState", state => {
     if (state?.message) setStatus(state.message);
     if (Number.isFinite(state?.progress)) {
@@ -104,6 +124,7 @@
       if (state.uri) item.uri = state.uri;
       saveHistory();
       renderHistory();
+      showBar(state);
     }
   });
   renderHistory();
