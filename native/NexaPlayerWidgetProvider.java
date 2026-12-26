@@ -28,7 +28,7 @@ public class NexaPlayerWidgetProvider extends AppWidgetProvider {
         String action = intent.getAction();
         if (MediaPlaybackService.ACTION_WIDGET_REFRESH.equals(action)) {
             AppWidgetManager manager = AppWidgetManager.getInstance(context);
-            String[] names = { "NexaPlayerWidgetProvider", "NexaVinylWidget", "NexaAuroraWidget", "NexaNeonWidget" };
+            String[] names = { "NexaPlayerWidgetProvider", "NexaCapsuleWidget", "NexaLargeWidget", "NexaPortraitWidget" };
             for (String name : names) {
                 int[] ids = manager.getAppWidgetIds(new ComponentName(
                     context.getPackageName(), "com.nexaplayer.app." + name));
@@ -58,22 +58,15 @@ public class NexaPlayerWidgetProvider extends AppWidgetProvider {
         String artist = prefs.getString(MediaPlaybackService.KEY_ARTIST, "গান নির্বাচন করুন");
         boolean playing = prefs.getBoolean(MediaPlaybackService.KEY_PLAYING, false);
 
-        android.os.Bundle options = manager.getAppWidgetOptions(id);
-        int width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180);
-        int height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 80);
-        int layout;
-        if (width < 220 || height < 90) {
-            layout = R.layout.nexa_player_widget_small;
-        } else if (width >= 300 && height >= 145) {
-            layout = R.layout.nexa_player_widget_large;
-        } else {
-            layout = R.layout.nexa_player_widget_medium;
-        }
-        if (fixedLayout() != 0) layout = fixedLayout();
+        int layout = fixedLayout() != 0 ? fixedLayout() : R.layout.nexa_w_medium;
         RemoteViews views = new RemoteViews(context.getPackageName(), layout);
         views.setTextViewText(R.id.widget_title, title);
         views.setTextViewText(R.id.widget_artist, artist);
-        views.setTextViewText(R.id.widget_play_pause, playing ? "Ⅱ" : "▶");
+        views.setImageViewResource(R.id.widget_play_pause, playing ? R.drawable.ic_nw_pause : R.drawable.ic_nw_play);
+        android.graphics.Bitmap cover = MediaPlaybackService.widgetArtwork();
+        if (cover != null) {
+            views.setImageViewBitmap(R.id.widget_art, cover);
+        }
         views.setOnClickPendingIntent(R.id.widget_previous, pending(context, ACTION_PREVIOUS, 7402));
         views.setOnClickPendingIntent(R.id.widget_play_pause, pending(context,
             playing ? ACTION_PAUSE : ACTION_PLAY, 7403));

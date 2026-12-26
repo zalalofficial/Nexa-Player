@@ -56,6 +56,13 @@ public class MediaPlaybackService extends Service {
     private static volatile boolean appTaskRemoved = false;
     private static volatile MediaPlaybackService activeInstance;
 
+    /** A small copy of the current cover for the home-screen widgets. */
+    public static Bitmap widgetArtwork() {
+        MediaPlaybackService service = activeInstance;
+        if (service == null || service.artwork == null || service.artwork.isRecycled()) return null;
+        return Bitmap.createScaledBitmap(service.artwork, 320, 320, true);
+    }
+
     public static boolean isAppTaskRemoved() { return appTaskRemoved; }
     public static void markAppTaskStarted(Context context) {
         appTaskRemoved = false;
@@ -127,6 +134,7 @@ public class MediaPlaybackService extends Service {
                     .putString(KEY_TITLE, title)
                     .putString(KEY_ARTIST, artist)
                     .putBoolean(KEY_PLAYING, false).apply();
+                artwork = null;
                 prepareNativePlayer(sourceUri);
                 updateMetadata();
             } else if (ACTION_QUEUE.equals(action)) {
