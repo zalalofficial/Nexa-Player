@@ -54,8 +54,10 @@
     #playerScreen .player-more-menu button small{font-size:14px!important;font-weight:500!important;letter-spacing:0!important}
     #playerScreen .player-more-menu .nexa-audio-trigger span{display:none!important}
     #playerScreen .player-toolbar-actions .player-theme-trigger{display:grid!important;place-items:center!important;width:40px!important;height:40px!important;flex:0 0 40px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:var(--player-copy,#fff)!important;box-shadow:none!important}
-    #playerScreen .player-toolbar-actions .player-theme-trigger::before{content:"◐"!important;display:block!important;width:auto!important;height:auto!important;background:none!important;font-size:25px!important;line-height:1!important}
-    #playerScreen .player-toolbar-actions .player-theme-trigger span,#playerScreen .player-toolbar-actions .player-theme-trigger small{display:none!important}
+    #playerScreen .player-toolbar-actions .player-theme-trigger::before{content:none!important;display:none!important;background:none!important}
+    #playerScreen .player-toolbar-actions .player-theme-trigger span{display:block!important;font-size:25px!important;line-height:1!important}
+    #playerScreen .player-toolbar-actions .player-theme-trigger small{display:none!important}
+    #playerScreen .player-extra .nexa-eq-trigger[hidden]{display:none!important}
     #playerScreen .player-toolbar-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important}
     #playerScreen .player-toolbar-actions #playerMoreBtn{order:2!important}
     #playerScreen .player-toolbar-actions .player-theme-trigger{order:1!important}
