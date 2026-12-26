@@ -728,3 +728,5 @@ Updated `js/library-features.js` on `main`.
 - Files changed: `js/player-controls-menu.js`, `js/app.js`, `js/sleep-timer.js`, `js/crossfade-gapless.js`.
 - No app-wide design, player artwork/layout, theme palette, icon, package ID, signing, video player, or downloader files were changed.
 - Validation is source-level only. Acode Preview, native compilation, actual audible crossfade, Android share sheet, and device behavior remain untested. Crossfade is automatic near the end of a track; manual Next remains immediate by design. No APK build started.
+
+- Final menu polish: added a dimmed backdrop, drag-handle-style top marker, outside-tap dismissal, and made all option actions close the sheet before opening their destination. Latest menu commit: `95e158d9f4a20c16ecb57bea2c22e708bbec6efc`.
