@@ -1283,6 +1283,7 @@ private void scanMedia(PluginCall call, boolean audio) {
             result.put("versionCode", Build.VERSION.SDK_INT >= 28
                 ? info.getLongVersionCode()
                 : info.versionCode);
+            result.put("abi", Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "");
             call.resolve(result);
         } catch (Exception error) {
             call.reject("Could not read installed app version", error);
