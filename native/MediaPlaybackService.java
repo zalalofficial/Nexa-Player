@@ -194,7 +194,7 @@ public class MediaPlaybackService extends Service {
             nativePlayer.setOnPreparedListener(player -> {
                 nativePrepared = true;
                 duration = player.getDuration();
-                if (pendingNativePlay && appTaskRemoved) {
+                if (pendingNativePlay) {
                     pendingNativePlay = false;
                     startNativePlayback();
                 }
@@ -261,6 +261,8 @@ public class MediaPlaybackService extends Service {
             return;
         }
         try {
+            // Carry on from where the web player stopped.
+            if (position > 0 && nativePlayer.getCurrentPosition() == 0) nativePlayer.seekTo((int) position);
             nativePlayer.start();
             playing = true;
             position = nativePlayer.getCurrentPosition();
@@ -318,8 +320,12 @@ public class MediaPlaybackService extends Service {
     private PendingIntent playerActionPendingIntent(String action) {
         Intent command = new Intent(this, MediaPlaybackService.class);
         command.setAction("com.nexaplayer.app.MEDIA_BUTTON_" + action.toUpperCase());
-        return PendingIntent.getService(this, ("nexa_" + action).hashCode(), command,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        int code = ("nexa_" + action).hashCode();
+        // A plain service start is refused when the app is in the background.
+        return Build.VERSION.SDK_INT >= 26
+            ? PendingIntent.getForegroundService(this, code, command, flags)
+            : PendingIntent.getService(this, code, command, flags);
     }
 
     private PendingIntent launchPendingIntent() {
@@ -365,7 +371,9 @@ public class MediaPlaybackService extends Service {
     }
 
     private void emit(String action) {
-        if (appTaskRemoved) {
+        // Control the web player when it is alive; otherwise play natively.
+        boolean handled = !appTaskRemoved && MediaScannerPlugin.emitMediaAction(action, -1);
+        if (!handled) {
             if ("play".equals(action)) startNativePlayback();
             else if ("pause".equals(action)) pauseNativePlayback();
             else if ("next".equals(action)) changeNativeQueueTrack(1);
@@ -377,9 +385,7 @@ public class MediaPlaybackService extends Service {
             } else if ("rewind".equals(action) && nativePrepared && nativePlayer != null) {
                 try { nativePlayer.seekTo(Math.max(0, nativePlayer.getCurrentPosition() - 10000)); } catch (Exception ignored) {}
             } else if ("stop".equals(action)) pauseNativePlayback();
-            return;
         }
-        if (!MediaScannerPlugin.emitMediaAction(action, -1)) launchPlayerForAction(action);
     }
 
     private void emitSeek(long pos) {

@@ -28,10 +28,12 @@ public class NexaPlayerWidgetProvider extends AppWidgetProvider {
         String action = intent.getAction();
         if (MediaPlaybackService.ACTION_WIDGET_REFRESH.equals(action)) {
             AppWidgetManager manager = AppWidgetManager.getInstance(context);
-            int[] ids = manager.getAppWidgetIds(
-                new ComponentName(context, NexaPlayerWidgetProvider.class)
-            );
-            onUpdate(context, manager, ids);
+            String[] names = { "NexaPlayerWidgetProvider", "NexaVinylWidget", "NexaAuroraWidget", "NexaNeonWidget" };
+            for (String name : names) {
+                int[] ids = manager.getAppWidgetIds(new ComponentName(
+                    context.getPackageName(), "com.nexaplayer.app." + name));
+                onUpdate(context, manager, ids);
+            }
             return;
         }
         String command = null;
@@ -46,6 +48,9 @@ public class NexaPlayerWidgetProvider extends AppWidgetProvider {
             else context.startService(service);
         }
     }
+
+    /** Extra widget styles return their own layout; 0 picks one by size. */
+    protected int fixedLayout() { return 0; }
 
     private void updateOne(Context context, AppWidgetManager manager, int id) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -64,6 +69,7 @@ public class NexaPlayerWidgetProvider extends AppWidgetProvider {
         } else {
             layout = R.layout.nexa_player_widget_medium;
         }
+        if (fixedLayout() != 0) layout = fixedLayout();
         RemoteViews views = new RemoteViews(context.getPackageName(), layout);
         views.setTextViewText(R.id.widget_title, title);
         views.setTextViewText(R.id.widget_artist, artist);
