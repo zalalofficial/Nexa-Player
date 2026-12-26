@@ -2123,6 +2123,39 @@ async function playAudio(list, index) {
 
 /* Crossfade / gapless bridge for the dual audio deck. */
 window.NexaPlaybackBridge = {
+  getCurrentItem() { return getCurrentItem(); },
+  removeCurrentFromQueue() {
+    if (!currentList.length || currentIndex < 0) return null;
+    const nextList = currentList.slice();
+    nextList.splice(currentIndex, 1);
+    const nextIndex = Math.min(currentIndex, nextList.length - 1);
+    if (!nextList.length) {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+      currentList = [];
+      currentIndex = -1;
+      syncPlayer();
+      syncMiniPlayerVisibility();
+      savePlaybackState(true);
+      return { remaining: 0 };
+    }
+    playAudio(nextList, nextIndex);
+    return { remaining: nextList.length };
+  },
+  updateCurrentMetadata(data) {
+    const item = getCurrentItem();
+    if (!item) return false;
+    item.details = { ...(item.details || {}), title: String(data.title || "").trim(), artist: String(data.artist || "").trim(), album: String(data.album || "").trim() };
+    const title = $("nowPlayingTitle"), artist = $("nowPlayingArtist");
+    if (title) title.textContent = item.details.title || fileName(item);
+    if (artist) artist.textContent = item.details.artist || "Nexa Player";
+    const fullTitle = $("fullTitle");
+    if (fullTitle) fullTitle.textContent = item.details.title || fileName(item);
+    updateMediaSession(item, item.details);
+    syncPlayer();
+    return true;
+  },
   getNextTrack() {
     if (!currentList.length || (currentIndex === currentList.length - 1 && !settings.autoplay && repeatMode !== "all")) return null;
     let index;
