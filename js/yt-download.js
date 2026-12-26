@@ -28,6 +28,12 @@
   let history = [];
   try { history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch (_) {}
   if (!Array.isArray(history)) history = [];
+  history.forEach(item => {
+    if (item.status === "downloading" || item.status === "queued") {
+      item.status = "paused";
+      item.message = "ডাউনলোড থামানো আছে";
+    }
+  });
 
   const saveHistory = () => {
     history = history.slice(-25);
@@ -57,7 +63,9 @@
         ? "ডাউনলোড হচ্ছে… " + percent + "%"
         : (item.message || (item.status === "completed" ? "সম্পন্ন" : item.status === "failed" ? "ব্যর্থ" : item.status === "queued" ? "কিউতে আছে" : "ডাউনলোড হচ্ছে…"));
       info.append(name, state);
-      if (item.status === "downloading" || item.status === "queued") {
+      const active = item.status === "downloading" || item.status === "queued";
+      if (active || item.status === "paused") {
+        if (item.status === "paused") state.textContent = "থামানো আছে • " + percent + "%";
         const track = document.createElement("div");
         track.className = "nexa-yt-progress-track";
         const fill = document.createElement("span");
@@ -67,6 +75,36 @@
         info.appendChild(track);
       }
       row.appendChild(info);
+      if (active || item.status === "paused") {
+        const actions = document.createElement("div");
+        actions.className = "nexa-yt-actions";
+        const button = (label, run) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = label;
+          b.onclick = async () => {
+            b.disabled = true;
+            try { await run(); }
+            catch (error) { setStatus(error?.message || "কাজটি করা যায়নি"); b.disabled = false; }
+          };
+          actions.appendChild(b);
+        };
+        if (active) button("❚❚ Pause", () => Yt.pauseDownload({ downloadId: item.id }));
+        else if (item.request) button("▶ Continue", async () => {
+          item.status = "queued";
+          item.message = "কিউতে আছে";
+          renderHistory();
+          try { await Yt.download({ ...item.request, resumeId: item.id }); }
+          catch (error) { item.status = "paused"; renderHistory(); throw error; }
+        });
+        button("✕ Cancel", async () => {
+          await Yt.cancelDownload({ downloadId: item.id });
+          history = history.filter(entry => entry.id !== item.id);
+          saveHistory();
+          renderHistory();
+        });
+        row.appendChild(actions);
+      }
       if (item.status === "completed" && item.uri) {
         const open = document.createElement("button");
         open.type = "button";
@@ -113,13 +151,18 @@
     }
     if (state?.downloadId != null) {
       let item = history.find(entry => entry.id === state.downloadId);
+      if (!item && state.status === "cancelled") {
+        document.getElementById("nexaDlBar")?.remove();
+        return;
+      }
       if (!item) {
         item = { id: state.downloadId, status: "queued", title: "YouTube ডাউনলোড" };
         history.push(item);
       }
       if (state.status) item.status = state.status;
       if (state.message) item.message = state.message;
-      if (Number.isFinite(state.progress)) item.progress = state.progress;
+      if (item.status === "cancelled") history = history.filter(entry => entry !== item);
+      if (Number.isFinite(state.progress) && !(state.status === "downloading" && state.progress === 0)) item.progress = state.progress;
       if (state.fileName) item.fileName = state.fileName;
       if (state.uri) item.uri = state.uri;
       saveHistory();
@@ -179,7 +222,14 @@
           if (typeof Yt.requestNotificationPermission === "function") {
             try { await Yt.requestNotificationPermission(); } catch (_) { /* In-app progress remains available if notifications are denied. */ }
           }
-          await Yt.download({ url, height, audioFormat, audioQuality });
+          const request = { url, height, audioFormat, audioQuality };
+          const { downloadId } = await Yt.download(request);
+          let item = history.find(entry => entry.id === downloadId);
+          if (!item) history.push(item = { id: downloadId, status: "queued", title: "YouTube ডাউনলোড" });
+          item.request = request;
+          saveHistory();
+          renderHistory();
+          document.getElementById("nexaYtDownloadHistory")?.scrollIntoView({ behavior: "smooth", block: "center" });
         } catch (error) {
           setStatus(error?.message || "ডাউনলোড শুরু করা যায়নি");
         }
