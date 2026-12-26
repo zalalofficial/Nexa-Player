@@ -164,7 +164,14 @@
     const trigger=document.createElement("button");trigger.type="button";trigger.id="playerMoreBtn";trigger.setAttribute("aria-label","More player options");trigger.setAttribute("aria-expanded","false");trigger.title="More options";trigger.textContent="⋮";actions.appendChild(trigger);
     const backdrop=document.createElement("div");backdrop.className="player-more-backdrop";backdrop.hidden=true;backdrop.addEventListener("click",()=>close(screen));screen.appendChild(backdrop);
     const menu=document.createElement("div");menu.className="player-more-menu";menu.id="playerMoreMenu";menu.hidden=true;screen.appendChild(menu);
-    const refresh=()=>buildMenu(screen,menu);
+    const refresh=()=>{
+      const toolbar=screen.querySelector(".player-toolbar-actions")||top;
+      const theme=screen.querySelector(".player-theme-trigger");
+      if(theme&&theme.parentElement!==toolbar)toolbar.insertBefore(theme,trigger);
+      const equalizer=screen.querySelector(".nexa-eq-trigger");
+      if(equalizer){equalizer.hidden=true;equalizer.setAttribute("aria-hidden","true");}
+      buildMenu(screen,menu);
+    };
     refresh();
     trigger.addEventListener("click",e=>{e.stopPropagation();const opening=menu.hidden;if(opening)refresh();menu.hidden=!opening;backdrop.hidden=!opening;trigger.setAttribute("aria-expanded",String(opening))});
     menu.addEventListener("click",e=>{if(e.target.closest("button")&&!e.target.closest(".player-more-menu-head")){if(!e.target.closest(".player-more-option"))close(screen)}});
