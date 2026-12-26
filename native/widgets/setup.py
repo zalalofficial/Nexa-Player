@@ -1,4 +1,4 @@
-"""Adds three extra home-screen widgets. Run after the manifest step of the APK build."""
+"""Adds the home-screen widgets (Capsule, Medium, Large, Portrait). Run after the manifest step of the APK build."""
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -12,75 +12,89 @@ def write(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
 
-def text(i, size, color="#FFFFFF", w="match_parent", h="wrap_content", extra=""):
-    return (f'<TextView android:id="@+id/widget_{i}" android:layout_width="{w}" android:layout_height="{h}" '
-            f'android:textSize="{size}sp" android:textColor="{color}" android:maxLines="1" '
-            f'android:ellipsize="end" {extra}/>')
 
-def controls(accent, height, play_bg=""):
-    def b(i, label, size, color, more=""):
-        return text(i, size, color, "0dp", f"{height}dp",
-                    f'android:layout_weight="1" android:gravity="center" android:text="{label}" {more}')
-    return ('<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" '
-            'android:orientation="horizontal" android:gravity="center">'
-            + b("previous", "|◀", 17, "#FFFFFF") + b("play_pause", "▶", 22, accent, play_bg)
-            + b("next", "▶|", 17, "#FFFFFF") + '</LinearLayout>')
+def vector(name, path, color="#FFFFFF"):
+    write(RES / f"drawable/{name}.xml",
+          f'<vector xmlns:android="{NS}" android:width="24dp" android:height="24dp" android:viewportWidth="24" '
+          f'android:viewportHeight="24"><path android:fillColor="{color}" android:pathData="{path}"/></vector>')
 
-def layout(name, body, orientation="vertical"):
+def shape(name, start, end, radius, kind="rectangle", stroke="#1FFFFFFF"):
+    corners = f'<corners android:radius="{radius}dp"/>' if kind == "rectangle" else ""
+    write(RES / f"drawable/{name}.xml",
+          f'<shape xmlns:android="{NS}" android:shape="{kind}"><gradient android:startColor="{start}" '
+          f'android:endColor="{end}" android:angle="315"/>{corners}<stroke android:width="1dp" android:color="{stroke}"/></shape>')
+
+vector("ic_nw_prev", "M6,6h2v12H6zM9.5,12L18,6v12z")
+vector("ic_nw_next", "M16,6h2v12h-2zM6,6l8.5,6L6,18z")
+vector("ic_nw_play", "M8,5v14l11,-7z", "#06120C")
+vector("ic_nw_pause", "M7,5h4v14H7zM13,5h4v14h-4z", "#06120C")
+vector("ic_nw_note", "M12,3v10.5A4,4 0,1 0,14 17V7h4V3z", "#5EF2B0")
+shape("nw_play_bg", "#5EF2B0", "#19C472", 0, "oval", "#00000000")
+shape("nw_art_bg", "#24453A", "#141C2A", 18)
+shape("nw_bg", "#F2182420", "#F20D1117", 26)
+shape("nw_capsule_bg", "#F21B2A24", "#F2101318", 60)
+
+def image(i, w, h, src, extra=""):
+    return (f'<ImageView android:id="@+id/widget_{i}" android:layout_width="{w}" android:layout_height="{h}" '
+            f'android:src="@drawable/{src}" {extra}/>')
+
+def art(w, h, extra=""):
+    return image("art", w, h, "ic_nw_note",
+                 f'android:background="@drawable/nw_art_bg" android:scaleType="centerInside" android:padding="4dp" {extra}')
+
+def labels(title, sub, gravity="start", w="match_parent", extra=""):
+    one = lambda i, size, color, more: (
+        f'<TextView android:id="@+id/widget_{i}" android:layout_width="match_parent" android:layout_height="wrap_content" '
+        f'android:textSize="{size}sp" android:textColor="{color}" android:maxLines="1" android:ellipsize="end" '
+        f'android:gravity="{gravity}" {more}/>')
+    return (f'<LinearLayout android:layout_width="{w}" android:layout_height="wrap_content" android:orientation="vertical" {extra}>'
+            + one("title", title, "#FFFFFF", 'android:textStyle="bold"') + one("artist", sub, "#9FB5AA", "") + '</LinearLayout>')
+
+def controls(side, main, gap, extra=""):
+    pad = lambda size: f'android:padding="{size // 4}dp"'
+    return (f'<LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" {extra}>'
+            + image("previous", f"{side}dp", f"{side}dp", "ic_nw_prev", pad(side))
+            + image("play_pause", f"{main}dp", f"{main}dp", "ic_nw_play",
+                    f'android:background="@drawable/nw_play_bg" {pad(main)} android:layout_marginLeft="{gap}dp" android:layout_marginRight="{gap}dp"')
+            + image("next", f"{side}dp", f"{side}dp", "ic_nw_next", pad(side)) + '</LinearLayout>')
+
+def layout(name, body, bg="nw_bg", orientation="vertical", pad=14):
     write(RES / f"layout/{name}.xml",
-          f'<LinearLayout xmlns:android="{NS}" android:id="@+id/widget_root" '
-          'android:layout_width="match_parent" android:layout_height="match_parent" '
-          f'android:orientation="{orientation}" android:gravity="center" android:padding="12dp" '
-          f'android:background="@drawable/{name}_bg">{body}</LinearLayout>')
+          f'<LinearLayout xmlns:android="{NS}" android:id="@+id/widget_root" android:layout_width="match_parent" '
+          f'android:layout_height="match_parent" android:orientation="{orientation}" android:gravity="center" '
+          f'android:padding="{pad}dp" android:background="@drawable/{bg}">{body}</LinearLayout>')
 
-def background(name, start, end, radius, stroke):
-    write(RES / f"drawable/{name}_bg.xml",
-          f'<shape xmlns:android="{NS}"><gradient android:startColor="{start}" android:endColor="{end}" '
-          f'android:angle="315"/><corners android:radius="{radius}dp"/>'
-          f'<stroke android:width="1dp" android:color="{stroke}"/></shape>')
+row = lambda inner: ('<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" '
+                     f'android:gravity="center_vertical">{inner}</LinearLayout>')
+grow = 'android:layout_weight="1" android:layout_marginLeft="10dp"'
 
-center = 'android:gravity="center"'
-bold = center + ' android:textStyle="bold"'
+layout("nexa_w_capsule", art("44dp", "44dp") + labels(13, 10, w="0dp", extra=grow) + controls(34, 42, 2),
+       "nw_capsule_bg", "horizontal", 8)
+layout("nexa_w_medium", row(art("56dp", "56dp") + labels(15, 12, w="0dp", extra=grow))
+       + controls(46, 50, 22, 'android:layout_marginTop="10dp"'))
+layout("nexa_w_large", art("match_parent", "0dp", 'android:layout_weight="1"')
+       + labels(18, 13, "center", extra='android:layout_marginTop="10dp"')
+       + controls(52, 60, 26, 'android:layout_marginTop="10dp"'))
+layout("nexa_w_portrait", art("match_parent", "0dp", 'android:layout_weight="1"')
+       + labels(13, 10, "center", extra='android:layout_marginTop="8dp"')
+       + controls(34, 44, 6, 'android:layout_marginTop="8dp"'), pad=10)
 
-# 1. Vinyl (square)
-background("nexa_w_vinyl", "#3A3654", "#1D1B28", 30, "#55FFFFFF")
-layout("nexa_w_vinyl",
-       f'<TextView android:layout_width="52dp" android:layout_height="52dp" android:gravity="center" '
-       'android:text="♫" android:textSize="24sp" android:textColor="#C9CDFA" android:background="@drawable/nexa_w_disc"/>'
-       + text("title", 13, extra=bold) + text("artist", 10, "#B8B4CC", extra=center)
-       + controls("#A9B4FF", 40))
-write(RES / "drawable/nexa_w_disc.xml",
-      f'<shape xmlns:android="{NS}" android:shape="oval"><solid android:color="#15141D"/>'
-      '<stroke android:width="4dp" android:color="#6E6B8A"/></shape>')
+widgets = [("NexaCapsuleWidget", "nexa_w_capsule", "Nexa Capsule", 250, 60),
+           ("NexaLargeWidget", "nexa_w_large", "Nexa Large", 250, 250),
+           ("NexaPortraitWidget", "nexa_w_portrait", "Nexa Portrait", 130, 200)]
 
-# 2. Aurora (slim bar)
-background("nexa_w_aurora", "#0F9E7A", "#4A3B9C", 40, "#665EF2C2")
-layout("nexa_w_aurora",
-       '<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" '
-       'android:orientation="vertical" android:paddingLeft="6dp">'
-       + text("title", 13, extra='android:textStyle="bold"') + text("artist", 10, "#DDFCF2") + '</LinearLayout>'
-       + '<LinearLayout android:layout_width="132dp" android:layout_height="wrap_content">'
-       + controls("#FFFFFF", 44) + '</LinearLayout>', "horizontal")
-
-# 3. Neon (wide)
-background("nexa_w_neon", "#000000", "#0B0B16", 22, "#FF22E4FF")
-layout("nexa_w_neon",
-       text("title", 17, "#22E4FF", extra=bold) + text("artist", 12, "#FF7AE0", extra=center)
-       + controls("#22E4FF", 50))
-
-# The stock large layout used <View>, which home-screen widgets cannot load.
-large = RES / "layout/nexa_player_widget_large.xml"
-if large.exists():
-    s = large.read_text(encoding="utf-8")
-    large.write_text(s.replace("<View ", "<FrameLayout "), encoding="utf-8")
-
-widgets = [("NexaVinylWidget", "nexa_w_vinyl", "Nexa Vinyl", 130, 140),
-           ("NexaAuroraWidget", "nexa_w_aurora", "Nexa Aurora", 250, 60),
-           ("NexaNeonWidget", "nexa_w_neon", "Nexa Neon", 250, 120)]
+# The original widget (declared by the workflow) becomes the Medium size.
+write(RES / "xml/nexa_player_widget_info.xml",
+      f'<appwidget-provider xmlns:android="{NS}" android:minWidth="250dp" android:minHeight="130dp" '
+      'android:updatePeriodMillis="0" android:initialLayout="@layout/nexa_w_medium" '
+      'android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>')
 
 manifest = MAIN / "AndroidManifest.xml"
 tree = ET.parse(manifest)
 app = tree.getroot().find("application")
+for receiver in app.findall("receiver"):
+    if receiver.get(A + "name") == ".NexaPlayerWidgetProvider":
+        receiver.set(A + "label", "Nexa Medium")
 for cls, name, label, width, height in widgets:
     write(JAVA / f"{cls}.java",
           "package com.nexaplayer.app;\n\n"
