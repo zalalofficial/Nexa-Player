@@ -140,3 +140,9 @@
   background:var(--green, #19d47b);
   transition:width .25s ease;
 }
+
+#nexaDlBar{position:fixed;z-index:10070;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 10px);padding:11px 14px;border-radius:16px;background:#14251d;border:1px solid #19d47b55;color:#fff;box-shadow:0 10px 30px #0008;pointer-events:none}
+#nexaDlBar i{display:block;height:5px;margin-top:7px;border-radius:9px;background:#ffffff24;overflow:hidden}
+#nexaDlBar b{display:block;height:100%;background:#19d47b;transition:width .25s}
+#nexaDlBar.waiting b{width:35%!important;animation:dlWait 1.2s linear infinite}
+@keyframes dlWait{from{transform:translateX(-100%)}to{transform:translateX(290%)}}

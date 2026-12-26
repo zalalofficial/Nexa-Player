@@ -1,0 +1,13 @@
+#playerScreen .player-more-backdrop{position:fixed!important;inset:0;z-index:10039!important;background:#0009}
+#playerScreen .player-more-backdrop[hidden],#playerScreen .player-more-menu[hidden]{display:none!important}
+#playerScreen .player-more-menu{display:block!important;position:fixed!important;z-index:10040!important;top:auto!important;left:10px!important;right:10px!important;bottom:calc(env(safe-area-inset-bottom) + 10px)!important;width:auto!important;max-width:520px!important;max-height:75vh!important;overflow:auto;margin:0 auto!important;padding:16px 12px!important;border:1px solid #ffffff1f!important;border-radius:28px!important;background:#1e1d29!important;color:#f4f3f7!important;box-shadow:0 18px 50px #000a!important;animation:pmUp .28s cubic-bezier(.2,.8,.2,1)}
+#playerScreen .player-more-head{margin:0 6px 12px;font-size:13px;font-weight:800;color:#f4f3f7}
+#playerScreen .player-more-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#playerScreen .player-more-option{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:74px;padding:8px 4px!important;border:1px solid #ffffff14!important;border-radius:18px!important;background:#ffffff0d!important;color:#f4f3f7!important;font-size:11.5px!important;font-weight:600}
+#playerScreen .player-more-option span{font-size:21px;line-height:1}
+#playerScreen .player-more-option.on{border-color:var(--player-accent,#a9b4ff)!important;color:var(--player-accent,#a9b4ff)!important}
+#playerScreen .player-cover-preview{position:fixed!important;inset:0;z-index:10060!important;display:grid;place-items:center;background:#000e}
+#playerScreen .player-cover-preview img{width:88vw!important;height:auto!important;max-width:440px;border-radius:18px}
+@keyframes pmUp{from{opacity:0;transform:translateY(30px)}}
+#playerScreen .player-toolbar-actions #playerMoreBtn::before{content:none!important}
+#playerScreen .player-toolbar-actions #playerMoreBtn{display:grid!important;place-items:center;font-size:28px!important;order:3}

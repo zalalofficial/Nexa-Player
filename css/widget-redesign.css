@@ -1,0 +1,21 @@
+/* Floating music widget */
+.mini-player#miniPlayer{min-height:70px!important;height:70px;box-sizing:border-box;left:12px!important;right:12px!important;gap:6px!important;padding:8px 10px 10px!important;border-radius:24px!important;overflow:hidden;border:1px solid #ffffff1f!important;background:linear-gradient(120deg,#17362a,#121b22 55%,#1b1a2e)!important;box-shadow:0 14px 34px #0008,inset 0 1px 0 #ffffff14!important;color:#fff!important}
+.mini-player#miniPlayer::before{top:5px}
+.mini-player#miniPlayer::after{content:""!important;position:absolute;left:18px;right:18px;top:auto;bottom:4px;width:auto;height:3px;border-radius:9px;background:linear-gradient(90deg,var(--green,#19d47b) var(--p,0%),#ffffff26 var(--p,0%));opacity:1;animation:none;pointer-events:none}
+.mini-player#miniPlayer .mini-cover{flex:0 0 48px!important;width:48px!important;height:48px!important;display:grid;place-items:center;border-radius:50%!important;overflow:hidden;background:repeating-radial-gradient(circle,#111 0 3px,#2a2a33 3px 4px)!important;box-shadow:0 0 0 2px #ffffff2e;color:var(--green,#19d47b)!important;animation:wgSpin 9s linear infinite!important;animation-play-state:paused!important}
+.mini-player#miniPlayer.playing .mini-cover{animation-play-state:running!important;box-shadow:0 0 0 2px var(--green,#19d47b),0 0 16px #19d47b66}
+.mini-player#miniPlayer .mini-cover img{width:100%;height:100%;object-fit:cover}
+.mini-player#miniPlayer .mini-info{flex:1;min-width:0;padding-left:4px}
+.mini-player#miniPlayer .mini-info h4,.mini-player#miniPlayer .mini-info p{margin:0!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mini-player#miniPlayer .mini-info h4{font-size:14px;font-weight:700;color:#fff!important;line-height:1.5}
+.mini-player#miniPlayer .mini-info p{font-size:11.5px;color:#ffffff99!important}
+.mini-player#miniPlayer>button.player-control{display:flex!important;align-items:center;justify-content:center;flex:0 0 36px!important;width:36px!important;height:36px!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;color:#fff!important;font-size:0!important;animation:none!important;transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
+.mini-player#miniPlayer>button.player-control:active{transform:scale(.82)}
+.mini-player#miniPlayer>button#playPauseBtn{flex:0 0 44px!important;width:44px!important;height:44px!important;background:var(--green,#19d47b)!important;color:#04170d!important}
+.mini-player#miniPlayer>button.player-control::before{content:"";width:20px;height:20px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+@keyframes wgSpin{to{transform:rotate(360deg)}}
+.mini-player#miniPlayer #previousBtn{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27black%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%205v14%27/%3E%3Cpath%20d%3D%27M19%206l-9%206%209%206z%27/%3E%3C/svg%3E")}
+.mini-player#miniPlayer #nextBtn{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27black%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M18%205v14%27/%3E%3Cpath%20d%3D%27M5%206l9%206-9%206z%27/%3E%3C/svg%3E")}
+.mini-player#miniPlayer #playPauseBtn{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27black%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M8%205l11%207-11%207z%27/%3E%3C/svg%3E")}
+.mini-player#miniPlayer.playing #playPauseBtn{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27black%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20stroke-width%3D%274%27%20d%3D%27M8%205v14M16%205v14%27/%3E%3C/svg%3E")}
+.mini-player#miniPlayer>button.player-control>*{display:none!important}

@@ -58,11 +58,10 @@
 #playerScreen[data-player-theme="neon"].is-playing #fullPlay::before{background:linear-gradient(to right,#22e4ff 0 6px,transparent 6px 11px,#22e4ff 11px 17px)!important}
 #playerScreen:not([data-player-theme="default"]) #seekBar::-webkit-slider-runnable-track{background:var(--track)}
 #playerScreen:not([data-player-theme="default"]) #seekBar::-webkit-slider-thumb{background:var(--player-accent)}
-#playerScreen:not([data-player-theme="default"])>:not(.nexa-immersive-layer):not(#queuePanel):not(#lyricsEditor):not(.player-theme-overlay):not(.nexa-eq-panel):not(.player-more-menu):not([class*="panel"]):not([class*="overlay"]){position:relative;z-index:1}
+#playerScreen:not([data-player-theme="default"])>:not(.nexa-immersive-layer):not(#queuePanel):not(#lyricsEditor):not(.player-theme-overlay):not(.nexa-eq-panel):not(.player-more-menu):not(.player-more-backdrop):not(.player-cover-preview):not([class*="panel"]):not([class*="overlay"]){position:relative;z-index:1}
 #playerScreen:not([data-player-theme="default"]) .nexa-immersive-shade{background:none!important}
 #playerScreen:not([data-player-theme="default"]) .nexa-immersive-layer{background:none!important}
 #playerScreen[data-player-theme="paper"] .nexa-immersive-layer{display:none!important}
-#playerScreen[data-player-theme="paper"] .player-more-menu{background:#fff;border-color:#1c1c1c33}
 @keyframes ntDrift{to{transform:translate(9%,7%) rotate(8deg)}}
 @keyframes ntBreathe{50%{box-shadow:0 20px 80px #8b6cff99}}
 @keyframes ntGrid{to{background-position:0 0,0 16px}}
@@ -102,7 +101,6 @@
 #playerScreen[data-player-theme="sakura"] .player-deck::after{content:"✿";position:absolute;z-index:2;top:2%;right:6%;font-size:46px;color:#e0628f;text-shadow:-230px 260px #ffb3c9,-250px 30px 0 #f48fb1}
 #playerScreen[data-player-theme="sakura"].is-playing .player-deck::after{animation:ntPetal 3s ease-in-out infinite alternate}
 #playerScreen[data-player-theme="sakura"] .nexa-immersive-layer{display:none!important}
-#playerScreen[data-player-theme="sakura"] .player-more-menu{background:#fff}
 @keyframes ntWave{to{background-position:80px 100%}}
 @keyframes ntPetal{to{translate:0 10px}}
 #playerScreen[data-player-theme="cassette2"] .player-deck .player-art{height:32%!important;margin-top:-22%!important;font-size:48px!important}
