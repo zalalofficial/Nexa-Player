@@ -21,23 +21,40 @@
     layer.onclick = () => layer.remove();
     document.getElementById("playerScreen").appendChild(layer);
   }
+  const plugin = () => window.Capacitor?.registerPlugin?.("YtDownload");
+  const fileName = i => i.file?.name || "audio.mp3";
   async function share() {
     const i = item();
     if (!i) return;
-    const title = i.details?.title || i.file?.name || "Nexa Player";
     try {
-      if (navigator.share) await navigator.share({ title, text: title });
-      else { await navigator.clipboard.writeText(title); notify("গানের নাম কপি হয়েছে"); }
-    } catch (_) {}
+      if (i.nativeUri) await plugin().shareFile({ uri: i.nativeUri, mime: i.file?.type || "audio/*" });
+      else if (i.file instanceof Blob && navigator.canShare?.({ files: [i.file] })) await navigator.share({ files: [i.file] });
+      else notify("এই ফাইলটি শেয়ার করা যাচ্ছে না");
+    } catch (error) { notify(error?.message || "শেয়ার করা যায়নি"); }
   }
   function edit() {
     const i = item();
     if (!i) return;
-    const d = i.details || {};
-    const title = prompt("গানের নাম", d.title || i.file?.name || ""); if (title === null) return;
-    const artist = prompt("শিল্পীর নাম", d.artist || ""); if (artist === null) return;
-    const album = prompt("অ্যালবামের নাম", d.album || ""); if (album === null) return;
-    bridge()?.updateCurrentMetadata?.({ title, artist, album });
+    if (!i.nativeUri) return notify("শুধু ফোনে থাকা গানের তথ্য সম্পাদনা করা যায়");
+    const layer = document.createElement("div");
+    layer.className = "player-tag-editor";
+    layer.innerHTML = '<form><h3>গানের তথ্য সম্পাদনা</h3><label>নাম<input name="title"></label><label>শিল্পী<input name="artist"></label><label>অ্যালবাম<input name="album"></label><p></p><div><button type="button">বাতিল</button><button type="submit">সেভ করুন</button></div></form>';
+    const form = layer.firstChild, status = form.querySelector("p");
+    for (const key of ["title", "artist", "album"]) form.elements[key].value = i.details?.[key] || "";
+    form.querySelector('[type="button"]').onclick = () => layer.remove();
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const data = { title: form.elements.title.value.trim(), artist: form.elements.artist.value.trim(), album: form.elements.album.value.trim() };
+      status.textContent = "ফাইলে সেভ হচ্ছে…";
+      try {
+        await plugin().editTags({ uri: i.nativeUri, name: fileName(i), ...data });
+        i.details = { ...(i.details || {}), ...data };
+        if (bridge()?.getCurrentItem?.() === i) bridge().updateCurrentMetadata(data);
+        layer.remove();
+        notify("গানের ফাইলে তথ্য সেভ হয়েছে");
+      } catch (error) { status.textContent = error?.message || "সেভ করা যায়নি"; }
+    };
+    document.getElementById("playerScreen").appendChild(layer);
   }
   function speed() {
     const audio = document.getElementById("audioPlayer");

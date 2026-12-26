@@ -2612,43 +2612,37 @@ function restoreMiniPlayer() {
 (() => {
   const mini = $("miniPlayer");
   if (!mini) return;
-  let startX = 0, startY = 0, dy = 0, pointerId = null, moved = false;
-  const reset = () => {
-    pointerId = null;
+  let start = null, dy = 0, moved = false;
+  const begin = p => { start = { x: p.clientX, y: p.clientY }; dy = 0; moved = false; };
+  const move = (p, event) => {
+    if (!start) return;
+    dy = p.clientY - start.y;
+    if (!moved && dy > 8 && dy > Math.abs(p.clientX - start.x)) moved = true;
+    if (!moved) return;
+    if (event.cancelable) event.preventDefault();
+    mini.classList.add("dragging");
+    mini.style.translate = `0 ${Math.max(0, dy)}px`;
+  };
+  const end = () => {
+    if (!start) return;
+    start = null;
     mini.classList.remove("dragging");
     mini.style.translate = "";
-    mini.style.opacity = "";
-  };
-  mini.addEventListener("pointerdown", event => {
-    startX = event.clientX; startY = event.clientY; dy = 0; moved = false;
-    pointerId = event.pointerId;
-  });
-  mini.addEventListener("pointermove", event => {
-    if (event.pointerId !== pointerId) return;
-    dy = event.clientY - startY;
-    if (!moved && dy > 10 && dy > Math.abs(event.clientX - startX)) {
-      moved = true;
-      mini.classList.add("dragging");
-      try { mini.setPointerCapture(pointerId); } catch (_) {}
-    }
-    if (moved) {
-      mini.style.translate = `0 ${Math.max(0, dy)}px`;
-      mini.style.opacity = String(Math.max(0.2, 1 - dy / 140));
-    }
-  });
-  mini.addEventListener("pointerup", event => {
-    if (event.pointerId !== pointerId) return;
-    if (moved && dy > 40) {
+    if (moved && dy > 30) {
       mini.dataset.dismissed = "true";
       syncMiniPlayerVisibility();
     }
-    reset();
-  });
-  mini.addEventListener("pointercancel", reset);
+    setTimeout(() => { moved = false; }, 350);
+  };
+  mini.addEventListener("touchstart", e => begin(e.touches[0]), { passive: true });
+  mini.addEventListener("touchmove", e => move(e.touches[0], e), { passive: false });
+  mini.addEventListener("touchend", end);
+  mini.addEventListener("touchcancel", end);
+  mini.addEventListener("mousedown", begin);
+  window.addEventListener("mousemove", e => move(e, e));
+  window.addEventListener("mouseup", end);
   mini.addEventListener("click", event => {
-    if (!moved) return;
-    moved = false;
-    event.stopImmediatePropagation();
+    if (moved) event.stopImmediatePropagation();
   }, true);
 })();
 
@@ -2941,11 +2935,23 @@ function applyVideoGesture(){
  if(g.kind==="seek"){const d=Number(video.duration||0),delta=d>0?dx/Math.max(1,r.width)*Math.min(d,180):dx/8;video.currentTime=Math.max(0,Math.min(d||Infinity,g.startTime+delta));updateVideoControls();updateGestureFeedback("seek",delta);}
  else if(Date.now()-videoGestureLastUpdate>70){videoGestureLastUpdate=Date.now();const level=Math.max(0,Math.min(1,g.startValue-dy/Math.max(1,r.height)*1.25));g.currentValue=level;if(g.kind==="brightness"&&NativeMediaScanner?.setVideoBrightness)NativeMediaScanner.setVideoBrightness({level}).catch(()=>{});if(g.kind==="volume"&&NativeMediaScanner?.setMediaVolume)NativeMediaScanner.setMediaVolume({level}).catch(()=>{});updateGestureFeedback(g.kind,level);}
 }
+// Double tap: left side goes back 10 seconds, right side goes forward.
+let tapTimer=null,tapSide="";
+function handleVideoTap(e){
+ const r=videoStage.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;
+ const side=x<.4?"left":x>.6?"right":"";
+ const now=Date.now(),double=side&&side===tapSide&&now-lastVideoTap<320;
+ lastVideoTap=now;tapSide=side;clearTimeout(tapTimer);
+ if(!double){tapTimer=setTimeout(toggleVideoControls,side?320:0);return;}
+ const end=Number.isFinite(video.duration)?video.duration:Infinity;
+ video.currentTime=Math.max(0,Math.min(end,video.currentTime+(side==="left"?-10:10)));
+ updateVideoControls();showSeekFeedback(side,10);
+}
 videoStage.addEventListener("touchstart",e=>{if(videoLocked||e.target.closest("button")||e.target.closest("input")||e.touches.length!==1)return;const t=e.touches[0],r=videoStage.getBoundingClientRect();videoGesture={startX:t.clientX,startY:t.clientY,lastX:t.clientX,lastY:t.clientY,startTime:Number(video.currentTime||0),startValue:.5,side:t.clientX<r.left+r.width/2?"left":"right",kind:null};videoGestureMoved=false;},{passive:true});
 videoStage.addEventListener("touchmove",e=>{if(!videoGesture||videoLocked||e.touches.length!==1)return;const t=e.touches[0],g=videoGesture;g.lastX=t.clientX;g.lastY=t.clientY;const dx=g.lastX-g.startX,dy=g.lastY-g.startY;if(!g.kind&&Math.max(Math.abs(dx),Math.abs(dy))>12){g.kind=Math.abs(dx)>Math.abs(dy)?"seek":g.side==="left"?"brightness":"volume";videoGestureMoved=true;clearTimeout(videoControlsTimer);const getter=g.kind==="brightness"?"getVideoBrightness":g.kind==="volume"?"getMediaVolume":null;if(getter&&NativeMediaScanner?.[getter])NativeMediaScanner[getter]().then(v=>{if(videoGesture===g&&typeof v.level==="number")g.startValue=v.level;}).catch(()=>{});}if(g.kind){videoGestureMoved=true;e.preventDefault();applyVideoGesture();}},{passive:false});
 videoStage.addEventListener("touchend",()=>{if(!videoGesture)return;const g=videoGesture;if(g.kind&&videoGestureMoved){videoIgnoreClickUntil=Date.now()+450;if(g.kind==="seek")showSeekFeedback(g.lastX<g.startX?"left":"right",Math.abs((video.currentTime||0)-g.startTime).toFixed(0));else showToast(g.kind==="brightness"?"স্ক্রিনের উজ্জ্বলতা পরিবর্তন হয়েছে":"ভিডিওর ভলিউম পরিবর্তন হয়েছে");const p=$("videoGestureFeedback");if(p)setTimeout(()=>p.classList.remove("visible"),650);showVideoControls();}videoGesture=null;videoGestureMoved=false;},{passive:true});
 videoStage.addEventListener("touchcancel",()=>{videoGesture=null;videoGestureMoved=false;},{passive:true});
-videoStage.addEventListener("click",e=>{if(e.target.closest("button")||e.target.closest("input"))return;if(Date.now()<videoIgnoreClickUntil)return;if(videoLocked){peekVideoLock();return;}toggleVideoControls();});
+videoStage.addEventListener("click",e=>{if(e.target.closest("button")||e.target.closest("input"))return;if(Date.now()<videoIgnoreClickUntil)return;if(videoLocked){peekVideoLock();return;}handleVideoTap(e);});
 
 /* =========================================
    SEARCH
@@ -3176,3 +3182,17 @@ if (NativeMediaScanner) {
   window.addEventListener("nexaMediaActionIntent", playOpened);
   setTimeout(playOpened, 900);
 })();
+
+/* Only one of audio or video may play at a time. */
+function stopAllAudio() {
+  window.NexaCrossfade?.cancel?.();
+  audioLoadToken++;
+  audio.pause();
+  document.getElementById("nexaCrossfadeDeck")?.pause();
+  // Also stops the native background player.
+  NativeMediaScanner?.updateMediaPlaybackState?.({ playing: false, position: Math.round(audio.currentTime * 1000), duration: Math.round((audio.duration || 0) * 1000) })?.catch?.(() => {});
+}
+video.addEventListener("play", stopAllAudio);
+audio.addEventListener("play", () => {
+  if (!videoModal.hidden && !video.paused) audio.pause();
+});

@@ -84,7 +84,7 @@
         <div class="nexa-ringtone-presets">
           <button data-seconds="15">15 sec</button><button data-seconds="30">30 sec</button><button data-seconds="45">45 sec</button><button data-seconds="60">60 sec</button>
         </div>
-        <div class="nexa-ringtone-actions"><button data-preview>▶ Preview</button><button data-save class="primary">রিংটোন তৈরি ও Save</button></div>
+        <div class="nexa-ringtone-actions"><button data-preview>▶ Preview</button><button data-stop>■ বন্ধ করুন</button><button data-save class="primary">রিংটোন তৈরি ও Save</button></div>
         <button data-set class="nexa-ringtone-set" disabled>ফোনের Default Ringtone হিসেবে Set</button>
         <p class="nexa-ringtone-note" data-status>শুরু ও শেষের সময় ঠিক করে Preview করুন।</p>
       </section>`;
@@ -102,6 +102,7 @@
     panel.querySelector("[data-start]").addEventListener("input", updateLabels);
     panel.querySelector("[data-end]").addEventListener("input", updateLabels);
     panel.querySelector("[data-preview]").addEventListener("click", preview);
+    panel.querySelector("[data-stop]").addEventListener("click", stopPreview);
     panel.querySelector("[data-save]").addEventListener("click", save);
     panel.querySelector("[data-set]").addEventListener("click", setDefault);
   }
@@ -191,6 +192,7 @@
       }, {once:true});
       const button = panel.querySelector("[data-preview]");
       button.textContent = "■ Stop Preview";
+      document.getElementById("audioPlayer")?.pause();
       await previewAudio.play();
       status("নির্বাচিত অংশ Preview হচ্ছে… Stop চাপলে বন্ধ হবে।");
     } catch (error) {
