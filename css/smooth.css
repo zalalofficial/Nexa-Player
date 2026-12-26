@@ -11,3 +11,14 @@ button:not([id^="video"]):active{filter:brightness(1.15)}
 ::-webkit-scrollbar{width:0;height:0}
 @keyframes smIn{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.media-list{animation:none}}
+
+/* Home: the four library cards already cover Music and Video. */
+.quick-actions{display:none!important}
+/* No small captions above My Library and Recently Added. */
+.section:not(.nexa-download-section) .section-subtitle{display:none!important}
+/* Four equal cards, two per row. */
+.library-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:1fr;gap:12px!important}
+.library-item{box-sizing:border-box;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:space-between!important;gap:12px;width:100%;min-width:0;min-height:118px;margin:0!important;padding:14px!important;text-align:left}
+.library-item>div:last-child{width:100%;min-width:0}
+.library-item h3,.library-item p{margin:0!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.library-item p{margin-top:3px!important}
