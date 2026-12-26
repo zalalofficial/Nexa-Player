@@ -432,6 +432,21 @@ jobs:
                       ET.SubElement(share_filter, "category").set(android + "name", "android.intent.category.DEFAULT")
                       ET.SubElement(share_filter, "data").set(android + "mimeType", "text/plain")
 
+                  # Advertise Nexa Player as a handler for downloaded audio/video files.
+                  # Android's Open-with resolver uses these MIME filters for ACTION_VIEW.
+                  for media_mime in ("audio/*", "video/*"):
+                      already_registered = any(
+                          any(node.get(android + "name") == "android.intent.action.VIEW" for node in filt.findall("action"))
+                          and any(data.get(android + "mimeType") == media_mime for data in filt.findall("data"))
+                          for filt in activity.findall("intent-filter")
+                      )
+                      if not already_registered:
+                          view_filter = ET.SubElement(activity, "intent-filter")
+                          ET.SubElement(view_filter, "action").set(android + "name", "android.intent.action.VIEW")
+                          ET.SubElement(view_filter, "category").set(android + "name", "android.intent.category.DEFAULT")
+                          ET.SubElement(view_filter, "category").set(android + "name", "android.intent.category.BROWSABLE")
+                          ET.SubElement(view_filter, "data").set(android + "mimeType", media_mime)
+
 
           if not launcher_found:
               raise SystemExit("MainActivity launcher activity was not found; refusing to build with a fallback icon")
