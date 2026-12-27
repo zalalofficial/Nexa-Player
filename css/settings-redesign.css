@@ -58,3 +58,9 @@
 .nexa-developer-card .nexa-dev-spark{position:absolute!important;top:16px;right:18px;left:auto;z-index:1;font-size:22px;color:#fff!important;animation:dvSpark 2.6s ease-in-out infinite}
 @keyframes dvSpark{50%{opacity:.35;transform:scale(.75) rotate(45deg)}}
 @media (prefers-reduced-motion:reduce){.nexa-developer-card .nexa-dev-spark{animation:none}}
+
+/* App update progress */
+.nexa-update-card{flex-wrap:wrap}
+.nexa-update-bar{display:block;flex:0 0 100%;width:100%;height:7px;margin-top:8px;overflow:hidden;border-radius:9px;background:#ffffff1f}
+.nexa-update-bar[hidden]{display:none}
+.nexa-update-bar b{display:block;height:100%;background:var(--green,#19d47b);transition:width .3s}
