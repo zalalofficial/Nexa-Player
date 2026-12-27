@@ -600,6 +600,8 @@ jobs:
       - name: Publish APK Release
         uses: softprops/action-gh-release@v2
         with:
+          repository: zalalofficial/Nexa-Player-Releases
+          token: ${{ secrets.RELEASES_TOKEN }}
           tag_name: v1.0.${{ github.run_number }}
           name: Nexa Player v1.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
