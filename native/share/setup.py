@@ -32,7 +32,8 @@ ET.SubElement(app, "service", {A + "name": ".ShareDownloadService", A + "exporte
     A + "foregroundServiceType": "dataSync"})
 
 have = {p.get(A + "name") for p in root.findall("uses-permission")}
-for permission in ("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_NOTIFICATIONS"):
+for permission in ("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "POST_NOTIFICATIONS",
+                   "REQUEST_INSTALL_PACKAGES", "DOWNLOAD_WITHOUT_NOTIFICATION"):
     name = "android.permission." + permission
     if name not in have:
         ET.SubElement(root, "uses-permission", {A + "name": name})
