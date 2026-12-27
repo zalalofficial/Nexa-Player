@@ -1486,6 +1486,31 @@ async function setupAppUpdateCard() {
     card.classList.toggle("has-update", updateAvailable);
   };
 
+  let latestVersion = "";
+  let ready = false;
+  let poll = null;
+  const bar = document.createElement("span");
+  bar.className = "nexa-update-bar";
+  bar.hidden = true;
+  bar.innerHTML = "<b></b>";
+  card.appendChild(bar);
+
+  // Show the download inside the app and offer Install when it finishes.
+  const showDownload = state => {
+    const running = state.status === "downloading";
+    ready = state.status === "done";
+    bar.hidden = !running;
+    bar.firstChild.style.width = (state.progress || 0) + "%";
+    if (running) setState("ডাউনলোড হচ্ছে… " + (state.progress || 0) + "%", "Downloading", true);
+    else if (ready) setState("ডাউনলোড সম্পন্ন হয়েছে", "Install", false);
+    else if (state.status === "failed") setState("ডাউনলোড ব্যর্থ হয়েছে", "Download", false);
+    clearTimeout(poll);
+    if (running && card.isConnected) poll = setTimeout(async () => {
+      try { showDownload(await NativeMediaScanner.getUpdateStatus()); }
+      catch (error) { console.warn(error); }
+    }, 700);
+  };
+
   const checkUpdate = async () => {
     if (checking) return;
     checking = true;
@@ -1534,6 +1559,9 @@ async function setupAppUpdateCard() {
       if (updateAvailable) {
         setState("নতুন ভার্সন " + latest + " পাওয়া গেছে", "Download", false);
         if (installedLabel) installedLabel.textContent = "Installed: " + installed + "  •  Latest: " + latest;
+        latestVersion = latest;
+        const state = await native.getUpdateStatus?.();
+        if (state && state.version === latest && state.status !== "none") showDownload(state);
       } else {
         setState("আপনার অ্যাপ সর্বশেষ ভার্সনে আছে", "Up to date", true);
         if (installedLabel) installedLabel.textContent = "Installed: " + installed;
@@ -1551,13 +1579,18 @@ async function setupAppUpdateCard() {
   };
 
   card.addEventListener("click", async () => {
+    if (ready) {
+      try { await NativeMediaScanner.installUpdate(); }
+      catch (error) { if (status) status.textContent = error?.message || "ইন্সটল করা যায়নি"; }
+      return;
+    }
     if (updateAvailable && latestApkUrl) {
       try {
         const native = NativeMediaScanner;
         if (native?.downloadAppUpdate) {
-          const result = await native.downloadAppUpdate({ url: latestApkUrl });
+          const result = await native.downloadAppUpdate({ url: latestApkUrl, version: latestVersion });
           if (result?.downloadId) {
-            setState("ডাউনলোড শুরু হয়েছে • Notification থেকে অগ্রগতি দেখুন", "Downloading", true);
+            showDownload({ status: "downloading", progress: 0 });
             return;
           }
         }
