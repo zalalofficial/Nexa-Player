@@ -487,6 +487,9 @@ jobs:
       - name: Add Extra Home Widgets
         run: python3 native/widgets/setup.py
 
+      - name: Add Share Download Popup
+        run: python3 native/share/setup.py
+
       - name: Final Launcher Icon Conflict Check
         run: |
           # Capacitor or a dependency may contribute its own robot vector
