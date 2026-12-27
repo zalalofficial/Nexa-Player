@@ -604,7 +604,7 @@ jobs:
           token: ${{ secrets.RELEASES_TOKEN }}
           tag_name: v1.0.${{ github.run_number }}
           name: Nexa Player v1.0.${{ github.run_number }}
-          target_commitish: ${{ github.sha }}
+          target_commitish: main
           files: android/app/build/outputs/apk/debug/*.apk
           fail_on_unmatched_files: true
           make_latest: true
