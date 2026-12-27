@@ -1007,41 +1007,134 @@ private void scanMedia(PluginCall call, boolean audio) {
     @PluginMethod
     public void setMediaVolume(PluginCall call){double v=call.getData().optDouble("level",.5);AudioManager m=(AudioManager)getContext().getSystemService(Context.AUDIO_SERVICE);if(m==null){call.reject("Audio service unavailable");return;}int max=Math.max(1,m.getStreamMaxVolume(AudioManager.STREAM_MUSIC));m.setStreamVolume(AudioManager.STREAM_MUSIC,(int)Math.round(Math.max(0,Math.min(1,v))*max),0);call.resolve();}
 
+    private static final String UPDATE_CHANNEL = "nexa_app_update";
+    private static final int UPDATE_NOTICE = 7702;
+    private volatile long watching = -1;
+
+    private android.content.SharedPreferences updatePrefs() {
+        return getContext().getSharedPreferences("nexa_update", Context.MODE_PRIVATE);
+    }
+
+    private android.app.DownloadManager downloads() {
+        return (android.app.DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+    }
+
     @PluginMethod
     public void downloadAppUpdate(PluginCall call) {
         String url = call.getString("url");
-        if (url == null || !(url.startsWith("https://github.com/") ||
-            url.startsWith("https://objects.githubusercontent.com/") ||
-            url.startsWith("https://release-assets.githubusercontent.com/"))) {
+        String version = call.getString("version", "");
+        if (url == null || !url.startsWith("https://github.com/")) {
             call.reject("Invalid APK download URL");
             return;
         }
         try {
-            android.app.DownloadManager manager =
-                (android.app.DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
-            if (manager == null) {
-                call.reject("Android Download Manager is unavailable");
-                return;
-            }
+            long old = updatePrefs().getLong("id", -1);
+            if (old >= 0) downloads().remove(old);
             android.app.DownloadManager.Request request =
                 new android.app.DownloadManager.Request(Uri.parse(url));
             request.setTitle("Nexa Player Update");
-            request.setDescription("নতুন Nexa Player APK ডাউনলোড হচ্ছে");
             request.setMimeType("application/vnd.android.package-archive");
-            request.setNotificationVisibility(
-                android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
-            );
-            request.setDestinationInExternalPublicDir(
-                android.os.Environment.DIRECTORY_DOWNLOADS, "Nexa-Player.apk"
-            );
-            request.setAllowedOverMetered(true);
-            request.setAllowedOverRoaming(false);
-            long downloadId = manager.enqueue(request);
+            // The app posts its own notification with a progress bar.
+            request.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_HIDDEN);
+            request.setDestinationInExternalFilesDir(getContext(),
+                android.os.Environment.DIRECTORY_DOWNLOADS, "Nexa-Player-" + System.currentTimeMillis() + ".apk");
+            long id = downloads().enqueue(request);
+            updatePrefs().edit().putLong("id", id).putString("version", version).apply();
+            watch(id);
             JSObject result = new JSObject();
-            result.put("downloadId", downloadId);
+            result.put("downloadId", id);
             call.resolve(result);
         } catch (Exception error) {
             call.reject("Could not start APK download", error);
+        }
+    }
+
+    private JSObject updateState(long id) {
+        JSObject result = new JSObject();
+        result.put("status", "none");
+        result.put("progress", 0);
+        if (id < 0) return result;
+        try (android.database.Cursor cursor = downloads().query(
+                new android.app.DownloadManager.Query().setFilterById(id))) {
+            if (cursor == null || !cursor.moveToFirst()) return result;
+            int status = cursor.getInt(cursor.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_STATUS));
+            long done = cursor.getLong(cursor.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+            long total = cursor.getLong(cursor.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+            result.put("progress", total > 0 ? (int) (done * 100 / total) : 0);
+            result.put("status", status == android.app.DownloadManager.STATUS_SUCCESSFUL ? "done"
+                : status == android.app.DownloadManager.STATUS_FAILED ? "failed" : "downloading");
+        }
+        return result;
+    }
+
+    @PluginMethod
+    public void getUpdateStatus(PluginCall call) {
+        long id = updatePrefs().getLong("id", -1);
+        JSObject result = updateState(id);
+        result.put("version", updatePrefs().getString("version", ""));
+        if ("downloading".equals(result.getString("status"))) watch(id);
+        call.resolve(result);
+    }
+
+    /** Keeps the notification bar in step with the download. */
+    private synchronized void watch(long id) {
+        if (watching == id) return;
+        watching = id;
+        new Thread(() -> {
+            android.app.NotificationManager manager =
+                (android.app.NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 26) {
+                manager.createNotificationChannel(new android.app.NotificationChannel(
+                    UPDATE_CHANNEL, "App update", android.app.NotificationManager.IMPORTANCE_LOW));
+            }
+            while (watching == id) {
+                JSObject state = updateState(id);
+                String status = state.getString("status");
+                int percent = state.optInt("progress", 0);
+                if ("none".equals(status)) { manager.cancel(UPDATE_NOTICE); break; }
+                boolean running = "downloading".equals(status);
+                androidx.core.app.NotificationCompat.Builder notice =
+                    new androidx.core.app.NotificationCompat.Builder(getContext(), UPDATE_CHANNEL)
+                        .setSmallIcon(running ? android.R.drawable.stat_sys_download : android.R.drawable.stat_sys_download_done)
+                        .setContentTitle("Nexa Player আপডেট")
+                        .setContentText(running ? "ডাউনলোড হচ্ছে… " + percent + "%"
+                            : "done".equals(status) ? "ডাউনলোড সম্পন্ন, ইন্সটল করতে চাপুন" : "ডাউনলোড ব্যর্থ হয়েছে")
+                        .setOnlyAlertOnce(true)
+                        .setOngoing(running)
+                        .setAutoCancel(!running);
+                if (running) notice.setProgress(100, percent, percent == 0).setTimeoutAfter(60000);
+                Intent open = getContext().getPackageManager().getLaunchIntentForPackage(getContext().getPackageName());
+                notice.setContentIntent(android.app.PendingIntent.getActivity(getContext(), 0, open,
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE));
+                manager.notify(UPDATE_NOTICE, notice.build());
+                if (!running) break;
+                try { Thread.sleep(800); } catch (InterruptedException stop) { break; }
+            }
+            if (watching == id) watching = -1;
+        }, "Nexa-Update-Progress").start();
+    }
+
+    @PluginMethod
+    public void installUpdate(PluginCall call) {
+        try {
+            if (Build.VERSION.SDK_INT >= 26 && !getContext().getPackageManager().canRequestPackageInstalls()) {
+                getActivity().startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getContext().getPackageName())));
+                call.reject("অনুমতি চালু করে ফিরে এসে আবার Install চাপুন");
+                return;
+            }
+            Uri apk = downloads().getUriForDownloadedFile(updatePrefs().getLong("id", -1));
+            if (apk == null) {
+                call.reject("ডাউনলোড করা ফাইল পাওয়া যায়নি");
+                return;
+            }
+            Intent install = new Intent(Intent.ACTION_VIEW);
+            install.setDataAndType(apk, "application/vnd.android.package-archive");
+            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(install);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("ইন্সটল শুরু করা যায়নি", error);
         }
     }
 
